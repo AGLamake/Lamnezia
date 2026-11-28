@@ -83,6 +83,7 @@ class ServerDetailView(SectionRequiredMixin, DetailView):  # type: ignore[type-a
             host_key=trusted_host_key(server),
             ipsec=IpsecIdentity.of(server),
             speed_history=speed_summary(server, timezone.now()),
+            speed_days=settings.SPEED_TEST_RETENTION_DAYS,
             address_load=AddressLoad(server, timezone.now()),
             stealth=StealthReport.objects.filter(server=server).first(),
             **(progress_context(latest) if latest else {}),

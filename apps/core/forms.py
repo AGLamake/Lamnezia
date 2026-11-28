@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 
 from amnezia_core.awg_params import MAX_PORT
 from apps.core.models import SiteSettings
+from apps.protocols.services.speed_test import BROWSER_BLOCKED_PORTS
 
 if TYPE_CHECKING:
     from django_stubs_ext import StrOrPromise
@@ -99,7 +100,7 @@ class SiteSettingsForm(forms.ModelForm):  # type: ignore[type-arg]
         return name
 
     def clean_portal_speed_test_ports(self) -> str:
-        """Port numbers once each, saved as "443, 8443"."""
+        """Port numbers once each a browser connects to, saved as "443, 8443"."""
         text = self.cleaned_data["portal_speed_test_ports"].replace(" ", "")
         parts = [part for part in text.split(",") if part]
         if not all(part.isdigit() and 1 <= int(part) <= MAX_PORT for part in parts):
@@ -107,6 +108,11 @@ class SiteSettingsForm(forms.ModelForm):  # type: ignore[type-arg]
         ports = list(dict.fromkeys(int(part) for part in parts))
         if len(ports) > MAX_SPEED_TEST_PORTS:
             raise forms.ValidationError(_("Up to eight ports."))
+        if blocked := [port for port in ports if port in BROWSER_BLOCKED_PORTS]:
+            raise forms.ValidationError(
+                _("Browsers do not connect to ports %(ports)s: choose other ports.")
+                % {"ports": ", ".join(map(str, blocked))}
+            )
         return ", ".join(map(str, ports))
 
     def clean(self) -> dict[str, Any] | None:

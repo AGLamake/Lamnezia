@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Speed test in the portal**: the user stops their own test with **Stop**, and sends the
+  outcomes of their latest test to the support as a request with one button, only if they choose.
+- `LAMNEZIA_SPEED_TEST_RETENTION_DAYS` sets how long the outcomes of speed tests are kept (90 days
+  by default, as before).
+
 - **Check the machine** on the panel move form runs the checks of the first step alone as an
   operation: the panel keeps working and nothing on the machine changes. The disk check counts
   twice the database and files of the panel on top of 3 GB and names the figure.
@@ -611,6 +616,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leading server that does not answer is left behind as lagging.
 
 ### Changed
+
+- Ports browsers never connect to (the "bad ports" of the Fetch Standard) are refused in the
+  ports for the users' speed test and are not offered in the portal.
 
 - After a panel restore, operations the archive caught unfinished are closed as failed and every
   server is polled at once. `install.sh --restore` signs everyone out; the copy of a panel move

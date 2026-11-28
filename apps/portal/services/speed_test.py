@@ -3,28 +3,35 @@
 The browser test of the administrator (apps/protocols/services/speed_test.py) with limits: the
 setting turns it on, only the ports from the settings that are free on the server, ten minutes,
 a few starts an hour for one user and one server, and never while another test of the server
-runs or starts. The user's address is not written down; the journal keeps who started which test.
+runs or starts. The user may stop their own test and, if they choose, send its outcomes to the
+support as a request. The user's address is not written down; the journal keeps who started which
+test.
 """
 
 from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.db.models import QuerySet
+from django.utils.translation import gettext as _
 
 from apps.accounts.models import User
 from apps.core.services.site_settings import cached_settings
 from apps.groups.models import GroupMember
 from apps.operations.models import Operation, OperationStatus
 from apps.portal.services.keys import MyKeys
+from apps.protocols.models import SpeedTestResult
 from apps.protocols.services import speed_test
 from apps.protocols.services.installation import used_ports
 from apps.protocols.services.speed_test import (
+    BROWSER_BLOCKED_PORTS,
     RunningTest,
     SpeedTestMode,
     SpeedTestPlan,
     browser_reachable,
 )
 from apps.servers.models import Server
+from apps.support.models import Conversation, TicketType
+from apps.support.services.tickets import MyRequests
 
 MINUTES = 10
 STARTS_PER_WINDOW = 3
@@ -90,10 +97,14 @@ class MySpeedTest:
 
     @staticmethod
     def ports(server: Server) -> tuple[int, ...]:
-        """The allowed ports nothing on the server takes over UDP."""
+        """The allowed ports nothing on the server takes over UDP and a browser connects to."""
         taken = used_ports(server)
         allowed = cached_settings.get().speed_test_ports
-        return tuple(port for port in allowed if (port, "udp") not in taken)
+        return tuple(
+            port
+            for port in allowed
+            if (port, "udp") not in taken and port not in BROWSER_BLOCKED_PORTS
+        )
 
     def running(self, server: Server, now: datetime) -> RunningTest | None:
         """The user's own test of the server while it runs."""
@@ -144,12 +155,50 @@ class MySpeedTest:
             plan = SpeedTestPlan.new(ports, MINUTES, SpeedTestMode.BROWSER)
             return speed_test.start(server, plan, self._user)
 
+    def stop(self, server: Server, now: datetime) -> Operation:
+        """Stop the user's own running test; nothing else may be starting or stopping it."""
+        with transaction.atomic():
+            Server.objects.select_for_update().get(pk=server.pk)
+            if self.running(server, now) is None or self._unfinished(server).exists():
+                raise UnavailableError
+            return speed_test.stop(server, self._user)
+
+    def last_results(self, server: Server) -> list[SpeedTestResult]:
+        """The outcomes of the user's latest test of the server, by port."""
+        latest = self._starts(server).order_by("-created_at", "-pk").first()
+        if latest is None:
+            return []
+        return list(SpeedTestResult.objects.filter(server=server, test=latest.pk).order_by("port"))
+
+    def send_to_support(self, server: Server, user_agent: str = "") -> Conversation:
+        """Open a request with the outcomes of the user's latest test, at the user's wish."""
+        results = self.last_results(server)
+        if not results:
+            raise UnavailableError
+        heading = _("Speed test of the server %(server)s") % {"server": server.name}
+        lines = [heading, *(_result_line(result) for result in results)]
+        return MyRequests(self._user, user_agent).open(TicketType.QUESTION, "\n".join(lines))
+
     def _starts(self, server: Server) -> QuerySet[Operation]:
         return _operations(server).filter(kind=speed_test.START_KIND, created_by=self._user)
 
     @staticmethod
     def _unfinished(server: Server) -> QuerySet[Operation]:
         return _operations(server).filter(status__in=_UNFINISHED)
+
+
+def _result_line(result: SpeedTestResult) -> str:
+    if not result.reachable:
+        return _("Port %(port)s: no answer") % {"port": result.port}
+    return _("Port %(port)s: download %(down)s Mbit/s, upload %(up)s Mbit/s") % {
+        "port": result.port,
+        "down": _speed(result.download),
+        "up": _speed(result.upload),
+    }
+
+
+def _speed(mbits: float | None) -> str:
+    return "—" if mbits is None else f"{mbits:.1f}"
 
 
 def _operations(server: Server) -> QuerySet[Operation]:

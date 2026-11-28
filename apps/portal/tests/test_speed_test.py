@@ -31,6 +31,7 @@ from apps.protocols.services.speed_test import SpeedTestPlan
 from apps.servers.models import Server
 from apps.servers.tests.factories import ServerFactory
 from apps.ssh.services import RemoteHost
+from apps.support.models import Conversation, TicketType
 
 pytestmark = pytest.mark.django_db
 
@@ -293,6 +294,90 @@ def test_someone_elses_test_shows_only_that_the_server_is_busy(
     assert "Another test of this server" in response.content.decode()
 
 
+def test_ports_browsers_never_connect_to_are_not_offered(
+    server: Server, user: User, enabled: SiteSettings
+) -> None:
+    enabled.portal_speed_test_ports = "5060, 5542"
+    enabled.save()
+    cached_settings.invalidate()
+
+    assert my_test(user).ports(server) == (5542,)
+
+
+def test_user_stops_their_own_test(user_client: Client, server: Server, user: User) -> None:
+    running(server, user)
+
+    response = user_client.post(f"{url(server)}stop/")
+
+    assert response.status_code == 302
+    stop = Operation.objects.get(kind=speed_test.STOP_KIND)
+    assert (stop.created_by, stop.params["server_id"]) == (user, server.pk)
+
+
+def test_the_running_page_offers_to_stop(user_client: Client, server: Server, user: User) -> None:
+    running(server, user)
+
+    assert f"{url(server)}stop/" in user_client.get(url(server)).content.decode()
+
+
+def test_someone_elses_test_cannot_be_stopped(server: Server, user: User) -> None:
+    running(server, UserFactory(role=Role.ADMIN))
+
+    with pytest.raises(UnavailableError):
+        my_test(user).stop(server, timezone.now())
+    assert not Operation.objects.filter(kind=speed_test.STOP_KIND).exists()
+
+
+def test_a_test_is_stopped_once(server: Server, user: User) -> None:
+    running(server, user)
+    my_test(user).stop(server, timezone.now())
+
+    with pytest.raises(UnavailableError):
+        my_test(user).stop(server, timezone.now())
+
+
+def measured(server: Server, test: Operation, port: int, **values: object) -> None:
+    SpeedTestResult.objects.create(server=server, test=test.pk, port=port, **values)
+
+
+def test_user_sends_the_outcomes_of_their_latest_test_to_the_support(
+    user_client: Client, server: Server, user: User
+) -> None:
+    earlier = running(server, user)
+    measured(server, earlier, 5542, download=1.0, upload=1.0)
+    latest = running(server, user)
+    measured(server, latest, 55424, reachable=False)
+    measured(server, latest, 5542, download=48.4, upload=12.0)
+    page = user_client.get(url(server)).content.decode()
+    assert "48.4" in page and f"{url(server)}support/" in page
+
+    response = user_client.post(f"{url(server)}support/")
+
+    conversation = Conversation.objects.get()
+    assert response["Location"] == f"/support/{conversation.pk}/"
+    assert (conversation.user, conversation.type) == (user, TicketType.QUESTION)
+    assert conversation.subject == f"Speed test of the server {server.name}"
+    text = conversation.messages.get().text
+    assert "Port 5542: download 48.4 Mbit/s, upload 12.0 Mbit/s" in text
+    assert "Port 55424: no answer" in text
+    assert "1.0 Mbit/s" not in text
+
+
+def test_nothing_is_sent_without_outcomes(user_client: Client, server: Server, user: User) -> None:
+    running(server, user)
+
+    response = user_client.post(f"{url(server)}support/")
+
+    assert response["Location"] == url(server)
+    assert not Conversation.objects.exists()
+
+
+def test_outcomes_of_someone_elses_test_are_not_offered(server: Server, user: User) -> None:
+    measured(server, running(server, UserFactory(role=Role.ADMIN)), 5542, download=9.0)
+
+    assert my_test(user).last_results(server) == []
+
+
 def test_servers_page_links_to_the_test(user_client: Client, server: Server) -> None:
     assert url(server) in user_client.get("/portal/servers/").content.decode()
 
@@ -313,7 +398,12 @@ def test_settings_keep_the_ports_tidy() -> None:
 
 @pytest.mark.parametrize(
     ("ports", "error"),
-    [("", "Name the ports"), ("70000", "from 1 to 65535"), ("1,2,3,4,5,6,7,8,9", "eight")],
+    [
+        ("", "Name the ports"),
+        ("70000", "from 1 to 65535"),
+        ("1,2,3,4,5,6,7,8,9", "eight"),
+        ("443, 5060, 6000", "ports 5060, 6000"),
+    ],
 )
 def test_settings_refuse_bad_ports(ports: str, error: str) -> None:
     settings_form = form(portal_speed_test=True, portal_speed_test_ports=ports)

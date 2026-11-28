@@ -17,6 +17,10 @@
       <span class="help-text">{% blocktranslate with date=running.until|time:"TIME_FORMAT" %}The test ends at {{ date }}.{% endblocktranslate %}</span>
     </p>
     {% include "protocols/_speed_test_browser.html" with portal=True %}
+    <form method="post" action="{% url 'portal:speed-test-stop' server.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">{% translate "Stop" %}</button>
+    </form>
   </section>
 {% elif starting %}
   <section class="card flex items-center gap-2" hx-get="{% url 'portal:speed-test-state' server.pk %}" hx-trigger="every {{ poll_seconds }}s" hx-swap="none">
@@ -44,5 +48,34 @@
     {% translate "No port can be tested on this server now." as text %}
     {% include "components/alert.html" with level="info" text=text %}
   {% endif %}
+{% endif %}
+
+{% if results %}
+  <section class="card space-y-3" aria-labelledby="speed-results">
+    <h2 id="speed-results" class="card-title">{% translate "Your latest test" %}</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>{% translate "Port" %}</th><th>{% translate "Download speed" %}</th><th>{% translate "Upload speed" %}</th></tr></thead>
+        <tbody>
+          {% for result in results %}
+            <tr>
+              <td>{{ result.port }}</td>
+              {% if result.reachable %}
+                <td>{% if result.download is not None %}{{ result.download|floatformat:1 }} {% translate "Mbit/s" %}{% else %}—{% endif %}</td>
+                <td>{% if result.upload is not None %}{{ result.upload|floatformat:1 }} {% translate "Mbit/s" %}{% else %}—{% endif %}</td>
+              {% else %}
+                <td colspan="2">{% translate "no answer" %}</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" action="{% url 'portal:speed-test-support' server.pk %}" class="space-y-2">
+      {% csrf_token %}
+      <p class="help-text">{% translate "Only if you want: the support gets these ports and speeds as a request from you." %}</p>
+      <button type="submit" class="btn btn-secondary">{% icon "send" %}{% translate "Send to the support" %}</button>
+    </form>
+  </section>
 {% endif %}
 {% endblock %}

@@ -46,6 +46,7 @@ from apps.portal.services.traffic import MyTraffic
 from apps.portal.services.usage import Usage
 from apps.protocols.services.speed_test import RunningTest
 from apps.protocols.views import save_speed_result
+from apps.support.services.tickets import TooManyRequestsError
 from config.security import policy_allowing
 
 
@@ -374,6 +375,7 @@ class SpeedTestView(_SpeedTestView, FormView):  # type: ignore[type-arg]
             server=self.server,
             running=running,
             starting=starting,
+            results=[] if starting else self.my_test.last_results(self.server),
             failed=idle and self.my_test.failed(self.server, now),
             busy=idle and self.my_test.busy(self.server, now),
             next_start=self.my_test.next_start(self.server, now),
@@ -400,6 +402,37 @@ class SpeedTestView(_SpeedTestView, FormView):  # type: ignore[type-arg]
             messages.error(self.request, _("The server is being tested now: try again later."))
         except UnavailableError:
             messages.error(self.request, _("These ports cannot be tested now."))
+        return redirect("portal:speed-test", pk=self.server.pk)
+
+
+class SpeedTestStopView(_SpeedTestView, View):
+    """The user ends their own test before its time."""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        try:
+            self.my_test.stop(self.server, timezone.now())
+        except UnavailableError:
+            messages.error(request, _("The test is not running."))
+        else:
+            messages.success(request, _("The test stops and the ports close in a moment."))
+        return redirect("portal:speed-test", pk=self.server.pk)
+
+
+class SpeedTestSupportView(_SpeedTestView, View):
+    """The outcomes of the user's latest test sent to the support, when the user chooses to."""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        try:
+            conversation = self.my_test.send_to_support(
+                self.server, request.headers.get("User-Agent", "")
+            )
+        except UnavailableError:
+            messages.error(request, _("There are no outcomes of the test to send."))
+        except TooManyRequestsError:
+            messages.error(request, _("Too many requests in the last hour: try again later."))
+        else:
+            messages.success(request, _("The outcomes are sent to the support."))
+            return redirect("support:conversation", pk=conversation.pk)
         return redirect("portal:speed-test", pk=self.server.pk)
 
 

@@ -34,6 +34,10 @@ msgstr "В любое время"
 msgid "Bot page of the Discord application. The bot sends keys and notifications."
 msgstr "Страница Bot приложения Discord. Бот выдаёт ключи и присылает уведомления."
 
+#, python-format
+msgid "Browsers do not connect to ports %(ports)s: choose other ports."
+msgstr "Браузеры не подключаются к портам %(ports)s: выберите другие порты."
+
 msgid "By invitation only"
 msgstr "Только по приглашению"
 

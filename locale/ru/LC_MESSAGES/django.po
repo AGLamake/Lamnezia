@@ -747,8 +747,12 @@ msgstr "Навигационная цепочка"
 msgid "Broken link"
 msgstr "Битая ссылка"
 
-msgid "Browser tests of the last 90 days, averaged"
-msgstr "Замеры в браузере за последние 90 дней, в среднем"
+#, python-format
+msgid "Browser tests of the last %(days)s day, averaged"
+msgid_plural "Browser tests of the last %(days)s days, averaged"
+msgstr[0] "Замеры в браузере за последний %(days)s день, в среднем"
+msgstr[1] "Замеры в браузере за последние %(days)s дня, в среднем"
+msgstr[2] "Замеры в браузере за последние %(days)s дней, в среднем"
 
 msgid "Browsers signed in to your account. Only the browser, the system and the sign-in time are kept."
 msgstr "Браузеры, в которых выполнен вход в ваш аккаунт. Хранятся только браузер, система и время входа."
@@ -2650,6 +2654,9 @@ msgstr "Ведущим может стать только вступивший �
 msgid "Only an up-to-date member of the group can take its clients. Wait until the server catches up with the group."
 msgstr "Принять клиентов группы может только участник со всеми её изменениями. Дождитесь, пока сервер догонит группу."
 
+msgid "Only if you want: the support gets these ports and speeds as a request from you."
+msgstr "Только по вашему желанию: поддержка получит эти порты и скорости как ваше обращение."
+
 msgid "Only the DNS or the MTU changes: the servers are not touched."
 msgstr "Меняется только DNS или MTU: серверы не затрагиваются."
 
@@ -2909,6 +2916,14 @@ msgstr "Направьте домен панели на %(host)s. До тех п
 
 msgid "Port"
 msgstr "Порт"
+
+#, python-format
+msgid "Port %(port)s: download %(down)s Mbit/s, upload %(up)s Mbit/s"
+msgstr "Порт %(port)s: загрузка %(down)s Мбит/с, отдача %(up)s Мбит/с"
+
+#, python-format
+msgid "Port %(port)s: no answer"
+msgstr "Порт %(port)s: нет ответа"
 
 msgid "Portal layout"
 msgstr "Макет портала"
@@ -3394,6 +3409,9 @@ msgstr "Отправьте команду пользователю: он отп�
 msgid "Send this link to the user: they open it and press Start in the bot. It works once."
 msgstr "Отправьте ссылку пользователю: он открывает её и нажимает «Старт» в боте. Ссылка срабатывает один раз."
 
+msgid "Send to the support"
+msgstr "Отправить в поддержку"
+
 msgid "Sending…"
 msgstr "Отправляется…"
 
@@ -3626,6 +3644,10 @@ msgstr "Замер скорости"
 
 msgid "Speed test by port"
 msgstr "Замер скорости по портам"
+
+#, python-format
+msgid "Speed test of the server %(server)s"
+msgstr "Замер скорости сервера %(server)s"
 
 msgid "Speed tests by port"
 msgstr "Замеры скорости по портам"
@@ -4216,6 +4238,9 @@ msgstr "Старый ключ отозван. Новый будет готов �
 msgid "The operation has no author to issue the group keys."
 msgstr "У операции нет автора, от имени которого выдать ключи группы."
 
+msgid "The outcomes are sent to the support."
+msgstr "Результаты отправлены в поддержку."
+
 msgid "The own domains of the groups keep the addresses of the last lookups that worked."
 msgstr "Собственные домены групп сохраняют адреса последнего удачного разрешения."
 
@@ -4733,8 +4758,14 @@ msgstr "Замер не запустился. Попробуйте другие 
 msgid "The test ends at %(date)s."
 msgstr "Замер закончится в %(date)s."
 
+msgid "The test is not running."
+msgstr "Замер не идёт."
+
 msgid "The test is starting, this takes up to a minute…"
 msgstr "Замер запускается, это до минуты…"
+
+msgid "The test stops and the ports close in a moment."
+msgstr "Замер останавливается, порты закроются через мгновение."
 
 msgid "The time is already past."
 msgstr "Это время уже прошло."
@@ -4775,6 +4806,9 @@ msgstr "Тема"
 
 msgid "Then delete install-summary.txt in the panel folder on the server: it still holds the old password."
 msgstr "Потом удалите install-summary.txt в папке панели на сервере: в нём остался старый пароль."
+
+msgid "There are no outcomes of the test to send."
+msgstr "Нет результатов замера для отправки."
 
 msgid "These ports cannot be tested now."
 msgstr "Эти порты сейчас нельзя замерить."
@@ -4911,6 +4945,9 @@ msgstr "Слишком много попыток"
 
 msgid "Too many registrations from your address. Try again in an hour."
 msgstr "Слишком много регистраций с вашего адреса. Попробуйте через час."
+
+msgid "Too many requests in the last hour: try again later."
+msgstr "Слишком много обращений за последний час: попробуйте позже."
 
 msgid "Too many suggestions. Try again tomorrow."
 msgstr "Слишком много предложений. Попробуйте завтра."
@@ -5370,6 +5407,9 @@ msgstr "Ваши устройства ещё не подключались к э
 msgid "Your key"
 msgstr "Ваш ключ"
 
+msgid "Your latest test"
+msgstr "Ваш последний замер"
+
 msgid "Your name is shown with the published text."
 msgstr "Ваше имя будет показано при публикации."
 
@@ -5814,6 +5854,9 @@ msgstr "nginx установлен: панель добавит в него св
 
 msgid "no A record"
 msgstr "нет A-записи"
+
+msgid "no answer"
+msgstr "нет ответа"
 
 msgid "no answer: UDP to this port may be blocked"
 msgstr "нет ответа: UDP на этот порт, возможно, заблокирован"

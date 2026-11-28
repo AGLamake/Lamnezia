@@ -9,14 +9,19 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from statistics import fmean
 
+from django.conf import settings
+
 from apps.protocols.models import SpeedTestResult
 from apps.protocols.services.speed_test import RunningTest
 from apps.servers.models import Server
 
-# How long the outcomes are kept and summed up on the card.
-KEEP = timedelta(days=90)
 # A speed above this in Mbit/s is not a measurement: the page would never send it.
 MAX_MBITS = 100_000.0
+
+
+def kept() -> timedelta:
+    """How long the outcomes are kept and summed up on the card."""
+    return timedelta(days=settings.SPEED_TEST_RETENTION_DAYS)
 
 
 @dataclass(frozen=True)
@@ -50,7 +55,7 @@ def record(server: Server, running: RunningTest, measured: MeasuredPort) -> Spee
 
 @dataclass(frozen=True)
 class PortSummary:
-    """The tests of one port within KEEP: how many, how many got no answer, average speeds."""
+    """The tests of one port within `kept()`: how many, how many got no answer, average speeds."""
 
     port: int
     tests: int
@@ -63,7 +68,7 @@ class PortSummary:
 def summary(server: Server, now: datetime) -> list[PortSummary]:
     """One row per port the server was measured on, by port."""
     by_port: dict[int, list[SpeedTestResult]] = defaultdict(list)
-    for result in SpeedTestResult.objects.filter(server=server, measured_at__gte=now - KEEP):
+    for result in SpeedTestResult.objects.filter(server=server, measured_at__gte=now - kept()):
         by_port[result.port].append(result)
     return [_summed(port, results) for port, results in sorted(by_port.items())]
 

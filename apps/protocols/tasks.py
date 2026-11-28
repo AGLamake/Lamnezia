@@ -5,12 +5,12 @@ from django.utils import timezone
 
 from apps.core.models import Cleanup
 from apps.protocols.services import metadata_block
-from apps.protocols.services.speed_results import KEEP, prune
+from apps.protocols.services.speed_results import kept, prune
 
 
 @shared_task(name="protocols.prune_speed_results")
 def prune_speed_results() -> int:
-    return Cleanup.record("protocols.prune_speed_results", prune(timezone.now() - KEEP))
+    return Cleanup.record("protocols.prune_speed_results", prune(timezone.now() - kept()))
 
 
 @shared_task(name="protocols.metadata_catch_up")

@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.operations.models import Operation, OperationStatus
 from apps.protocols.models import SpeedTestResult
 from apps.protocols.services import speed_test
-from apps.protocols.services.speed_results import KEEP, prune, summary
+from apps.protocols.services.speed_results import kept, prune, summary
 from apps.protocols.services.speed_test import SpeedTestMode, SpeedTestPlan
 from apps.protocols.tasks import prune_speed_results
 from apps.servers.models import Server
@@ -160,7 +160,7 @@ def test_old_results_leave_the_summary_and_are_pruned() -> None:
     server = ServerFactory()
     old = SpeedTestResult.objects.create(server=server, test=1, port=5542, download=5.0)
     SpeedTestResult.objects.filter(pk=old.pk).update(
-        measured_at=timezone.now() - KEEP - timedelta(days=1)
+        measured_at=timezone.now() - kept() - timedelta(days=1)
     )
     SpeedTestResult.objects.create(server=server, test=2, port=5542, download=7.0)
 

@@ -103,7 +103,7 @@
 <section class="card card-flush" aria-labelledby="server-speed">
   <div class="card-head">
     <h2 id="server-speed" class="card-title">{% icon "zap" "icon-sm" %}{% translate "Speed tests by port" %}</h2>
-    <span class="help-text">{% translate "Browser tests of the last 90 days, averaged" %}</span>
+    <span class="help-text">{% blocktranslate count days=speed_days %}Browser tests of the last {{ days }} day, averaged{% plural %}Browser tests of the last {{ days }} days, averaged{% endblocktranslate %}</span>
   </div>
   <div class="table-wrap">
     <table class="table table-cards">

@@ -53,10 +53,11 @@ laptop connected to the phone), **with the VPN off**, and press **Measure**. For
 downloads for 8 seconds, then uploads for 8 seconds and shows the speed in Mbit/s.
 
 The page sends the outcome of every port to the panel: whether the port answered and the two
-speeds. On the server card, **Speed tests by port** sums up the tests of the last 90 days by port:
+speeds. On the server card, **Speed tests by port** sums up the tests of the last 90 days by port
+(`LAMNEZIA_SPEED_TEST_RETENTION_DAYS`):
 how many, how many got no answer and the average speeds. Only the server, the port, the test mode
 and the speeds are kept: not who measured, nor their IP address or network. Results older than
-90 days are removed every day; the **Storage** section of **Statistics** shows how many there are. A test
+that are removed every day; the **Storage** section of **Statistics** shows how many there are. A test
 through the user portal goes to the same history.
 
 - The browser needs WebTransport: Chrome or Edge 100+, Firefox 125+. In a browser without
@@ -94,20 +95,23 @@ server is busy, wait for the previous run to end.
 Users can measure the ports of their own server in the portal too, to tell the support which port
 works with their provider. It is off by default: turn on **Settings → Users and keys → Users test
 port speed** and list the ports users may test in **Ports for the users' speed test** (up to
-eight, separated by commas).
+eight, separated by commas). Ports browsers never connect to (the "bad ports" of the Fetch
+Standard, such as 5060 or 6000) are refused there.
 
 - A user sees **Speed test** in **Servers** only next to a server they have a key on, and only
   when the key leads to the address of the server itself. A server behind a relay or in a group
   and a server at an IPv6 address are not offered, so the page gives away no other address.
-- The page offers the ports from the list that nothing on the server takes over UDP; the user
-  picks up to four. The test runs in the browser only, for ten minutes, as the administrator's
+- The page offers the ports from the list that nothing on the server takes over UDP and a browser
+  connects to; the user picks up to four. The test runs in the browser only, for ten minutes, as the administrator's
   browser test does.
 - One user starts at most three tests of one server an hour. A server runs one test at a time:
   while any test of it runs or starts, the administrator's included, the user is asked to wait.
   Only the user who started a test sees its ports and secret path.
 - The panel does not record the user's IP address or the results. The audit log keeps who
-  started which test, and the operation is in **Operations**. The administrator can stop the test
-  on the server's speed test page.
+  started which test, and the operation is in **Operations**. The user ends their test early with
+  **Stop**; the administrator can stop it on the server's speed test page.
+- Under the form the page shows the outcomes of the user's latest test. **Send to the support**
+  opens a request with the ports and speeds, only when the user presses it.
 
 ### Reading the results
 

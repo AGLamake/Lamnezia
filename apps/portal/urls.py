@@ -12,6 +12,8 @@ from apps.portal.views import (
     ServerStatusView,
     SpeedTestResultView,
     SpeedTestStateView,
+    SpeedTestStopView,
+    SpeedTestSupportView,
     SpeedTestView,
     SubscriptionView,
     UsageView,
@@ -28,6 +30,16 @@ urlpatterns = [
         "servers/<int:pk>/speed-test/state/",
         SpeedTestStateView.as_view(),
         name="speed-test-state",
+    ),
+    path(
+        "servers/<int:pk>/speed-test/stop/",
+        SpeedTestStopView.as_view(),
+        name="speed-test-stop",
+    ),
+    path(
+        "servers/<int:pk>/speed-test/support/",
+        SpeedTestSupportView.as_view(),
+        name="speed-test-support",
     ),
     path(
         "servers/<int:pk>/speed-test/result/",

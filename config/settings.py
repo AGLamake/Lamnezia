@@ -354,6 +354,8 @@ NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
 # API calls in the audit journal are deleted after this many days; other events stay.
 API_CALL_RETENTION_DAYS = env.int("API_CALL_RETENTION_DAYS", default=30)
 TRAFFIC_HOURLY_DAYS = env.int("TRAFFIC_HOURLY_DAYS", default=35)
+# Outcomes of browser speed tests are summed up on the server card and deleted after this many days.
+SPEED_TEST_RETENTION_DAYS = env.int("SPEED_TEST_RETENTION_DAYS", default=90)
 CELERY_BEAT_SCHEDULE = {
     "operations-fail-stale": {"task": "operations.fail_stale", "schedule": 10 * 60},
     # Only works after a panel move is handed over, until the domain points to the new machine.
