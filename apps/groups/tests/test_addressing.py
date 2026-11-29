@@ -35,6 +35,7 @@ from apps.protocols.services.readdress import ServerReaddress
 from apps.protocols.tests.awg_case import issued_key
 from apps.relays.models import Relay
 from apps.servers.models import Server
+from apps.servers.services.address_load import AddressLoad
 from apps.servers.tests.factories import ServerFactory
 from apps.support.services.context import keys_seen
 from apps.traffic.models import TrafficCounter
@@ -97,6 +98,19 @@ def test_keys_of_a_relayed_group_carry_its_domain_or_the_relay_address(
     behind(group, relay_server, DOMAIN)
     assert client_host(group) == DOMAIN
     assert host_of_keys(leader.source) == DOMAIN
+
+
+def test_the_load_of_the_relay_address_counts_its_groups(
+    group: ServerGroup, leader: ProtocolInstance, relay_server: Server
+) -> None:
+    issued_key(leader, UserFactory())
+    behind(group, relay_server)
+    assert AddressLoad(relay_server, timezone.now()).active_keys() == 0
+
+    install(relay_server)
+
+    assert AddressLoad(relay_server, timezone.now()).active_keys() == 1
+    assert AddressLoad(leader.server, timezone.now()).active_keys() == 0
 
 
 def test_earlier_keys_move_to_the_relay_and_owners_are_told_once(

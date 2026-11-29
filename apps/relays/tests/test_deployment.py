@@ -714,8 +714,27 @@ def test_sync_places_the_uplink_a_split_group_lacks(
     plan = config.RelayPlan.of(relay_server)
     Relay.objects.filter(pk=relay.pk).update(synced=plan.digest(plan.config()))
     assert not ServicePeer.objects.filter(role=PeerRole.UPLINK).exists()
+    heard(leading().instance.server, ago=timedelta(0))
 
     with django_capture_on_commit_callbacks(execute=True):
         sync_relays()
 
     assert Operation.objects.filter(kind=UPDATE_KIND).exists()
+
+
+@pytest.mark.usefixtures("relayed")
+def test_sync_waits_for_the_monitor_to_hear_a_new_leader(
+    relay_server: Server,
+    down: set[str],
+    admin: User,
+    start: Start,
+    django_capture_on_commit_callbacks: OnCommit,
+) -> None:
+    down.add(LEADER_HOST)
+    succeeded(run(INSTALL_KIND, relay_server, admin, start))
+    assert leading().instance.server.online is None
+
+    with django_capture_on_commit_callbacks(execute=True):
+        sync_relays()
+
+    assert not Operation.objects.filter(kind=UPDATE_KIND).exists()

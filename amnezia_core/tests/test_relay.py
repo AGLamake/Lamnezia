@@ -405,6 +405,16 @@ class TestClonePeers:
     def test_no_peers_is_an_empty_file(self) -> None:
         assert ClonePeers(()).to_text() == ""
 
+    def test_a_written_file_reads_back(self) -> None:
+        first, second = KeyPair.generate().public_key, KeyPair.generate().public_key
+        peers = ClonePeers((Peer(first, ("10.8.1.1/32",), PSK), Peer(second, ("10.8.1.2/32",))))
+
+        read = ClonePeers.parse(peers.to_text())
+
+        assert read == peers
+        assert read.public_keys == {first, second}
+        assert ClonePeers.parse("").public_keys == frozenset()
+
     def test_rejects_a_peer_listed_twice(self) -> None:
         key = KeyPair.generate().public_key
 

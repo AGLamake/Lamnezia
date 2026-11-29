@@ -134,6 +134,8 @@ class RelayDeployment:
         groups = [group for group, _members in RelayPlan.of(self._relay.server).groups]
         for group in groups:
             ServicePeerPlacement(group, self._ctx).withdraw()
+            # A relay installed again splits the group with a clone that counts from zero.
+            reset_clone(group)
         self._relay.delete()
         # A relay installed again starts with no mismatch to recover from.
         forget_troubles(f"{Event.RELAY_SETTINGS_DIFFER}:{self._relay.server_id}:")

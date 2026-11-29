@@ -14,7 +14,7 @@ from apps.protocols.tests.awg_case import Start, issued_key
 from apps.relays.models import PeerRole, ServicePeer
 from apps.relays.services import deployment
 from apps.relays.services.container import FOLDER, NAME
-from apps.relays.services.deployment import INSTALL_KIND, UPDATE_KIND
+from apps.relays.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND
 from apps.relays.services.routing import start_routing
 from apps.relays.services.traffic import relay_target_name
 from apps.relays.tests.conftest import RELAY_HOST
@@ -79,6 +79,13 @@ def test_the_uplink_counts_for_the_exit_load(
     assert uplink.public_key in peer_owners.public_keys(), "not a client of the members"
 
 
+def test_the_probe_is_not_a_key_of_the_leader(installed: ServerGroup) -> None:
+    probe = ServicePeer.objects.get(group=installed, role=PeerRole.PROBE)
+
+    assert dict(peer_owners)[probe.public_key] == f"probe:{installed.pk}"
+    assert probe.public_key in peer_owners.public_keys()
+
+
 def test_the_keys_count_on_the_clone_from_the_first_byte(
     installed: ServerGroup, leader: ProtocolInstance, admin: User, start: Start
 ) -> None:
@@ -111,6 +118,25 @@ def test_forward_again_leaves_the_clone_counters_at_zero(
     )
 
     route(installed, GroupRouting.FORWARD, admin, start)
+
+    counter = clone_counter(installed, key)
+    assert (counter.rx_bytes, counter.tx_bytes, counter.present) == (0, 0, False)
+
+
+def test_removing_the_relay_leaves_the_clone_counters_at_zero(
+    installed: ServerGroup,
+    leader: ProtocolInstance,
+    relay_server: Server,
+    admin: User,
+    start: Start,
+) -> None:
+    key = issued_key(leader)
+    route(installed, GroupRouting.SPLIT, admin, start)
+    TrafficCounter.objects.filter(source=f"clone:{installed.pk}").update(
+        rx_bytes=500, tx_bytes=900, present=True
+    )
+
+    succeeded(start(lambda: deployment.start(REMOVE_KIND, relay_server, user=admin)))
 
     counter = clone_counter(installed, key)
     assert (counter.rx_bytes, counter.tx_bytes, counter.present) == (0, 0, False)

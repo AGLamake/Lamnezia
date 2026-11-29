@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Relay notifications for the staff**: `relay_resolver_failed` when the resolver of a relay has
+  not worked for 10 minutes, `relay_resolver_works` when it is back; `copy_lacks_peers` when the
+  leader of a split group has peers outside the panel that the clone lacks.
+- **Add all to the panel** on the differences page makes the peers the clone lacks keys without an
+  owner at once.
+- The relay card and the group page say what an agent of an older release does not do (every DNS
+  query, the bytes going straight out) and name a relay of an older image; the relay card shows the
+  list mode of each split group.
+
 - **Second protocol**: the key issue form adds a VLESS key to an AWG one or the other way round,
   on the same server or another, in one action; **Issue a second protocol by default** in the
   settings picks it beforehand. The subscription link gives the AWG keys too, as `vpn://` links.
@@ -621,6 +630,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- "Not in the clone" on the differences page comes from the clone file the monitor reads on the
+  relay, not from the keys of the panel.
+- The load thresholds of an address count the keys and traffic of a group behind a running relay
+  for the relay address.
+- A mismatch of the relay settings is written over at once, not at the next sync.
+
 - **Development**: Dependabot also proposes updates of the Python dependencies (uv) and of the
   panel's base image. On Windows the tests find sh, bash and GNU tar of Git for Windows from any
   shell, so the tests of shell scripts no longer skip themselves under PowerShell. A test stops
@@ -756,6 +771,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with one `syncconf` instead of one per key.
 
 ### Fixed
+
+- The probe peer of a group is no longer counted among the keys of the leading server.
+- Removing a relay resets the counters of its clones, so a reinstall shows no false rollback.
+- Relay troubles are keyed by server id (open ones are migrated), so renaming a relay does not
+  repeat them.
+- A leading server whose online state is unknown no longer starts an update every minute.
+- The lookup error right after the relay resolver starts is not shown.
 
 - **Split routing**: a clone on the relay whose counters the panel could not read shows among the
   sources without traffic on the statistics page. A change of routing connects to the members of

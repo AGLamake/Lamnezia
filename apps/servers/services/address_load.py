@@ -3,16 +3,20 @@
 Many users or much traffic through one IP is a disputed sign of a VPN to a censor, so both
 thresholds are empty (off) until an administrator sets them. The monitor checks every answered
 reading. Keys are counted on the server they were issued to (in a server group, the leading
-one); traffic where it flowed (TrafficHourly by source). Administrators hear of a high load at
+one); traffic where it flowed (TrafficHourly by source). An instance whose clients reach the
+address of another server, such as a member of a group behind a relay, counts for that server
+(`address_carriers`). Administrators hear of a high load at
 most once per `repeat`, also while it lasts, and of its end once, only when its start was told.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db.models import F, Sum
 
 from apps.core.models import SiteSettings
+from apps.core.services.providers import Providers
 from apps.keys.models import AccessKey, KeyStatus
 from apps.notifications.events import Event
 from apps.notifications.services.delivery import emit
@@ -22,6 +26,26 @@ from apps.traffic.models import TrafficHourly
 
 GB = 1000**3
 _DAY = timedelta(days=1)
+
+
+class AddressCarriers(Providers[tuple[str, int]]):
+    """Instances whose clients reach the address of another server: (source, that server's id).
+
+    Usage: ``@address_carriers.register`` on a function that yields them.
+    """
+
+    def sources_of(self, server: Server) -> list[str]:
+        """The sources whose clients reach the address of `server`."""
+        carried = dict(self)
+        own = (s for s in ProtocolInstance.sources_of(server) if s not in carried)
+        return [*own, *self._carried_to(server, carried)]
+
+    @staticmethod
+    def _carried_to(server: Server, carried: dict[str, int]) -> Iterator[str]:
+        return (source for source, server_id in carried.items() if server_id == server.pk)
+
+
+address_carriers = AddressCarriers()
 
 
 @dataclass(frozen=True)
@@ -48,7 +72,7 @@ class AddressLoad:
     """The measures of one server's address at a moment."""
 
     def __init__(self, server: Server, now: datetime) -> None:
-        self._sources = ProtocolInstance.sources_of(server)
+        self._sources = address_carriers.sources_of(server)
         self._now = now
 
     def value(self, measure: AddressMeasure) -> int:

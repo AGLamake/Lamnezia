@@ -39,19 +39,23 @@ def relay_whose_pk_is_another_server(server: Server) -> tuple[Relay, Server]:
     return relay, other
 
 
-def test_deleting_a_relay_server_forgets_the_relay_by_its_own_pk() -> None:
+def test_deleting_a_relay_server_forgets_the_troubles_of_its_relay() -> None:
     relay, other = relay_whose_pk_is_another_server(ServerFactory())
     kept = {f"server_down:{other.pk}:never", f"awg3_dropped:{other.pk}:{MOMENT}"}
-    add(*kept, f"relay_down:{relay.pk}:never", f"relay_settings_differ:{relay.server_id}:{MOMENT}")
+    add(
+        *kept,
+        f"relay_down:{relay.server_id}:never",
+        f"relay_settings_differ:{relay.server_id}:{MOMENT}",
+    )
 
     relay.server.delete()
 
     assert keys() == kept
 
 
-def test_deleting_a_server_keeps_the_outage_of_a_relay_with_its_pk() -> None:
+def test_deleting_a_server_keeps_the_outage_of_another_relay() -> None:
     relay, other = relay_whose_pk_is_another_server(ServerFactory())
-    kept = {f"relay_down:{relay.pk}:never"}
+    kept = {f"relay_down:{relay.server_id}:never"}
     add(*kept, f"server_down:{other.pk}:never")
 
     other.delete()
@@ -62,7 +66,11 @@ def test_deleting_a_server_keeps_the_outage_of_a_relay_with_its_pk() -> None:
 def test_removing_the_relay_role_forgets_its_troubles_and_keeps_the_server() -> None:
     relay, _other = relay_whose_pk_is_another_server(ServerFactory())
     kept = {f"server_down:{relay.server_id}:never"}
-    add(*kept, f"relay_down:{relay.pk}:never", f"relay_settings_differ:{relay.server_id}:{MOMENT}")
+    add(
+        *kept,
+        f"relay_down:{relay.server_id}:never",
+        f"relay_settings_differ:{relay.server_id}:{MOMENT}",
+    )
 
     relay.delete()
 

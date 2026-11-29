@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.keys.views import (
+    DriftAdoptLackedView,
     DriftCheckView,
     DriftListView,
     DriftResolveView,
@@ -24,6 +25,7 @@ urlpatterns = [
     path("bulk/", KeyBulkView.as_view(), name="bulk"),
     path("drift/", DriftListView.as_view(), name="drift"),
     path("drift/check/", DriftCheckView.as_view(), name="drift-check"),
+    path("drift/adopt/", DriftAdoptLackedView.as_view(), name="drift-adopt"),
     path("drift/<int:pk>/<str:action>/", DriftResolveView.as_view(), name="drift-resolve"),
     path("<int:pk>/", KeyDetailView.as_view(), name="detail"),
     path("<int:pk>/show/", KeyRevealView.as_view(), name="reveal"),

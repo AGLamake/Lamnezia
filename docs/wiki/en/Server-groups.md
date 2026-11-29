@@ -199,8 +199,7 @@ config on the server was replaced (a group the panel does not have, a group of t
 or other members in a group) or the container runs with another set of ports (a port of a group
 not published, or a port published for no group), the relay card warns that **the relay on the
 server has other settings** and lists the differences; foreign groups are left out of the traffic
-list. The order of the ports does not matter. The next sync writes the panel's settings again by
-itself and, when the published ports differ from the ports of the groups, starts the container
+list. The order of the ports does not matter. The panel writes its settings again at once and, when the published ports differ from the ports of the groups, starts the container
 again with the right ports. If the same difference stays after
 that, the panel no longer updates the relay by itself and only shows the warning and an item in
 **Needs attention** on the overview: press **Update** or **Reinstall**. A mismatch comes as the
@@ -243,16 +242,21 @@ point, the change still succeeds: the operation log says so, and the next relay 
 uplink peer off. While a group is split, issuing, revoking and editing its
 keys reaches the clone too: the relay gets the new peers within seconds, and the sync by the minute
 catches what was missed. The clone has the active keys of the panel; peers added on the server by
-hand are not copied, and their clients do not work through the relay. The
-[differences](Keys.md#differences-with-servers) page marks such peers of the leader "not in the
-clone". The switch is refused while another operation on the relay runs.
+hand are not copied, and their clients do not work through the relay. The monitor reads the clone
+file back from the relay with every reading, and the
+[differences](Keys.md#differences-with-servers) page marks the peers of the leader the file really
+lacks "not in the clone"; **Add all to the panel** there makes them keys without an owner, and the
+next sync copies them. The staff hear of such peers once (`copy_lacks_peers`). The switch is refused while another operation on the relay runs.
 
 Split routing needs the new relay image (iproute2, the unbound resolver, a loose reverse path
 check of the container): **Update** brings only the agent. The panel remembers the image a relay was
 installed with; a relay installed by an older release shows **needs reinstall** on its card with a
 **Reinstall** button. Until then the switch to split routing is refused, and the group page says why
 with a link to the relay card. The switch is refused also while the relay has an agent of an older
-release: press **Update**. Going back to forwarding is always allowed. A reinstall starts the
+release: press **Update**; until then the relay card and the group page say that the relay does
+not answer every DNS query of the groups that ask for it and that the bytes going straight out are
+unknown. A relay of an older image is named on the group page too. The relay card shows the list
+mode of each split group. Going back to forwarding is always allowed. A reinstall starts the
 container again: clients lose the connection for a few seconds.
 
 #### Network list
@@ -330,6 +334,10 @@ When the resolver fails the lookups of the own domains, *own domains not resolve
 it with the number of failed lookups and the reason (no names). The domains keep the addresses of
 the last lookup that worked, and the lookup is tried again in a minute. While the resolver is not
 running, the domains are not looked up at all: the agent does not use the DNS of Docker for them.
+The lookup that fails right after the resolver starts is not shown: the resolver needs a moment.
+
+When the resolver stays in *resolver error* or *no resolver in the image* for 10 minutes, the
+staff hear of it once (`relay_resolver_failed`), and of its recovery (`relay_resolver_works`).
 
 The agent tells only the state, no queries or answers.
 

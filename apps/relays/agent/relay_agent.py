@@ -120,6 +120,8 @@ DNS_PORT = 53
 # The agent asks the same resolver for its own domains, on the loopback of the container.
 RESOLVER_ADDRESS = ("127.0.0.1", DNS_PORT)
 LOOKUP_TIMEOUT = 3.0
+# Seconds to wait for the port of a resolver just started before its first lookups.
+PORT_CHECK_TIMEOUT = 0.5
 # Seconds before a round of lookups the resolver failed is tried again.
 LOOKUP_RETRY = 60
 # DNS message layout (RFC 1035 4.1): the header, a question's type and class, a record's head.
@@ -970,12 +972,23 @@ def start_unbound(config: Path) -> Process:
     )  # fmt: skip
 
 
+def dns_port_open(server: tuple[str, int] = RESOLVER_ADDRESS) -> bool:
+    """unbound accepts connections on its port: it has read its config and answers."""
+    try:
+        with socket.create_connection(server, PORT_CHECK_TIMEOUT):
+            return True
+    except OSError:
+        return False
+
+
 class Resolver:
     """The DNS resolver of the split groups' clients, running while some group is split.
 
     A resolver that did not start or stopped is started again after `RESOLVER_RETRY` seconds;
     until then the queries are not redirected and go where the keys send them. An old relay
     image has no unbound: the clients' DNS stays as it was, and the state says it is missing.
+    A resolver just started is `ready` for the agent's own lookups once its port is open, so
+    the first of them does not fail while unbound is still starting.
     """
 
     def __init__(
@@ -984,11 +997,14 @@ class Resolver:
         clock: Callable[[], float],
         log: Callable[[str], None],
         start: Callable[[Path], Process] = start_unbound,
+        listening: Callable[[], bool] = dns_port_open,
     ) -> None:
         self._config = folder / RESOLVER_CONFIG
         self._clock = clock
         self._log = log
         self._start = start
+        self._listening = listening
+        self._listened = False
         self._process: Process | None = None
         self._text: str | None = None
         self._wanted = False
@@ -1033,6 +1049,13 @@ class Resolver:
     def running(self) -> bool:
         return self._process is not None and self._process.poll() is None
 
+    def ready(self) -> bool:
+        """Running and its port open; once open, the port is not checked again until a restart."""
+        if not self.running():
+            return False
+        self._listened = self._listened or self._listening()
+        return self._listened
+
     def state(self) -> dict[str, str]:
         """The status for the state file and, when it failed, why; never what it answered."""
         if not self._wanted:
@@ -1045,6 +1068,7 @@ class Resolver:
 
     def stop(self) -> None:
         process, self._process, self._text = self._process, None, None
+        self._listened = False
         if process is None or process.poll() is not None:
             return
         process.terminate()
@@ -1094,7 +1118,7 @@ class Agent:
         self._networks: dict[int, tuple[str, ...]] = {}
         self._resolver = resolver if resolver is not None else Resolver(folder, clock, log)
         self._domains = (
-            domains if domains is not None else Domains(clock, ready=self._resolver.running)
+            domains if domains is not None else Domains(clock, ready=self._resolver.ready)
         )
         # Modification times of the split groups' files as last taken.
         self._seen: dict[str, float | None] = {}

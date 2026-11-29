@@ -10,7 +10,7 @@ from django.utils import timezone
 from amnezia_core.relay import DEFAULT_FAILURES
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
-from apps.groups.models import GroupMember, ServerGroup
+from apps.groups.models import GroupListMode, GroupMember, GroupRouting, ServerGroup
 from apps.operations.models import Operation, OperationStatus
 from apps.relays.models import Relay, SyncSkip
 from apps.relays.services.deployment import INSTALL_KIND, ROUTING_KIND, UPDATE_KIND
@@ -350,6 +350,44 @@ def test_a_split_on_an_older_agent_says_why(browser: Client, watched: Relay) -> 
 
     assert not Operation.objects.filter(kind=ROUTING_KIND).exists()
     assert "agent is of an older release" in response.content.decode()
+
+
+def test_a_split_group_on_an_older_agent_tells_what_does_not_work(
+    browser: Client, watched: Relay
+) -> None:
+    group = watched.server.relayed_groups.get()
+    ServerGroup.objects.update(routing=GroupRouting.SPLIT, list_mode=GroupListMode.INCLUDE)
+    Relay.objects.update(agent_digest="")
+
+    card = browser.get(reverse("servers:detail", args=[watched.server_id])).content.decode()
+    page = browser.get(reverse("groups:detail", args=[group.pk])).content.decode()
+
+    for html in (card, page):
+        assert "bytes that go straight out are unknown" in html
+    assert 'id="relay-agent-outdated"' in card and 'id="relay-outdated"' in page
+    assert f"split routing, {GroupListMode.INCLUDE.label}" in card
+
+
+def test_a_split_group_on_an_older_image_says_so_on_its_page(
+    browser: Client, watched: Relay
+) -> None:
+    group = watched.server.relayed_groups.get()
+    ServerGroup.objects.update(routing=GroupRouting.SPLIT)
+    Relay.objects.update(image_version=0)
+
+    page = browser.get(reverse("groups:detail", args=[group.pk])).content.decode()
+
+    assert "may not work until it is reinstalled" in page
+
+
+def test_a_current_relay_warns_of_nothing(browser: Client, watched: Relay) -> None:
+    group = watched.server.relayed_groups.get()
+    ServerGroup.objects.update(routing=GroupRouting.SPLIT)
+
+    card = browser.get(reverse("servers:detail", args=[watched.server_id])).content.decode()
+    page = browser.get(reverse("groups:detail", args=[group.pk])).content.decode()
+
+    assert 'id="relay-agent-outdated"' not in card and 'id="relay-outdated"' not in page
 
 
 def test_the_same_routing_says_why(browser: Client, watched: Relay) -> None:

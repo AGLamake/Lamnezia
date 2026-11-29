@@ -12,8 +12,9 @@ emergency forward and back is told as it happens (docs/SPLIT.md 4.3).
 Every reading with a known load is kept for the load chart (services/load.py).
 A reading is also compared with the groups the panel wrote and the ports the container
 publishes, read over the same SSH connection (services/mismatch.py): a new mismatch drops the
-synced digest, so the next sync writes the relay again and starts the container on the right
-ports. A mismatch is told once when it shows and once when the relay matches again.
+synced digest, and a sync writes the relay again at once and starts the container on the right
+ports. A mismatch is told once when it shows and once when the relay matches again. A resolver
+that stays failed or missing is told to the staff (services/resolver_alarm.py).
 A reading that moves the clients of a group to another member moves its speed limits there
 (services/speed.py).
 """
@@ -21,7 +22,7 @@ A reading that moves the clients of a group to another member moves its speed li
 import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from ipaddress import IPv4Address
 
@@ -29,7 +30,7 @@ from django.utils import timezone
 
 from amnezia_core.errors import AmneziaFormatError
 from amnezia_core.relay import Backend, RelayState
-from apps.groups.models import GroupMember, MemberState, ServerGroup
+from apps.groups.models import GroupMember, GroupRouting, MemberState, ServerGroup
 from apps.notifications.events import Event
 from apps.notifications.services.delivery import emit
 from apps.notifications.services.trouble import (
@@ -40,8 +41,10 @@ from apps.notifications.services.trouble import (
 )
 from apps.protocols.services.installer import ipv4_addresses
 from apps.relays.models import Relay, RelaySample, SplitSample
+from apps.relays.services.clone import read_clone_keys
 from apps.relays.services.config import RelayPlan
 from apps.relays.services.container import FOLDER, NAME, PORT_BINDINGS, published_udp
+from apps.relays.services.deployment import sync_relays
 from apps.relays.services.health import (
     AllDown,
     Change,
@@ -54,6 +57,7 @@ from apps.relays.services.health import (
     Switched,
 )
 from apps.relays.services.mismatch import RelayMismatch
+from apps.relays.services.resolver_alarm import ResolverAlarm
 from apps.relays.services.speed import follow_clients
 from apps.servers.models import Server
 from apps.servers.services.connection import connect
@@ -68,7 +72,14 @@ STATE_PATH = f"{FOLDER}/state.json"
 BAD_STATE = "bad_state"
 STALE = "stale"
 
-_READING_FIELDS = ("health", "read_at", "read_error", "rate_from_clients", "rate_to_clients")
+_READING_FIELDS = (
+    "health",
+    "read_at",
+    "read_error",
+    "rate_from_clients",
+    "rate_to_clients",
+    "clone_keys",
+)
 
 
 class StateUnreadableError(Exception):
@@ -106,6 +117,7 @@ class RelayMonitor:
         with self._connect(server) as host:
             text = host.container(NAME).read_file(STATE_PATH)
             published = _published(host, server)
+            clones = read_clone_keys(host, _split_ports(server))
         try:
             state = RelayState.parse(text.decode("utf-8"))
         except (AmneziaFormatError, UnicodeDecodeError) as error:
@@ -113,7 +125,7 @@ class RelayMonitor:
         # The agent writes every few seconds: an old file means it stopped.
         if self._clock() - state.updated_at > 2 * self._interval:
             raise StateUnreadableError(STALE)
-        return Reading(state, published)
+        return Reading(state, published, clones)
 
     def _record(self, relay: Relay, reading: "Reading") -> None:
         state = reading.state
@@ -124,7 +136,13 @@ class RelayMonitor:
         relay.health = health.to_dict()
         relay.read_at, relay.read_error = self._clock(), ""
         relay.rate_from_clients, relay.rate_to_clients = rates or (None, None)
-        relay.save(update_fields=[*_READING_FIELDS, *_compare(relay, reading)])
+        relay.clone_keys = reading.clones
+        compared = _compare(relay, reading)
+        ResolverAlarm(relay, relay.read_at).follow(state.resolver)
+        relay.save(update_fields=[*_READING_FIELDS, *ResolverAlarm.FIELDS, *compared])
+        if "synced" in compared:
+            # A new mismatch is written over now, not at the next sync of the minute.
+            sync_relays([relay.server_id])
         if rates is not None:
             RelaySample.objects.create(
                 relay=relay, at=relay.read_at, rate_from_clients=rates[0], rate_to_clients=rates[1]
@@ -157,11 +175,18 @@ class RelayMonitor:
 
 @dataclass(frozen=True)
 class Reading:
-    """The agent state and the UDP ports the container publishes; None when docker did not tell
-    them, and the state alone is still kept."""
+    """The agent state, the UDP ports the container publishes (None when docker did not tell
+    them, and the state alone is still kept) and the peers of the clone files by group port."""
 
     state: RelayState
     published: frozenset[int] | None
+    clones: dict[str, list[str]] = field(default_factory=dict)
+
+
+def _split_ports(server: Server) -> list[int]:
+    """The ports of the groups the relay splits: each has a clone file there."""
+    groups = ServerGroup.objects.filter(relay=server, routing=GroupRouting.SPLIT)
+    return list(groups.values_list("port", flat=True))
 
 
 def _published(host: RemoteHost, server: Server) -> frozenset[int] | None:
@@ -279,7 +304,7 @@ def _report_down(relay: Relay) -> None:
     report_trouble(
         Event.RELAY_DOWN,
         {"relay": relay.server.name, "host": relay.server.host, "last_seen": last_seen},
-        key=f"relay_down:{relay.pk}:{last_seen or 'never'}",
+        key=f"{Event.RELAY_DOWN}:{relay.server_id}:{last_seen or 'never'}",
     )
 
 
@@ -289,7 +314,7 @@ def _report_up(relay: Relay) -> None:
     The outage is looked up by the relay, not by the last reading this one started with: a
     slow reading may start before the reading the outage was told with.
     """
-    prefix = f"relay_down:{relay.pk}:"
+    prefix = f"{Event.RELAY_DOWN}:{relay.server_id}:"
     for trouble in open_troubles(prefix):
         moment = trouble.removeprefix(prefix)
         report_recovery(
@@ -300,7 +325,7 @@ def _report_up(relay: Relay) -> None:
                 "host": relay.server.host,
                 "last_seen": "" if moment == "never" else moment,
             },
-            key=f"relay_up:{relay.pk}:{moment}",
+            key=f"{Event.RELAY_UP}:{relay.server_id}:{moment}",
         )
 
 

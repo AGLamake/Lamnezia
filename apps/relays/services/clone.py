@@ -3,22 +3,31 @@
 The panel writes them to the relay as a file of their own (docs/SPLIT.md 4.7), so issuing,
 revoking or editing a key rewrites that file and not the agent config. They come from the
 panel's keys and not from awg0.conf of the leader: a sync then needs no SSH to a member.
+The monitor reads the files back from the relay, so the differences page tells the peers the
+clone really lacks and the relay card the keys a missed write left out of it.
 """
 
 import hashlib
 import json
-from collections.abc import Iterator, Mapping
+import logging
+from collections.abc import Iterable, Iterator, Mapping
 
 from django.utils.translation import gettext as _
 
 from amnezia_core.awg import Peer
-from amnezia_core.relay import ClonePeers
+from amnezia_core.errors import AmneziaFormatError
+from amnezia_core.relay import ClonePeers, clone_peers_file
 from apps.groups.models import GroupMember, GroupRouting
 from apps.keys.models import AccessKey, KeyStatus
-from apps.keys.services.key_copies import key_copies
+from apps.keys.services.key_copies import KeyCopy, key_copies
 from apps.keys.services.profile import ServerProfile
 from apps.protocols.models import ProtocolInstance
 from apps.relays.models import PeerRole
+from apps.relays.services.container import FOLDER, NAME
+from apps.ssh.errors import RemoteFileNotFoundError, SshError
+from apps.ssh.services import RemoteHost
+
+logger = logging.getLogger(__name__)
 
 
 def clone_peers(leader: ProtocolInstance) -> ClonePeers:
@@ -32,8 +41,9 @@ def clone_peers(leader: ProtocolInstance) -> ClonePeers:
 
 
 @key_copies.register
-def split_clones() -> Iterator[tuple[str, str]]:
-    """The leading server of each group an installed relay splits, with the clone it feeds."""
+def split_clones() -> Iterator[KeyCopy]:
+    """The leading server of each group an installed relay splits, with the clone it feeds and
+    the peers the clone file on the relay held at the last reading."""
     leaders = (
         GroupMember.objects.filter(
             leading=True,
@@ -41,7 +51,7 @@ def split_clones() -> Iterator[tuple[str, str]]:
             group__relay__relay_role__installed_at__isnull=False,
             group__service_peers__role=PeerRole.UPLINK,
         )
-        .select_related("group__relay")
+        .select_related("group__relay__relay_role")
         .distinct()
     )
     for member in leaders:
@@ -50,7 +60,32 @@ def split_clones() -> Iterator[tuple[str, str]]:
             "group": group.name,
             "relay": group.relay.name if group.relay else "",
         }
-        yield ProtocolInstance.source_for(member.instance_id), name
+        held = group.relay.relay_role.clone_keys.get(str(group.port)) if group.relay else None
+        keys = frozenset(held) if held is not None else None
+        yield KeyCopy(ProtocolInstance.source_for(member.instance_id), name, keys)
+
+
+def read_clone_keys(host: RemoteHost, ports: Iterable[int]) -> dict[str, list[str]]:
+    """The public keys of the clone file of each port on the relay, over the connection open.
+
+    A port without the file has an empty clone: the panel never wrote it there. A file that
+    cannot be read or parsed is left out, and the copy stays unread for the differences page.
+    """
+    container = host.container(NAME)
+    keys: dict[str, list[str]] = {}
+    for port in sorted(ports):
+        try:
+            text = container.read_file(f"{FOLDER}/{clone_peers_file(port)}").decode("utf-8")
+        except RemoteFileNotFoundError:
+            text = ""
+        except SshError as error:
+            logger.warning("relay clone %s not read: %s", port, error.code)
+            continue
+        try:
+            keys[str(port)] = sorted(ClonePeers.parse(text).public_keys)
+        except (AmneziaFormatError, UnicodeDecodeError):
+            logger.warning("relay clone %s not parsed", port)
+    return keys
 
 
 def peers_digest(files: Mapping[str, str]) -> str:

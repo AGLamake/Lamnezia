@@ -76,6 +76,9 @@ channels hear each event.
 | Group server caught up | `member_caught_up` | `group`, `server`, `since` |
 | Relay has other settings | `relay_settings_differ` | `relay`, `host` |
 | Relay settings match again | `relay_settings_match` | `relay`, `host` |
+| Relay resolver does not work | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
+| Relay resolver works again | `relay_resolver_works` | `relay`, `host`, `since` |
+| Peers outside the panel | `copy_lacks_peers` | `server`, `peers`, `copies` |
 | Panel archive failed | `panel_archive_failed` | `error` |
 | Panel domain switched | `panel_domain_switched` | `domain`, `host`, `url` |
 | Panel settings differ after a restore | `panel_settings_differ` | `names` |
@@ -216,7 +219,8 @@ In a [server group](Server-groups.md) the keys are counted on the leading server
 issued to, and the traffic on the member it flowed through. The panel does not spread new keys of
 a group over its members: a group has one identity of the server, every member holds every key,
 and the relay keeps clients on one active member, so the load of the address the clients see is
-the load of the relay.
+the load of the relay. Once the relay of a group is installed, the keys and the traffic of all
+its members count for the relay address, not for those of the members.
 
 When a WireGuard-family container runs but its interface is gone for 3 readings in a row (e.g.
 the kernel killed amneziawg-go when memory ran out), `interface_lost` comes once and the panel

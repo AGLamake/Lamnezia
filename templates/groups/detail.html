@@ -138,6 +138,7 @@
       <button type="submit" class="btn btn-secondary"{% if split_refusal %} disabled{% endif %}>{% translate "Switch to split routing" %}</button>
       {% endif %}
     </form>{% endif %}
+    {% if group.routing == "split" and relay.image_outdated %}<p id="relay-outdated" class="help-text text-warning-soft-fg">{% translate "The relay runs an older image: the resolver and policy routing of split routing may not work until it is reinstalled." %} <a href="{% url 'servers:detail' relay.server_id %}#relay" class="text-link hover:underline">{% translate "Open the relay card" %}</a></p>{% elif group.routing == "split" and relay.agent_outdated %}<p id="relay-outdated" class="help-text text-warning-soft-fg">{% include "relays/_agent_outdated.html" %} <a href="{% url 'servers:detail' relay.server_id %}#relay" class="text-link hover:underline">{% translate "Open the relay card" %}</a></p>{% endif %}
     {% if split_refusal and group.routing != "split" %}<p id="split-refusal" class="help-text text-warning-soft-fg">{{ split_refusal.message }} {{ split_refusal.hint }} <a href="{% url 'servers:detail' relay.server_id %}#relay" class="text-link hover:underline">{% translate "Open the relay card" %}</a></p>{% endif %}
   </div>
   {% if group.routing == "split" and health.split %}{% group_split_traffic group health %}{% endif %}

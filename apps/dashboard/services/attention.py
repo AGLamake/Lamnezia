@@ -203,7 +203,7 @@ class Attention:
         return [
             relay
             for relay in self.relays
-            if relay.pk in stuck
+            if relay.server_id in stuck
             and not relay.read_error
             and relay.read_at
             and relay.read_at > fresh
@@ -312,7 +312,7 @@ class Attention:
                 )
                 % {"name": relay.server.name},
                 reverse("servers:detail", args=[relay.server_id]),
-                f"stuck-relay-outage:{relay.pk}",
+                f"stuck-relay-outage:{relay.server_id}",
             )
             for relay in self.stuck_relays()
         ]

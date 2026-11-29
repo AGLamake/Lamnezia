@@ -331,11 +331,11 @@ def test_an_outage_of_a_relay_read_fine_for_long_is_suspicious() -> None:
     relayed_group(alive=["de1"], down=[])
     relay = Relay.objects.get()
     Relay.objects.update(read_at=timezone.now())
-    opened(f"relay_down:{relay.pk}:", timedelta(days=2))
+    opened(f"relay_down:{relay.server_id}:", timedelta(days=2))
 
     notices = Attention(UserFactory(role=Role.ADMIN)).notices()
 
-    assert [notice.key for notice in notices] == [f"stuck-relay-outage:{relay.pk}"]
+    assert [notice.key for notice in notices] == [f"stuck-relay-outage:{relay.server_id}"]
     Relay.objects.update(read_error="stale")
     keys = [notice.key for notice in Attention(UserFactory(role=Role.ADMIN)).notices()]
     assert f"stuck-relay-outage:{relay.pk}" not in keys

@@ -46,9 +46,10 @@ def on_server_deleted(sender: object, instance: Server, **kwargs: Any) -> None:
 
 
 def on_relay_deleted(sender: object, instance: Relay, **kwargs: Any) -> None:
-    """An outage of a relay is keyed by the relay, a mismatch of its settings by its server."""
-    forget_troubles(f"{Event.RELAY_DOWN}:{instance.pk}:")
-    forget_troubles(f"{Event.RELAY_SETTINGS_DIFFER}:{instance.server_id}:")
+    """The troubles of a relay are keyed by its server: its outage, its settings mismatch and a
+    resolver that does not work."""
+    for event in (Event.RELAY_DOWN, Event.RELAY_SETTINGS_DIFFER, Event.RELAY_RESOLVER_FAILED):
+        forget_troubles(f"{event}:{instance.server_id}:")
 
 
 def on_logged_out(sender: object, request: HttpRequest, user: User | None, **kwargs: Any) -> None:

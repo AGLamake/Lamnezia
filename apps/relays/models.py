@@ -55,6 +55,13 @@ class Relay(models.Model):
     read_error = models.CharField(_("reading error"), max_length=32, blank=True)
     # What the last trusted reading forwards apart from what the panel wrote (services/mismatch.py).
     mismatch = models.JSONField(_("settings mismatch"), default=dict, blank=True)
+    # The public keys of the clone files on the relay by group port, as the monitor last read
+    # them; a port it could not read is left out (services/clone.py).
+    clone_keys = models.JSONField(_("clone peers on the relay"), default=dict, blank=True)
+    # Since when the readings tell a failed or missing resolver (services/resolver_alarm.py).
+    resolver_failing_since = models.DateTimeField(
+        _("resolver failing since"), null=True, blank=True
+    )
     # Bytes per second between the last two readings; empty when unknown.
     rate_from_clients = models.FloatField(_("bytes per second from clients"), null=True, blank=True)
     rate_to_clients = models.FloatField(_("bytes per second to clients"), null=True, blank=True)
@@ -104,9 +111,15 @@ class Relay(models.Model):
         panel has not written since its release; None when it can."""
         if self.image_outdated:
             return RelayErrorCode.SPLIT_IMAGE_OUTDATED
-        if self.agent_digest != agent_digest():
+        if self.agent_outdated:
             return RelayErrorCode.SPLIT_AGENT_OUTDATED
         return None
+
+    @property
+    def agent_outdated(self) -> bool:
+        """The panel has not written the agent of its release yet: until Update the relay
+        neither answers every DNS query nor counts the bytes that go straight out."""
+        return self.agent_digest != agent_digest()
 
     @property
     def settings_mismatch(self) -> RelayMismatch:

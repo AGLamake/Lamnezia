@@ -3,9 +3,10 @@
 In split routing the clients of a group are peers of its clone on the relay (docs/SPLIT.md
 4.2), so the panel reads the clone like a member: its peers count for the keys of the leading
 server. The uplink on the members carries the traffic of all those clients once more; it counts
-for a source of its own, the exit load of the group, and not for the keys. The members are read
-as before: a key still on the old address, or the forward fallback of the agent, sends its
-traffic there, and a byte takes one path only.
+for a source of its own, the exit load of the group, and not for the keys; so does the probe of
+every group, which the agent checks the members with. The members are read as before: a key
+still on the old address, or the forward fallback of the agent, sends its traffic there, and a
+byte takes one path only.
 
 A change of routing reads the clone with the members first. The clone is read as long as its
 group has the uplink: a group saved as forwarded keeps it until the relay forwards it indeed,
@@ -92,12 +93,19 @@ def clone_targets() -> Iterator[PollTarget]:
         )
 
 
+def probe_source(group_id: int) -> str:
+    """The traffic source of the probe of a group on its members: the checks of the agent."""
+    return f"probe:{group_id}"
+
+
 @peer_owners.register
-def uplink_owners() -> Iterator[tuple[str, str]]:
-    """The uplink of every split group: its traffic is the exit load, not that of a key."""
-    uplinks = ServicePeer.objects.filter(role=PeerRole.UPLINK).values_list("public_key", "group_id")
-    for public_key, group_id in uplinks:
-        yield public_key, uplink_source(group_id)
+def service_peer_owners() -> Iterator[tuple[str, str]]:
+    """The service peers of every group: the uplink carries the exit load, the probe the checks
+    of the agent; neither is the traffic, or the handshake, of a key."""
+    sources = {PeerRole.UPLINK: uplink_source, PeerRole.PROBE: probe_source}
+    peers = ServicePeer.objects.values_list("public_key", "role", "group_id")
+    for public_key, role, group_id in peers:
+        yield public_key, sources[PeerRole(role)](group_id)
 
 
 def expect_new_keys(keys_source: str, public_keys: Sequence[str]) -> None:

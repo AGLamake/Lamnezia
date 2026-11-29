@@ -8,7 +8,7 @@
     <p class="help-text">{% translate "The relay takes clients of the groups that name this server and forwards them to a live member. Its agent probes the members and switches by itself, even when the panel is down." %}</p>
     {% if groups %}
       <ul class="space-y-1">
-        {% for group in groups %}<li><a href="{% url 'groups:detail' group.pk %}" class="text-link hover:underline">{{ group.name }}</a> · UDP {{ group.port }}</li>{% endfor %}
+        {% for group in groups %}<li><a href="{% url 'groups:detail' group.pk %}" class="text-link hover:underline">{{ group.name }}</a> · UDP {{ group.port }}{% if group.routing == "split" %} · {% blocktranslate with mode=group.get_list_mode_display %}split routing, {{ mode }}{% endblocktranslate %}{% endif %}</li>{% endfor %}
       </ul>
     {% else %}
       <p class="help-text">{% translate "No group names this server as its relay yet." %}</p>
@@ -20,6 +20,8 @@
           {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Reinstall" %}</button>
         </form>
       </div>
+    {% elif relay.installed and relay.agent_outdated %}
+      <p id="relay-agent-outdated" class="text-sm text-warning-soft-fg">{% include "relays/_agent_outdated.html" %}</p>
     {% endif %}
     {% if relay.installed %}
       <p>{% blocktranslate with when=relay.synced_at|date:"SHORT_DATETIME_FORMAT" %}Members written {{ when }}.{% endblocktranslate %}</p>
@@ -41,7 +43,7 @@
             {% if mismatch.unpublished_ports %}<li>{% translate "Ports of the groups the relay container does not publish:" %} <span class="font-mono">UDP {{ mismatch.unpublished_ports|join:", " }}</span></li>{% endif %}
             {% if mismatch.extra_published_ports %}<li>{% translate "Ports the relay container publishes for no group:" %} <span class="font-mono">UDP {{ mismatch.extra_published_ports|join:", " }}</span></li>{% endif %}
           </ul>
-          <p>{% translate "The panel writes its settings to the relay at the next sync. If this warning stays, press Update or Reinstall." %}</p>
+          <p>{% translate "The panel writes its settings to the relay again at once. If this warning stays, press Update or Reinstall." %}</p>
         </div>
       {% endif %}{% endwith %}
       {% if relay.read_at %}

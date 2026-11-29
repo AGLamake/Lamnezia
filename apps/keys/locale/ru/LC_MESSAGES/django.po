@@ -21,6 +21,13 @@ msgstr[1] "Запущено %(count)d операции."
 msgstr[2] "Запущено %(count)d операций."
 
 #, python-format
+msgid "%(count)d peer is being added to the panel."
+msgid_plural "%(count)d peers are being added to the panel."
+msgstr[0] "%(count)d пир добавляется в панель."
+msgstr[1] "%(count)d пира добавляются в панель."
+msgstr[2] "%(count)d пиров добавляются в панель."
+
+#, python-format
 msgid "%(name)s: not reissued: %(reason)s"
 msgstr "%(name)s: не перевыпущен: %(reason)s"
 

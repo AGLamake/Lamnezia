@@ -306,3 +306,30 @@ def test_a_started_resolver_is_no_longer_missing(tmp_path: Path) -> None:
     resolver.serve([SUBNET])
 
     assert resolver.state() == {"status": "running"}
+
+
+def test_a_resolver_just_started_is_ready_once_its_port_opens(
+    tmp_path: Path, unbound: Unbound
+) -> None:
+    checks: list[bool] = [False, True]
+    resolver = Resolver(tmp_path, Clock(), lambda line: None, unbound, lambda: checks.pop(0))
+    assert not resolver.ready(), "not started"
+
+    resolver.serve([SUBNET])
+
+    assert not resolver.ready(), "unbound is still starting"
+    assert resolver.ready()
+    assert resolver.ready(), "an open port is not checked again"
+    assert not checks
+
+
+def test_a_restarted_resolver_waits_for_its_port_again(tmp_path: Path, unbound: Unbound) -> None:
+    open_port = True
+    resolver = Resolver(tmp_path, Clock(), lambda line: None, unbound, lambda: open_port)
+    resolver.serve([SUBNET])
+    assert resolver.ready()
+
+    open_port = False
+    resolver.serve([SUBNET, "10.8.2.0/24"])
+
+    assert not resolver.ready()

@@ -203,9 +203,13 @@ def wanted_roles(group: ServerGroup) -> list[PeerRole]:
 
 def lacks_service_peers(group: ServerGroup) -> bool:
     """The group lacks a peer it needs and its leading server answers the monitor now, so a
-    placement left for later can be done. Only the database is read: no server is asked."""
+    placement left for later can be done. Only the database is read: no server is asked.
+
+    A leader the monitor has not read yet waits for its first reading: a server that does not
+    answer would otherwise fail an update every minute until the monitor marks it offline.
+    """
     leader = group.leader
-    if leader is None or leader.instance.server.online is False:
+    if leader is None or leader.instance.server.online is not True:
         return False
     placed = set(ServicePeer.objects.filter(group=group).values_list("role", flat=True))
     return not set(wanted_roles(group)) <= placed

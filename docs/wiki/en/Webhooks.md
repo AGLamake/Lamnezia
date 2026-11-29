@@ -69,8 +69,11 @@ zone), `data` depends on the event.
 | `group_reachable` | The relay reaches again a member of a group that had none (`group_unreachable`): its clients have a connection. Once per outage. | `group`, `relay` |
 | `relay_up` | The panel reads the state of a relay again after an outage (`relay_down`). Once per outage, even when no channel heard of `relay_down`. | `relay`, `host`, `last_seen` — time of the last reading before the outage or an empty string |
 | `member_caught_up` | A lagging member (`member_lagging`) has the files of its group again. Once per lag, even when no channel heard of `member_lagging`. | `group`, `server`, `since` — when it started to lag |
-| `relay_settings_differ` | A relay forwards or publishes other groups than the panel wrote (the relay card lists the differences). Once per mismatch; the panel writes its settings again at the next sync. | `relay`, `host` |
+| `relay_settings_differ` | A relay forwards or publishes other groups than the panel wrote (the relay card lists the differences). Once per mismatch; the panel writes its settings again at once. | `relay`, `host` |
 | `relay_settings_match` | The relay forwards and publishes the groups the panel wrote again after `relay_settings_differ`. Once per mismatch, even when no channel heard of `relay_settings_differ`. | `relay`, `host` |
+| `relay_resolver_failed` | The resolver of a relay with split groups has not worked (an error, or no unbound in the image) for 10 minutes. Once per failure. | `relay`, `host`, `since` — when it stopped working, `error` — the reason |
+| `relay_resolver_works` | The resolver of `relay_resolver_failed` works again. Once per failure. | `relay`, `host`, `since` |
+| `copy_lacks_peers` | A server has peers the panel does not hold as active keys, and a copy of its keys (the clone of a split group on a relay) lacks them: their clients do not work through it. Once per new set of such peers. | `server`, `peers` — names or public keys, `copies` — names of the copies |
 | `panel_archive_failed` | The panel archive operation failed: the archive was not made, or its copy did not reach the external storage. Once a day. | `error` — what went wrong |
 | `panel_settings_differ` | A restored [panel archive](Backup.md#panel-archive) holds other panel settings than the `.env` of this panel; they stay as they are until copied into `.env` and the panel is restarted. | `names` — the settings, comma separated |
 | `panel_domain_switched` | During a [panel move](Panel-move.md) every resolver leads the panel domain to the new machine. Once per move, from the old copy while it is read-only. | `domain`; `host` — the new machine; `url` — the move progress screen |
@@ -178,6 +181,12 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "relay_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_failed"}}}},
+    {"if": {"properties": {"event": {"const": "relay_resolver_works"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_works"}}}},
+    {"if": {"properties": {"event": {"const": "copy_lacks_peers"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/copy_lacks_peers"}}}},
     {"if": {"properties": {"event": {"const": "panel_archive_failed"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/panel_archive_failed"}}}},
     {"if": {"properties": {"event": {"const": "panel_domain_switched"}}},
@@ -482,6 +491,21 @@ may be added: ignore what you do not know.
       "type": "object",
       "required": ["relay", "host"],
       "properties": {"relay": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "relay_resolver_failed": {
+      "type": "object",
+      "required": ["relay", "host", "since", "error"],
+      "properties": {"relay": {"type": "string"}, "host": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "error": {"type": "string"}}
+    },
+    "relay_resolver_works": {
+      "type": "object",
+      "required": ["relay", "host", "since"],
+      "properties": {"relay": {"type": "string"}, "host": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
+    },
+    "copy_lacks_peers": {
+      "type": "object",
+      "required": ["server", "peers", "copies"],
+      "properties": {"server": {"type": "string"}, "peers": {"type": "array", "items": {"type": "string"}}, "copies": {"type": "array", "items": {"type": "string"}}}
     },
     "panel_archive_failed": {
       "type": "object",

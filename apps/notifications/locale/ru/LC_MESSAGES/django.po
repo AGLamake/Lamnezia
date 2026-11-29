@@ -276,6 +276,9 @@ msgstr "Оплата получена"
 msgid "Payment received: {user}"
 msgstr "Оплата получена: {user}"
 
+msgid "Peers outside the panel"
+msgstr "Пиры вне панели"
+
 msgid "Relay answers again"
 msgstr "Ретранслятор снова отвечает"
 
@@ -284,6 +287,12 @@ msgstr "Ретранслятор не отвечает"
 
 msgid "Relay has other settings"
 msgstr "На ретрансляторе другие настройки"
+
+msgid "Relay resolver does not work"
+msgstr "Резолвер ретранслятора не работает"
+
+msgid "Relay resolver works again"
+msgstr "Резолвер ретранслятора снова работает"
 
 msgid "Relay settings match again"
 msgstr "Настройки ретранслятора снова совпали"
@@ -306,6 +315,14 @@ msgstr "На ретрансляторе {relay} другие настройки"
 #, python-brace-format
 msgid "Relay {relay} settings match again"
 msgstr "Настройки ретранслятора {relay} снова совпали"
+
+#, python-brace-format
+msgid "Relay {relay}: the resolver does not work"
+msgstr "Ретранслятор {relay}: резолвер не работает"
+
+#, python-brace-format
+msgid "Relay {relay}: the resolver works again"
+msgstr "Ретранслятор {relay}: резолвер снова работает"
 
 #, python-brace-format
 msgid "Report on your zone since {since}"
@@ -437,6 +454,14 @@ msgstr "Тестовое уведомление"
 msgid "Thank you! The staff published your suggestion in the guides: {title}"
 msgstr "Спасибо! Персонал опубликовал ваше предложение в инструкциях: {title}"
 
+#, python-brace-format
+msgid "The DNS resolver of the split groups on the relay {relay} ({host}) has not worked since {since}: {error}. The DNS queries of the clients go where their keys send them; the relay card tells more."
+msgstr "DNS-резолвер раздельных групп на ретрансляторе {relay} ({host}) не работает с {since}: {error}. DNS-запросы клиентов уходят туда, куда их направляют ключи; подробности — в карточке ретранслятора."
+
+#, python-brace-format
+msgid "The DNS resolver of the split groups on the relay {relay} ({host}) works again or is no longer needed; it failed since {since}."
+msgstr "DNS-резолвер раздельных групп на ретрансляторе {relay} ({host}) снова работает или больше не нужен; сбой длился с {since}."
+
 msgid "The Discord user ID is a number."
 msgstr "ID пользователя Discord — это число."
 
@@ -510,8 +535,8 @@ msgid "The relay {relay} ({host}) forwards and publishes the groups the panel wr
 msgstr "Ретранслятор {relay} ({host}) снова пересылает и публикует группы, которые записала панель."
 
 #, python-brace-format
-msgid "The relay {relay} ({host}) forwards or publishes other groups than the panel wrote: clients of the groups may not get through. The panel writes its settings to the relay at the next sync; the relay card lists the differences."
-msgstr "Ретранслятор {relay} ({host}) пересылает или публикует не те группы, что записала панель: клиенты групп могут не подключиться. Панель запишет свои настройки на ретранслятор при ближайшей синхронизации; расхождения перечислены в карточке ретранслятора."
+msgid "The relay {relay} ({host}) forwards or publishes other groups than the panel wrote: clients of the groups may not get through. The panel writes its settings to the relay at once; the relay card lists the differences."
+msgstr "Ретранслятор {relay} ({host}) пересылает или публикует не те группы, что записала панель: клиенты групп могут не подключиться. Панель сразу записывает свои настройки на ретранслятор; расхождения перечислены в карточке ретранслятора."
 
 #, python-brace-format
 msgid "The relay {relay} cannot reach the server {from}, so the clients of the group {group} go through {to} now. Their connection drops for a few seconds."
@@ -555,6 +580,10 @@ msgstr "Сервер {server} ({host}) не отвечает. Последний
 #, python-brace-format
 msgid "The server {server} has missed key changes of the group {group} since {since}: {reason}. The relay skips it until the panel copies the group files onto it."
 msgstr "Сервер {server} пропускает изменения ключей группы {group} с {since}: {reason}. Ретранслятор обходит его, пока панель не скопирует на него файлы группы."
+
+#, python-brace-format
+msgid "The server {server} has peers the panel does not hold as active keys: {peers}. {copies} lack them, so their clients do not work through it. Add them to the panel on the Differences page."
+msgstr "На сервере {server} есть пиры, которых нет среди активных ключей панели: {peers}. В копиях ({copies}) их нет, поэтому через них их клиенты не работают. Добавьте их в панель на странице «Расхождения»."
 
 #, python-brace-format
 msgid "The server {server} has the files of the group {group} again after lagging behind since {since}. The relay sends clients to it again."
@@ -838,6 +867,10 @@ msgstr "{server} теперь работает в группе серверов,
 #, python-brace-format
 msgid "{server} works again"
 msgstr "{server} снова работает"
+
+#, python-brace-format
+msgid "{server}: peers outside the panel"
+msgstr "{server}: пиры вне панели"
 
 #, python-brace-format
 msgid ""

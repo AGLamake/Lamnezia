@@ -406,6 +406,9 @@ msgstr "Добавить сотрудника"
 msgid "Add a template"
 msgstr "Добавить шаблон"
 
+msgid "Add all to the panel"
+msgstr "Добавить все в панель"
+
 msgid "Add and check"
 msgstr "Добавить и проверить"
 
@@ -2872,6 +2875,9 @@ msgstr "Память, пик"
 msgid "Peak memory by day since %(since)s"
 msgstr "Пик памяти по дням с %(since)s"
 
+msgid "Peers that are not keys of the panel become keys without an owner; turned-off keys stay as they are."
+msgstr "Пиры, которые не ключи панели, станут ключами без владельца; отключённые ключи останутся как есть."
+
 msgid "Period"
 msgstr "Период"
 
@@ -4391,8 +4397,8 @@ msgstr "Панель перезапускает %(container)s, чтобы вер
 msgid "The panel was moving to another machine: nothing was changed."
 msgstr "Панель переезжала на другую машину: ничего не изменено."
 
-msgid "The panel writes its settings to the relay at the next sync. If this warning stays, press Update or Reinstall."
-msgstr "Панель запишет свои настройки на ретранслятор при ближайшей синхронизации. Если предупреждение не уходит, нажмите «Обновить» или «Переустановить»."
+msgid "The panel writes its settings to the relay again at once. If this warning stays, press Update or Reinstall."
+msgstr "Панель сразу записывает свои настройки на ретранслятор заново. Если предупреждение не уходит, нажмите «Обновить» или «Переустановить»."
 
 msgid "The password is the one typed for the update. The restore runs as on the Panel archive page: a safety archive of the current state first, then the data of the archive; afterwards everyone signs in again. Other operations must be over."
 msgstr "Пароль — тот, что вводили при обновлении. Восстановление идёт так же, как на странице «Архив панели»: сначала страховочный архив текущего состояния, затем данные архива; после этого все входят заново. Другие операции должны быть завершены."
@@ -4458,6 +4464,9 @@ msgstr "Контейнер протокола удалён с сервера."
 
 msgid "The relay agent is of an older release."
 msgstr "Агент ретранслятора из старой версии."
+
+msgid "The relay agent is of an older release: press Update. Until then the relay does not answer every DNS query of the groups that ask for it, and the bytes that go straight out are unknown."
+msgstr "Агент ретранслятора старой версии: нажмите «Обновить». До этого ретранслятор отвечает не на все DNS-запросы групп, которые этого просят, а байты, ушедшие напрямую, неизвестны."
 
 msgid "The relay agent is older and does not tell it: press Update on the relay card."
 msgstr "Агент ретранслятора старой версии и не сообщает его: нажмите «Обновить» в карточке ретранслятора."
@@ -4534,6 +4543,9 @@ msgstr "Ретранслятор работает на старом образе
 
 msgid "The relay runs an older image: split routing needs the resolver and policy routing of the new one, and Update brings only the agent. Its clients lose the connection for a few seconds while the container starts again."
 msgstr "Ретранслятор работает на старом образе: раздельной маршрутизации нужны резолвер и маршрутизация по правилам из нового, а «Обновить» привозит только агент. Пока контейнер перезапускается, клиенты на несколько секунд теряют связь."
+
+msgid "The relay runs an older image: the resolver and policy routing of split routing may not work until it is reinstalled."
+msgstr "У ретранслятора старый образ: резолвер и маршрутизация по правилам раздельного режима могут не работать, пока его не переустановят."
 
 msgid "The relay runs with its ports."
 msgstr "Ретранслятор работает со своими портами."
@@ -5553,6 +5565,10 @@ msgstr "проверка новой машины"
 msgid "clients get no answer"
 msgstr "клиенты без ответа"
 
+#
+msgid "clone peers on the relay"
+msgstr "пиры клона на ретрансляторе"
+
 msgid "closed"
 msgstr "закрыты"
 
@@ -6163,6 +6179,9 @@ msgstr "обнулится %(date)s"
 msgid "resolver error"
 msgstr "ошибка резолвера"
 
+msgid "resolver failing since"
+msgstr "резолвер не работает с"
+
 msgid "resolver off"
 msgstr "резолвер выключен"
 
@@ -6267,6 +6286,10 @@ msgstr "чтения раздельных групп"
 
 msgid "split routing"
 msgstr "раздельный режим"
+
+#, python-format
+msgid "split routing, %(mode)s"
+msgstr "раздельная маршрутизация, %(mode)s"
 
 msgid "staff member"
 msgstr "сотрудник"
@@ -6402,6 +6425,9 @@ msgstr "пробный"
 
 msgid "tunnel address"
 msgstr "адрес в туннеле"
+
+msgid "unbound is not in the relay image"
+msgstr "unbound нет в образе ретранслятора"
 
 msgid "unknown"
 msgstr "неизвестно"

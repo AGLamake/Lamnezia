@@ -74,6 +74,9 @@ class Event(StrEnum):
     MEMBER_CAUGHT_UP = "member_caught_up"
     RELAY_SETTINGS_DIFFER = "relay_settings_differ"
     RELAY_SETTINGS_MATCH = "relay_settings_match"
+    RELAY_RESOLVER_FAILED = "relay_resolver_failed"
+    RELAY_RESOLVER_WORKS = "relay_resolver_works"
+    COPY_LACKS_PEERS = "copy_lacks_peers"
     SPLIT_LIST_STALE = "split_list_stale"
     SPLIT_EMERGENCY = "split_emergency"
     SPLIT_RESTORED = "split_restored"
@@ -557,13 +560,46 @@ EVENTS: dict[Event, EventType] = {
         _(
             "The relay {relay} ({host}) forwards or publishes other groups than the panel wrote: "
             "clients of the groups may not get through. The panel writes its settings to the "
-            "relay at the next sync; the relay card lists the differences."
+            "relay at once; the relay card lists the differences."
         ),
     ),
     Event.RELAY_SETTINGS_MATCH: EventType(
         _("Relay settings match again"),
         _("Relay {relay} settings match again"),
         _("The relay {relay} ({host}) forwards and publishes the groups the panel wrote again."),
+    ),
+    # Once per failure that lasts (apps/relays/services/resolver_alarm.py): `since` is the first
+    # reading that told it, `error` why it failed; the pair comes once it works again.
+    Event.RELAY_RESOLVER_FAILED: EventType(
+        _("Relay resolver does not work"),
+        _("Relay {relay}: the resolver does not work"),
+        _(
+            "The DNS resolver of the split groups on the relay {relay} ({host}) has not worked "
+            "since {since}: {error}. The DNS queries of the clients go where their keys send "
+            "them; the relay card tells more."
+        ),
+        translated=("error",),
+    ),
+    Event.RELAY_RESOLVER_WORKS: EventType(
+        _("Relay resolver works again"),
+        _("Relay {relay}: the resolver works again"),
+        _(
+            "The DNS resolver of the split groups on the relay {relay} ({host}) works again or "
+            "is no longer needed; it failed since {since}."
+        ),
+    ),
+    # Once per reconciliation that finds new peers on a server whose keys are copied, such as
+    # the leader of a split group with its relay clone (apps/keys/services/key_copies.py):
+    # `peers` are the new peers the panel does not hold as active keys, `copies` the copies
+    # that lack them.
+    Event.COPY_LACKS_PEERS: EventType(
+        _("Peers outside the panel"),
+        _("{server}: peers outside the panel"),
+        _(
+            "The server {server} has peers the panel does not hold as active keys: {peers}. "
+            "{copies} lack them, so their clients do not work through it. Add them to the panel "
+            "on the Differences page."
+        ),
     ),
     # Once a day while a source of a split group's network list fails (docs/SPLIT.md 4.5): the
     # group keeps its list. `source` is the host of the address, `days` count from the last

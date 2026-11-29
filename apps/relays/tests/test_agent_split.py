@@ -131,7 +131,9 @@ def network() -> FakeNetwork:
 
 def started(network: FakeNetwork, folder: Path, unbound: Unbound | None = None) -> Agent:
     clock, log = Clock(), lambda line: None
-    resolver = Resolver(folder, clock, log, unbound if unbound is not None else Unbound())
+    resolver = Resolver(
+        folder, clock, log, unbound if unbound is not None else Unbound(), lambda: True
+    )
     agent = Agent(network, folder, clock=clock, log=log, resolver=resolver)
     agent.tick()
     return agent

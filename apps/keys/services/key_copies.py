@@ -7,6 +7,7 @@ marks the peers they lack.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass
 
 from apps.core.services.providers import Providers
 from apps.keys.models import DriftKind
@@ -15,18 +16,34 @@ from apps.keys.models import DriftKind
 LACKED_KINDS = frozenset({DriftKind.UNKNOWN_PEER, DriftKind.UNEXPECTED})
 
 
-class KeyCopies(Providers[tuple[str, str]]):
-    """Copies of the keys of a source, as (source, the name of the copy).
+@dataclass(frozen=True)
+class KeyCopy:
+    """A copy named `name` of the keys of `source`; `public_keys` are the peers the copy holds
+    as last read where it lives, None before a reading."""
 
-    Usage: ``@key_copies.register`` on a function that yields the pairs.
+    source: str
+    name: str
+    public_keys: frozenset[str] | None = None
+
+    def lacks(self, kind: str, public_key: str) -> bool:
+        """The peer of a difference works on the server but not through the copy."""
+        if kind not in LACKED_KINDS:
+            return False
+        return self.public_keys is None or public_key not in self.public_keys
+
+
+class KeyCopies(Providers[KeyCopy]):
+    """Copies of the keys of the sources.
+
+    Usage: ``@key_copies.register`` on a function that yields them.
     """
 
-    def by_source(self) -> dict[str, list[str]]:
-        """The names of the copies of each source that has any, in order."""
-        copies: dict[str, list[str]] = defaultdict(list)
-        for source, name in self:
-            copies[source].append(name)
-        return {source: sorted(names) for source, names in copies.items()}
+    def by_source(self) -> dict[str, list[KeyCopy]]:
+        """The copies of each source that has any, by name."""
+        copies: dict[str, list[KeyCopy]] = defaultdict(list)
+        for copy in self:
+            copies[copy.source].append(copy)
+        return {source: sorted(found, key=lambda c: c.name) for source, found in copies.items()}
 
 
 key_copies = KeyCopies()

@@ -29,6 +29,7 @@ from amnezia_core.awg import AWG_INTERFACE_PARAMS, SPECIAL_JUNK, Peer
 from amnezia_core.errors import AmneziaFormatError, RelayFormatError
 from amnezia_core.keys import decode_key
 from amnezia_core.split_lists import ListMode
+from amnezia_core.wg_config import WgConfig
 
 FORMAT_VERSION = 1
 # Measured in P12-01 (docs/research/relay-fallback.md): a failure is seen in about 14 s, which
@@ -337,6 +338,16 @@ class ClonePeers:
 
     def to_text(self) -> str:
         return "".join("\n".join(peer.to_section().lines) + "\n" for peer in self.peers)
+
+    @classmethod
+    def parse(cls, text: str) -> "ClonePeers":
+        """The peers of a clone file as the relay holds it."""
+        sections = WgConfig.parse(text).sections_named("Peer")
+        return cls(tuple(Peer.from_section(section) for section in sections))
+
+    @property
+    def public_keys(self) -> frozenset[str]:
+        return frozenset(peer.public_key for peer in self.peers)
 
 
 @dataclass(frozen=True)

@@ -69,8 +69,11 @@
 | `group_reachable` | У группы, где ни один участник не отвечал (`group_unreachable`), снова есть доступный участник: у её клиентов есть связь. Один раз за сбой. | `group`, `relay` |
 | `relay_up` | Панель снова читает состояние ретранслятора после сбоя (`relay_down`). Один раз за сбой, даже если `relay_down` не получил ни один канал. | `relay`, `host`, `last_seen` — время последнего чтения до сбоя или пустая строка |
 | `member_caught_up` | Отстававший участник (`member_lagging`) снова получил файлы группы. Один раз за отставание, даже если `member_lagging` не получил ни один канал. | `group`, `server`, `since` — с какого момента отставал |
-| `relay_settings_differ` | Ретранслятор пересылает или публикует не те группы, что записала панель (расхождения — в карточке ретранслятора). Один раз за расхождение; ближайшая синхронизация записывает настройки панели заново. | `relay`, `host` |
+| `relay_settings_differ` | Ретранслятор пересылает или публикует не те группы, что записала панель (расхождения — в карточке ретранслятора). Один раз за расхождение; панель сразу записывает свои настройки заново. | `relay`, `host` |
 | `relay_settings_match` | Ретранслятор снова пересылает и публикует группы, записанные панелью, после `relay_settings_differ`. Один раз за расхождение, даже если `relay_settings_differ` не получил ни один канал. | `relay`, `host` |
+| `relay_resolver_failed` | Резолвер ретранслятора с раздельными группами не работает (ошибка или нет unbound в образе) уже 10 минут. Один раз за сбой. | `relay`, `host`, `since` — с какого момента не работает, `error` — причина |
+| `relay_resolver_works` | Резолвер из `relay_resolver_failed` снова работает. Один раз за сбой. | `relay`, `host`, `since` |
+| `copy_lacks_peers` | На сервере есть пиры, которых нет среди активных ключей панели, и в копии его ключей (клоне раздельной группы на ретрансляторе) их нет: через неё их клиенты не работают. Один раз за новый набор таких пиров. | `server`, `peers` — имена или публичные ключи, `copies` — названия копий |
 | `panel_archive_failed` | Операция архива панели не удалась: архив не создан или его копия не дошла до внешнего хранилища. Раз в сутки. | `error` — что пошло не так |
 | `panel_settings_differ` | В восстановленном [архиве панели](Backup.md#архив-панели) другие настройки панели, чем в её `.env`; они остаются прежними, пока их не перенесут в `.env` и не перезапустят панель. | `names` — настройки через запятую |
 | `panel_domain_switched` | При [переносе панели](Panel-move.md) все резолверы ведут домен панели на новую машину. Один раз за перенос, от старой копии, пока она работает только для чтения. | `domain`; `host` — новая машина; `url` — экран хода переноса |
@@ -178,6 +181,12 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "relay_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_failed"}}}},
+    {"if": {"properties": {"event": {"const": "relay_resolver_works"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_works"}}}},
+    {"if": {"properties": {"event": {"const": "copy_lacks_peers"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/copy_lacks_peers"}}}},
     {"if": {"properties": {"event": {"const": "panel_archive_failed"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/panel_archive_failed"}}}},
     {"if": {"properties": {"event": {"const": "panel_domain_switched"}}},
@@ -482,6 +491,21 @@
       "type": "object",
       "required": ["relay", "host"],
       "properties": {"relay": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "relay_resolver_failed": {
+      "type": "object",
+      "required": ["relay", "host", "since", "error"],
+      "properties": {"relay": {"type": "string"}, "host": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "error": {"type": "string"}}
+    },
+    "relay_resolver_works": {
+      "type": "object",
+      "required": ["relay", "host", "since"],
+      "properties": {"relay": {"type": "string"}, "host": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
+    },
+    "copy_lacks_peers": {
+      "type": "object",
+      "required": ["server", "peers", "copies"],
+      "properties": {"server": {"type": "string"}, "peers": {"type": "array", "items": {"type": "string"}}, "copies": {"type": "array", "items": {"type": "string"}}}
     },
     "panel_archive_failed": {
       "type": "object",

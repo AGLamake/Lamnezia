@@ -26,7 +26,7 @@ from apps.keys.services.actions import KeyActions
 from apps.keys.services.address import KeyAddress
 from apps.keys.services.drift import ALLOWED_ACTIONS, DriftAction, DriftActions
 from apps.keys.services.instances import instances
-from apps.keys.services.key_copies import LACKED_KINDS, key_copies
+from apps.keys.services.key_copies import key_copies
 from apps.keys.services.profile import KeyExport
 from apps.keys.services.xray_profiles import request_profiles
 from apps.keys.services.zone import KeyQuotaReachedError, KeyZone
@@ -281,11 +281,11 @@ class DriftListView(_KeysStaffView, TemplateView):
         drifts = self.key_zone.drifts().select_related("key")
         titles = self.key_zone.titles()
         copies = key_copies.by_source()
-        groups = [
+        groups: list[dict[str, Any]] = [
             {
                 "source": source,
                 "title": title,
-                "copies": copies.get(source, []),
+                "copies": [copy.name for copy in copies.get(source, [])],
                 "drifts": [
                     {
                         "drift": d,
@@ -294,7 +294,9 @@ class DriftListView(_KeysStaffView, TemplateView):
                             for action in ALLOWED_ACTIONS[d.kind]
                         ],
                         # The peer works on the server but not through its copies.
-                        "lacked": source in copies and d.kind in LACKED_KINDS,
+                        "lacked": any(
+                            copy.lacks(d.kind, d.public_key) for copy in copies.get(source, [])
+                        ),
                     }
                     for d in drifts
                     if d.source == source
@@ -302,6 +304,12 @@ class DriftListView(_KeysStaffView, TemplateView):
             }
             for source, title in sorted(titles.items(), key=lambda item: item[1])
         ]
+        for group in groups:
+            # Peers outside the panel its copies lack can be taken as keys at once.
+            group["adoptable"] = any(
+                item["lacked"] and item["drift"].kind == DriftKind.UNKNOWN_PEER
+                for item in group["drifts"]
+            )
         # Sources that match get one short line each instead of a card of their own.
         return super().get_context_data(
             differing=[group for group in groups if group["drifts"]],
@@ -316,6 +324,27 @@ class DriftCheckView(_KeysStaffView, View):
         if source not in self.key_zone.titles():
             raise Http404
         return _to_operation(self.drift_actions.check(source))
+
+
+class DriftAdoptLackedView(_KeysStaffView, View):
+    """Every peer outside the panel that a copy of the server's keys lacks is taken as a key."""
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        source = request.POST.get("source", "")
+        if source not in self.key_zone.titles() or source not in key_copies.by_source():
+            raise Http404
+        drifts = self.key_zone.drifts().filter(source=source, kind=DriftKind.UNKNOWN_PEER)
+        started = [self.drift_actions.resolve(d, DriftAction.ACCEPT) for d in drifts]
+        messages.info(
+            request,
+            ngettext(
+                "%(count)d peer is being added to the panel.",
+                "%(count)d peers are being added to the panel.",
+                len(started),
+            )
+            % {"count": len(started)},
+        )
+        return redirect("keys:drift")
 
 
 class DriftResolveView(_KeysStaffView, View):

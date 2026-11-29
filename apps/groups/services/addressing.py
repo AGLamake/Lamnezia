@@ -4,12 +4,13 @@ docs/FALLBACK.md section 6. Once the relay of a group is installed, its keys car
 the group, or the relay address, and the port of the group: the Amnezia app resolves the name
 on every connection. Keys the leading server had before keep its own address in their profiles;
 they are moved to the relay and their owners are told to import them again, once. Without the
-relay the keys move back to the leading server the same way.
+relay the keys move back to the leading server the same way. The load of the relay address
+counts the keys and traffic of its groups.
 """
 
 import json
 import socket
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from django.core.cache import cache
@@ -22,6 +23,7 @@ from apps.keys.models import GONE_STATUSES, AccessKey
 from apps.protocols.models import ProtocolInstance
 from apps.protocols.services.awg_identity import tell_owners
 from apps.protocols.services.installer import ipv4_addresses
+from apps.servers.services.address_load import address_carriers
 
 
 def _relayed() -> QuerySet[ServerGroup]:
@@ -49,6 +51,17 @@ def client_hosts() -> dict[str, str]:
         "group_id", "instance_id"
     )
     return {ProtocolInstance.source_for(instance): hosts[group] for group, instance in leaders}
+
+
+@address_carriers.register
+def relayed_members() -> Iterator[tuple[str, int]]:
+    """Every member of a group behind a running relay, with the relay: the address its clients
+    reach is the relay's, so the load of that address counts the group's keys and traffic."""
+    members = GroupMember.objects.filter(
+        group__relay__relay_role__installed_at__isnull=False
+    ).values_list("instance_id", "group__relay_id")
+    for instance, relay in members:
+        yield ProtocolInstance.source_for(instance), relay
 
 
 def key_sources() -> dict[str, str]:

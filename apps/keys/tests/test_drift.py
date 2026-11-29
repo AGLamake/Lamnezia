@@ -13,9 +13,12 @@ from apps.audit.models import AuditEvent
 from apps.keys.models import AccessKey, Drift, DriftKind, KeyStatus
 from apps.keys.services.drift import RESOLVE, DriftAction, DriftActions, reconcile_all
 from apps.keys.services.instances import Instance, instances
-from apps.keys.services.key_copies import KeyCopies, key_copies
+from apps.keys.services.key_copies import KeyCopies, KeyCopy, key_copies
 from apps.keys.tests.conftest import HOST, SOURCE
 from apps.keys.tests.fake_server import FakeAwgServer
+from apps.notifications.events import Event
+from apps.notifications.models import Notification
+from apps.notifications.tests.factories import ChannelFactory
 from apps.operations.models import Operation, OperationStatus
 from apps.ssh.errors import ErrorCode, SshConnectionError
 from apps.ssh.services import RemoteHost
@@ -331,8 +334,8 @@ def test_a_peer_missing_from_a_copy_of_the_keys_is_marked(
     key(GONE)
     check(actions, run)
 
-    def copies() -> list[tuple[str, str]]:
-        return [(SOURCE, "the clone of group Edge on relay Moscow")]
+    def copies() -> list[KeyCopy]:
+        return [KeyCopy(SOURCE, "the clone of group Edge on relay Moscow")]
 
     key_copies.register(copies)
     try:
@@ -357,6 +360,93 @@ def test_without_a_copy_no_peer_is_marked(
 
 def test_copies_are_listed_by_source() -> None:
     copies = KeyCopies()
-    copies.register(lambda: [("awg:1", "b"), ("awg:2", "c"), ("awg:1", "a")])
+    b, c, a = KeyCopy("awg:1", "b"), KeyCopy("awg:2", "c"), KeyCopy("awg:1", "a")
+    copies.register(lambda: [b, c, a])
 
-    assert copies.by_source() == {"awg:1": ["a", "b"], "awg:2": ["c"]}
+    assert copies.by_source() == {"awg:1": [a, b], "awg:2": [c]}
+
+
+def test_a_copy_read_where_it_lives_lacks_only_what_it_does_not_hold() -> None:
+    unread, read = KeyCopy(SOURCE, "clone"), KeyCopy(SOURCE, "clone", frozenset({APP_CLIENT}))
+
+    assert unread.lacks(DriftKind.UNKNOWN_PEER, APP_CLIENT)
+    assert not read.lacks(DriftKind.UNKNOWN_PEER, APP_CLIENT), "the clone holds it after all"
+    assert read.lacks(DriftKind.UNEXPECTED, ANNA)
+    assert not read.lacks(DriftKind.MISSING, ANNA), "a peer missing on the server is not lacked"
+
+
+@pytest.fixture
+def clone() -> Iterator[None]:
+    def copies() -> list[KeyCopy]:
+        return [KeyCopy(SOURCE, "the clone of group Edge on relay Moscow")]
+
+    key_copies.register(copies)
+    yield
+    key_copies.unregister(copies)
+
+
+def lacking() -> list[dict[str, Any]]:
+    notices = Notification.objects.filter(event=Event.COPY_LACKS_PEERS).order_by("pk")
+    return [notice.data for notice in notices]
+
+
+@pytest.mark.usefixtures("clone")
+def test_the_staff_hear_once_of_a_peer_a_copy_lacks(
+    awg_server: FakeAwgServer, actions: DriftActions, run: Any
+) -> None:
+    ChannelFactory(events=[Event.COPY_LACKS_PEERS])
+    key(ANNA)
+
+    check(actions, run)
+    check(actions, run)
+
+    assert lacking() == [
+        {
+            "server": instances.get(SOURCE).title,
+            "peers": ["Client 1"],
+            "copies": ["the clone of group Edge on relay Moscow"],
+        }
+    ]
+
+
+@pytest.mark.usefixtures("clone")
+def test_all_peers_a_copy_lacks_are_added_to_the_panel_at_once(
+    awg_server: FakeAwgServer,
+    actions: DriftActions,
+    run: Any,
+    staff_client: Client,
+    django_capture_on_commit_callbacks: OnCommit,
+) -> None:
+    key(ANNA, KeyStatus.DISABLED_MANUAL)
+    check(actions, run)
+    assert "Add all to the panel" in staff_client.get("/keys/drift/").content.decode()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff_client.post("/keys/drift/adopt/", {"source": SOURCE})
+
+    assert response.status_code == 302
+    assert AccessKey.objects.get(public_key=APP_CLIENT).status == KeyStatus.ACTIVE
+    assert drifts() == {ANNA: DriftKind.UNEXPECTED}, "a turned-off key stays as it is"
+
+
+def test_without_a_copy_peers_are_not_added_at_once(
+    awg_server: FakeAwgServer, actions: DriftActions, run: Any, staff_client: Client
+) -> None:
+    key(ANNA)
+    check(actions, run)
+
+    response = staff_client.post("/keys/drift/adopt/", {"source": SOURCE})
+
+    assert response.status_code == 404
+    assert "Add all to the panel" not in staff_client.get("/keys/drift/").content.decode()
+
+
+def test_without_a_copy_a_peer_outside_the_panel_is_not_told(
+    awg_server: FakeAwgServer, actions: DriftActions, run: Any
+) -> None:
+    ChannelFactory(events=[Event.COPY_LACKS_PEERS])
+    key(ANNA)
+
+    check(actions, run)
+
+    assert lacking() == []

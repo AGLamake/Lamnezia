@@ -4,6 +4,7 @@ The Amnezia app edits the same files, so a server can get peers the panel does n
 peers of active keys, or keep peers of keys the panel turned off.
 """
 
+import hashlib
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -21,9 +22,12 @@ from apps.audit.services import journal as audit
 from apps.keys.errors import PeerError
 from apps.keys.models import DISABLED_STATUSES, AccessKey, Drift, DriftKind, KeyStatus
 from apps.keys.services.instances import Instance, instances
+from apps.keys.services.key_copies import KeyCopy, key_copies
 from apps.keys.services.peers import read_registry
 from apps.keys.services.service_peers import service_peers
 from apps.keys.services.xray_profiles import XrayProfiles
+from apps.notifications.events import Event
+from apps.notifications.services.delivery import emit
 from apps.operations.models import Operation
 from apps.operations.services.launcher import launch
 from apps.ssh.errors import SshError
@@ -117,7 +121,33 @@ def record(source: str, findings: Iterable[Finding]) -> list[Drift]:
 def reconcile(instance: Instance, registry: AwgPeerRegistry) -> list[Drift]:
     keys = AccessKey.objects.filter(source=instance.source)
     found = compare(registry, keys, service_peers.of(instance.source))
-    return record(instance.source, found)
+    copies = key_copies.by_source().get(instance.source, [])
+    before = _lacked(copies, Drift.objects.filter(source=instance.source))
+    drifts = record(instance.source, found)
+    _tell_lacked(instance, copies, before, drifts)
+    return drifts
+
+
+def _lacked(copies: list[KeyCopy], drifts: Iterable[Drift]) -> set[str]:
+    """The public keys of the differences some copy of the server's keys lacks."""
+    return {d.public_key for d in drifts if any(c.lacks(d.kind, d.public_key) for c in copies)}
+
+
+def _tell_lacked(
+    instance: Instance, copies: list[KeyCopy], before: set[str], drifts: list[Drift]
+) -> None:
+    """The staff hear of peers the copies of the server lack once, when they first show."""
+    lacked = _lacked(copies, drifts) - before
+    new = [d for d in drifts if d.public_key in lacked]
+    if not new:
+        return
+    keys = hashlib.sha256(",".join(sorted(d.public_key for d in new)).encode()).hexdigest()
+    data = {
+        "server": instance.title,
+        "peers": sorted(d.name or d.public_key for d in new),
+        "copies": [copy.name for copy in copies],
+    }
+    emit(Event.COPY_LACKS_PEERS, data, key=f"{Event.COPY_LACKS_PEERS}:{instance.source}:{keys}")
 
 
 def reconcile_all() -> None:

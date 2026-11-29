@@ -22,7 +22,7 @@ from apps.operations.models import Operation
 from apps.protocols.tests.awg_case import OnCommit, Start
 from apps.relays.models import Relay
 from apps.relays.services import deployment
-from apps.relays.services.deployment import INSTALL_KIND, UPDATE_KIND, sync_relays
+from apps.relays.services.deployment import INSTALL_KIND, UPDATE_KIND
 from apps.relays.services.mismatch import GroupMismatch, RelayMismatch
 from apps.relays.services.monitor import STATE_PATH, RelayMonitor
 from apps.relays.tests.fake_relay import FakeRelayServer
@@ -125,8 +125,9 @@ def test_a_mismatch_stored_before_the_ports_were_compared_still_loads() -> None:
 class Agent:
     """Writes the state file the way the agent would, after whatever the panel did so far."""
 
-    def __init__(self, fake: FakeRelayServer) -> None:
+    def __init__(self, fake: FakeRelayServer, on_commit: OnCommit) -> None:
         self._fake = fake
+        self._on_commit = on_commit
         self.now = timezone.now()
         self.connections = 0
 
@@ -135,11 +136,12 @@ class Agent:
         self._fake.files[STATE_PATH] = state_text(self.now, *groups).encode()
 
     def poll(self, relay: Relay) -> Relay:
-        """Poll the relay as the task does, loaded afresh, and return it as kept."""
+        """Poll the relay as the task does, loaded afresh, and return it as kept; an update
+        the reading starts runs at once."""
         relay.refresh_from_db()
-        RelayMonitor(timedelta(seconds=60), connect=self._connect, clock=lambda: self.now).poll(
-            relay
-        )
+        monitor = RelayMonitor(timedelta(seconds=60), connect=self._connect, clock=lambda: self.now)
+        with self._on_commit(execute=True):
+            monitor.poll(relay)
         relay.refresh_from_db()
         return relay
 
@@ -160,8 +162,8 @@ def installed(relayed: ServerGroup, relay_server: Server, admin: User, start: St
 
 
 @pytest.fixture
-def agent(relay_fake: FakeRelayServer) -> Agent:
-    return Agent(relay_fake)
+def agent(relay_fake: FakeRelayServer, django_capture_on_commit_callbacks: OnCommit) -> Agent:
+    return Agent(relay_fake, django_capture_on_commit_callbacks)
 
 
 FOREIGN = (FOREIGN_PORT, (backend(FOREIGN_HOST, FOREIGN_PORT),))
@@ -181,11 +183,8 @@ def test_a_relay_that_forwards_the_panel_groups_has_no_mismatch(
 
 
 @pytest.mark.django_db
-def test_a_replaced_config_is_written_again_by_the_next_sync(
-    installed: Relay,
-    agent: Agent,
-    relay_fake: FakeRelayServer,
-    django_capture_on_commit_callbacks: OnCommit,
+def test_a_replaced_config_is_written_again_at_once(
+    installed: Relay, agent: Agent, relay_fake: FakeRelayServer
 ) -> None:
     # Someone started the container on another port with another group.
     relay_fake.ports = {FOREIGN_PORT}
@@ -196,11 +195,7 @@ def test_a_replaced_config_is_written_again_by_the_next_sync(
     assert relay.settings_mismatch == RelayMismatch(
         (FOREIGN_PORT,), (PORT,), unpublished_ports=(PORT,), extra_published_ports=(FOREIGN_PORT,)
     )
-    assert relay.synced == ""
     assert [health.port for health in relay.groups_health] == []
-
-    with django_capture_on_commit_callbacks(execute=True):
-        sync_relays()
     succeeded(Operation.objects.get(kind=UPDATE_KIND))
     assert relay_fake.ports == {PORT}, "the container publishes the port of the group again"
 
@@ -219,26 +214,21 @@ def test_a_replaced_config_is_written_again_by_the_next_sync(
     ],
     ids=["missing", "foreign"],
 )
-def test_a_container_on_other_ports_is_started_again_by_the_next_sync(
+def test_a_container_on_other_ports_is_started_again_at_once(
     installed: Relay,
     agent: Agent,
     relay_fake: FakeRelayServer,
-    django_capture_on_commit_callbacks: OnCommit,
     ports: tuple[set[int], RelayMismatch],
 ) -> None:
     # The agent forwards the panel's group, but the container was started on other ports.
     relay_fake.ports, expected = ports
+    relay_fake.docker_calls.clear()
     agent.writes((PORT, MEMBERS))
 
     relay = agent.poll(installed)
 
     assert relay.settings_mismatch == expected
-    assert relay.synced == ""
     assert agent.connections == 1, "the ports are read over the connection of the state"
-
-    relay_fake.docker_calls.clear()
-    with django_capture_on_commit_callbacks(execute=True):
-        sync_relays()
     succeeded(Operation.objects.get(kind=UPDATE_KIND))
     assert "run" in relay_fake.docker_calls, "the update started the container again"
     assert relay_fake.ports == {PORT}
@@ -265,18 +255,17 @@ def test_ports_docker_does_not_tell_leave_the_state_judged(
 
 @pytest.mark.django_db
 def test_a_mismatch_that_stays_after_the_update_is_not_updated_again(
-    installed: Relay, agent: Agent, django_capture_on_commit_callbacks: OnCommit
+    installed: Relay, agent: Agent
 ) -> None:
     agent.writes(FOREIGN)
     agent.poll(installed)
-    with django_capture_on_commit_callbacks(execute=True):
-        sync_relays()
 
     agent.writes(FOREIGN)
     relay = agent.poll(installed)
 
     assert relay.settings_mismatch, "the card still shows it"
-    assert relay.synced, "no second update by itself"
+    assert relay.synced
+    assert Operation.objects.filter(kind=UPDATE_KIND).count() == 1, "no second update by itself"
 
 
 @pytest.mark.django_db
@@ -308,9 +297,7 @@ def channel() -> None:
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("channel")
-def test_a_mismatch_is_told_once_and_its_end_once(
-    installed: Relay, agent: Agent, django_capture_on_commit_callbacks: OnCommit
-) -> None:
+def test_a_mismatch_is_told_once_and_its_end_once(installed: Relay, agent: Agent) -> None:
     agent.writes(FOREIGN)
     relay = agent.poll(installed)
     agent.writes(FOREIGN, (PORT, MEMBERS))
@@ -321,8 +308,6 @@ def test_a_mismatch_is_told_once_and_its_end_once(
         "host": relay.server.host,
     }
 
-    with django_capture_on_commit_callbacks(execute=True):
-        sync_relays()
     for _ in range(2):
         agent.writes((PORT, MEMBERS))
         relay = agent.poll(relay)
@@ -378,15 +363,11 @@ def test_a_relay_installed_again_has_no_mismatch_to_recover_from(
 
 
 @pytest.mark.django_db
-def test_a_mismatch_stays_only_when_judged_after_the_write(
-    installed: Relay, agent: Agent, django_capture_on_commit_callbacks: OnCommit
-) -> None:
+def test_a_mismatch_stays_only_when_judged_after_the_write(installed: Relay, agent: Agent) -> None:
     agent.writes(FOREIGN)
     relay = agent.poll(installed)
-    assert not relay.mismatch_stays, "the panel has not written the relay again yet"
+    assert Operation.objects.filter(kind=UPDATE_KIND).exists(), "the panel wrote the relay again"
 
-    with django_capture_on_commit_callbacks(execute=True):
-        sync_relays()
     agent.writes(FOREIGN)
     assert agent.poll(relay).mismatch_stays, "the write did not mend it"
 
