@@ -15,6 +15,18 @@ are not offered for new keys.
 The client private key is stored encrypted with `LAMNEZIA_ENCRYPTION_KEY`, together with the
 server settings needed to show the key later.
 
+### A second protocol
+
+If one protocol gets blocked, a key of another one keeps the user connected; the developers of the
+Amnezia app give their users such a pair. **Second protocol** on the issue form adds a VLESS key
+to an AWG one or the other way round, on the same server or on another: both keys get the same
+owner and device name and are issued by two operations at once. The field is there when the zone
+has both an AmneziaWG (AWG 2.0 or legacy) and an XRay instance to issue on; plain WireGuard,
+OpenVPN and IPsec do not make a pair. A moderator's quota must have room for both keys.
+**Issue a second protocol by default** in [Settings](Configuration.md#panel-settings) picks the
+first instance of the other protocol in the field beforehand. The subscription link gives both
+keys, see [Subscription link](Portal.md#subscription-link).
+
 ## Showing a key
 
 **Show key** gives the `vpn://` link for the Amnezia app, the QR code (a series of codes for

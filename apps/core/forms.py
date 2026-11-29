@@ -45,6 +45,7 @@ class SiteSettingsForm(forms.ModelForm):  # type: ignore[type-arg]
             "require_email_confirmation",
             "key_reveal_policy",
             "subscription_without_device_id",
+            "second_protocol",
             "bot_key_delivery",
             "guide_suggestions",
             "portal_speed_test",

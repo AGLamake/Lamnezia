@@ -159,6 +159,9 @@ msgstr "Приложение пишет, что конфигурация нев�
 msgid "The key does not import"
 msgstr "Ключ не импортируется"
 
+msgid "The key issue form offers an AWG and a VLESS key together: if one protocol is blocked, the other one stays."
+msgstr "Форма выдачи ключа предлагает ключи AWG и VLESS вместе: если один протокол заблокируют, второй останется."
+
 msgid "The key itself"
 msgstr "Сам ключ"
 
@@ -224,6 +227,9 @@ msgstr "предупреждение о диске, %"
 
 msgid "encryption"
 msgstr "шифрование"
+
+msgid "issue a second protocol by default"
+msgstr "выдавать второй протокол по умолчанию"
 
 msgid "keys in the bots"
 msgstr "ключи в ботах"

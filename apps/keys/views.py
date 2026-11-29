@@ -95,13 +95,17 @@ class KeyIssueView(_KeysStaffView, FormView):  # type: ignore[type-arg]
     def form_valid(self, form: KeyIssueForm) -> HttpResponse:
         data = form.cleaned_data
         try:
-            operation = self.key_zone.issue(
-                self.actions, data["source"], data["name"], data["user"]
+            operations = self.key_zone.issue_on(
+                self.actions, form.sources, data["name"], data["user"]
             )
         except KeyQuotaReachedError:
             form.add_error(None, QUOTA_REACHED)
             return self.form_invalid(form)
-        return _to_operation(operation)
+        if len(operations) > 1:
+            messages.info(
+                self.request, _("The key of the second protocol is issued by its own operation.")
+            )
+        return _to_operation(operations[0])
 
 
 class KeyDetailView(_KeysStaffView, DetailView):  # type: ignore[type-arg]

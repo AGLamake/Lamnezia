@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Second protocol**: the key issue form adds a VLESS key to an AWG one or the other way round,
+  on the same server or another, in one action; **Issue a second protocol by default** in the
+  settings picks it beforehand. The subscription link gives the AWG keys too, as `vpn://` links.
+
 - **Speed test in the portal**: the user stops their own test with **Stop**, and sends the
   outcomes of their latest test to the support as a request with one button, only if they choose.
 - `LAMNEZIA_SPEED_TEST_RETENTION_DAYS` sets how long the outcomes of speed tests are kept (90 days

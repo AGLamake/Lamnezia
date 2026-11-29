@@ -18,7 +18,7 @@ from apps.audit.models import AuditEvent
 from apps.core.models import KeyRevealPolicy, SiteSettings
 from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.instances import Instance, instances
-from apps.keys.services.profile import XrayKeyProfile
+from apps.keys.services.profile import KeyExport, XrayKeyProfile
 from apps.keys.services.subscription import FeedFormat, MySubscription, SubscriptionFeed
 from apps.keys.services.xray_profiles import BUILD_PROFILES
 from apps.keys.tests.conftest import HOST
@@ -80,7 +80,6 @@ class TestFeed:
     def test_the_link_gives_the_active_xray_keys(self, client: Client, user: User) -> None:
         xray_key(user, "phone")
         xray_key(user, "old", status=KeyStatus.DISABLED_MANUAL)
-        issued_key(user=user, name="awg")
         token = MySubscription(user).renew()
 
         links = fetched(client, token)
@@ -88,6 +87,28 @@ class TestFeed:
         assert links == [SubscriptionFeed.find(token).links[0]]  # type: ignore[union-attr]
         assert links[0].startswith(f"vless://phone-uuid@{HOST}:443?")
         assert links[0].endswith("#phone")
+
+    def test_the_awg_key_of_a_pair_follows_as_vpn_link(self, client: Client, user: User) -> None:
+        xray_key(user, "phone")
+        awg = issued_key(user=user, name="phone")
+        issued_key(user=user, name="laptop", status=KeyStatus.DISABLED_MANUAL)
+        token = MySubscription(user).renew()
+
+        links = fetched(client, token)
+
+        assert links[0].startswith("vless://phone-uuid@")
+        assert links[1:] == [KeyExport.of(awg).vpn_link]
+
+    def test_clash_and_sing_box_keep_xray_only(self, client: Client, user: User) -> None:
+        xray_key(user, "phone")
+        issued_key(user=user, name="phone")
+        token = MySubscription(user).renew()
+
+        clash = client.get(f"/sub/{token}?format=clash").content.decode()
+        singbox = json.loads(client.get(f"/sub/{token}?format=singbox").content)
+
+        assert "vpn://" not in clash
+        assert "vpn://" not in json.dumps(singbox)
 
     def test_clients_learn_the_name_and_how_often_to_refresh(
         self, client: Client, user: User

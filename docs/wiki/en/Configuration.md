@@ -100,6 +100,7 @@ They are kept in the database (the `SiteSettings` model, one row).
 | Default plan | none | Plan given to new users of open registration with automatic approval. |
 | Confirm email on registration | on | Open registration sends a confirmation link when mail is set up. |
 | Showing a key again | Any time | Any time, or only once: after the first view the key can only be re-issued ([Keys](Keys.md#showing-a-key)). |
+| Issue a second protocol by default | off | The key issue form offers an AWG and a VLESS key together ([A second protocol](Keys.md#a-second-protocol)). |
 | Keys in the bots | The key itself | The key itself, or only a link to the portal: Telegram and Discord chats are not end-to-end encrypted ([Messengers](Messengers.md#the-bots)). |
 | Users suggest articles | On | Signed-in users send links and texts for the guides; off hides the form ([Guides](Guides-and-releases.md#suggestions-from-users)). |
 | SMTP server, port, encryption | empty, `587`, STARTTLS | Mail server for letters; encryption is STARTTLS, SSL/TLS or none. While no server is set, the panel sends mail through `LAMNEZIA_EMAIL_URL`. |

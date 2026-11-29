@@ -1,4 +1,4 @@
-"""Subscription link: the vless:// links of a user's XRay keys at one address that stays the same.
+"""Subscription link: the links of a user's XRay and AWG keys at one address that stays the same.
 
 XRay clients (v2rayN, v2RayTun, Hiddify, Streisand) take a subscription URL and fetch it again
 on their own, so a re-issued key or a changed server reaches them without a new link. The body
@@ -24,7 +24,8 @@ from apps.core.models import KeyRevealPolicy
 from apps.core.services.rate import RateWindow
 from apps.core.services.site_settings import cached_settings
 from apps.keys.models import AccessKey, KeyStatus, Subscription
-from apps.keys.services.profile import XrayKeyProfile, profile_container
+from apps.keys.services.pair import AWG_CONTAINERS
+from apps.keys.services.profile import KeyExport, XrayKeyProfile, profile_container
 from apps.keys.services.xray_profiles import request_profiles
 
 # Hours between fetches, for the clients that read `profile-update-interval`.
@@ -128,11 +129,16 @@ _CONTENT_TYPES = {
 
 @dataclass(frozen=True, repr=False)
 class SubscriptionFeed:
-    """What a client gets by the link: the user's active XRay keys. The profiles hold secrets."""
+    """What a client gets by the link: the user's active XRay keys. The profiles hold secrets.
+
+    The links also carry the user's AWG keys as `vpn://`, the second half of a protocol pair:
+    XRay clients skip a line they do not read. Clash and sing-box profiles hold XRay only.
+    """
 
     owner: User
     title: str
     profiles: tuple[tuple[str, XrayClientProfile], ...]
+    awg_links: tuple[str, ...] = ()
 
     @classmethod
     def find(cls, token: str) -> "SubscriptionFeed | None":
@@ -148,11 +154,13 @@ class SubscriptionFeed:
         keys = list(user.access_keys.filter(status=KeyStatus.ACTIVE).order_by("created_at"))
         request_profiles(keys)  # imported keys join the feed on one of the next refreshes
         profiles = tuple((key.name, _client_profile(key)) for key in keys if _is_xray(key))
-        return cls(user, cached_settings.get().site_name, profiles)
+        awg_links = tuple(KeyExport.of(key).vpn_link for key in keys if _is_awg(key))
+        return cls(user, cached_settings.get().site_name, profiles, awg_links)
 
     @property
     def links(self) -> tuple[str, ...]:
-        return tuple(profile.vless_link(name) for name, profile in self.profiles)
+        vless = tuple(profile.vless_link(name) for name, profile in self.profiles)
+        return vless + self.awg_links
 
     def body(self, kind: FeedFormat = FeedFormat.RAW) -> bytes:
         if kind is FeedFormat.CLASH:
@@ -182,6 +190,14 @@ def _digest(token: str) -> str:
 
 def _is_xray(key: AccessKey) -> bool:
     return key.can_export and profile_container(key.profile) == XRAY_CONTAINER
+
+
+def _is_awg(key: AccessKey) -> bool:
+    return (
+        key.can_export
+        and key.client_ip is not None
+        and profile_container(key.profile) in AWG_CONTAINERS
+    )
 
 
 def _client_profile(key: AccessKey) -> XrayClientProfile:

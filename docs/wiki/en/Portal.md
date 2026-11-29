@@ -90,6 +90,11 @@ direct. The panel tells the client by its `User-Agent`; Hiddify keeps the links,
 best. To choose by hand, add `?format=clash`, `?format=singbox` or `?format=raw` to the link.
 The server settings do not change for this.
 
+The links also carry the user's active AmneziaWG keys, the second half of a
+[protocol pair](Keys.md#a-second-protocol), as `vpn://` links of the Amnezia app after the
+`vless://` ones. XRay clients skip a line they do not read; the Clash and sing-box profiles hold
+the XRay keys only.
+
 With the keys the clients also get the portal links: the keys page (`profile-web-page-url`) and
 support (`support-url`); clients that read them show the buttons to open these pages.
 

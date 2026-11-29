@@ -274,7 +274,7 @@ class TestModeratorKeyQuota:
         owner = UserFactory(managers=[moderator])
         client.force_login(moderator)
         # Both requests passed the form while the quota had room; the other one issued first.
-        monkeypatch.setattr(KeyZone, "quota_reached", lambda zone: False)
+        monkeypatch.setattr(KeyZone, "quota_reached", lambda zone, adding: False)
         issued_key(user=owner, source=self.SOURCE)
 
         response = self.issue(client, owner)

@@ -23,6 +23,14 @@ def test_a_key_of_a_shared_user_counts_for_each_moderator() -> None:
     assert KeyQuota.of(user).reached()
 
 
+def test_a_pair_needs_room_for_both_keys() -> None:
+    tight = moderator(2)
+    issued_key(user=UserFactory(managers=[tight]))
+
+    assert not KeyQuota(tight).reached()
+    assert KeyQuota(tight).reached(adding=2)
+
+
 def test_revoked_keys_and_moderators_without_a_quota_do_not_limit() -> None:
     free, tight = moderator(None), moderator(1)
     user = UserFactory(managers=[free, tight])

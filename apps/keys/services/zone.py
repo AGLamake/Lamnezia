@@ -1,5 +1,7 @@
 """Keys within a staff member's zone: a moderator's users' keys on the moderator's servers."""
 
+from collections.abc import Sequence
+
 from django.db import transaction
 from django.db.models import QuerySet
 
@@ -62,12 +64,18 @@ class KeyZone:
         users = self._zone.users().filter(is_active=True, status=Status.ACTIVE)
         return users.order_by("username")
 
-    def quota_reached(self) -> bool:
-        """A moderator's users hold as many keys as the moderator's quota allows."""
-        return not self._zone.is_whole and KeyQuota(self._member).reached()
+    def quota_reached(self, adding: int = 1) -> bool:
+        """`adding` more keys would not fit the quota of a moderator's users."""
+        return not self._zone.is_whole and KeyQuota(self._member).reached(adding)
 
     def issue(self, actions: KeyActions, source: str, name: str, owner: User) -> Operation:
-        """Start issuing a key to `owner`, within a moderator's quota.
+        """Start issuing a key to `owner`, within a moderator's quota."""
+        return self.issue_on(actions, [source], name, owner)[0]
+
+    def issue_on(
+        self, actions: KeyActions, sources: Sequence[str], name: str, owner: User
+    ) -> list[Operation]:
+        """Start issuing one key on each of `sources`: all of them fit the quota or none.
 
         The moderator's row stays locked until commit, so two issues at once, from here or from
         the portal of their users, cannot both pass the quota.
@@ -75,9 +83,9 @@ class KeyZone:
         with transaction.atomic():
             if not self._zone.is_whole:
                 moderator = User.objects.select_for_update().get(pk=self._member.pk)
-                if KeyQuota(moderator).reached():
+                if KeyQuota(moderator).reached(adding=len(sources)):
                     raise KeyQuotaReachedError
-            return actions.issue(source, name, owner)
+            return [actions.issue(source, name, owner) for source in sources]
 
 
 class KeyQuota:
@@ -96,13 +104,14 @@ class KeyQuota:
         """The quotas of the moderators who serve `user`."""
         return cls(*user.managers.all())
 
-    def reached(self) -> bool:
-        return any(self._reached(moderator) for moderator in self._moderators)
+    def reached(self, adding: int = 1) -> bool:
+        """`adding` more keys would not fit."""
+        return any(self._reached(moderator, adding) for moderator in self._moderators)
 
     @staticmethod
-    def _reached(moderator: User) -> bool:
+    def _reached(moderator: User, adding: int) -> bool:
         quota = moderator.effective_quota("key_quota")
         if moderator.role != Role.MODERATOR or quota is None:
             return False
         held = AccessKey.objects.filter(user__managers=moderator)
-        return held.exclude(status__in=GONE_STATUSES).count() >= quota
+        return held.exclude(status__in=GONE_STATUSES).count() + adding > quota

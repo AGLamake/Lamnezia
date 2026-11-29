@@ -94,6 +94,14 @@ class SiteSettings(models.Model):
             "send it, so the plan's device limit cannot be bypassed."
         ),
     )
+    second_protocol = models.BooleanField(
+        _("issue a second protocol by default"),
+        default=False,
+        help_text=_(
+            "The key issue form offers an AWG and a VLESS key together: if one protocol is "
+            "blocked, the other one stays."
+        ),
+    )
     bot_key_delivery = models.CharField(
         _("keys in the bots"),
         max_length=16,

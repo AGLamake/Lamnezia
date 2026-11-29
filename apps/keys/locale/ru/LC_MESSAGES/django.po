@@ -28,6 +28,9 @@ msgstr "%(name)s: не перевыпущен: %(reason)s"
 msgid "%(name)s: reissued."
 msgstr "%(name)s: перевыпущен."
 
+msgid "A VLESS key for an AWG one or the other way round, on the same server or another: if one protocol is blocked, the other one stays."
+msgstr "Ключ VLESS к ключу AWG или наоборот, на том же сервере или на другом: если один протокол заблокируют, второй останется."
+
 msgid "A client was probably added in the Amnezia app. Revoke this key and issue a new one."
 msgstr "Вероятно, клиента добавили в приложении Amnezia. Отзовите этот ключ и выдайте новый."
 
@@ -55,6 +58,9 @@ msgstr "Изменение ключей на %(server)s"
 
 msgid "Check the server again and choose an action for what it shows now."
 msgstr "Проверьте сервер ещё раз и выберите действие для того, что он показывает сейчас."
+
+msgid "Choose a VLESS key for an AWG one or the other way round."
+msgstr "Выберите ключ VLESS к ключу AWG или наоборот."
 
 msgid "Choose a user to give the key to."
 msgstr "Выберите пользователя, которому передать ключ."
@@ -158,6 +164,9 @@ msgstr "Считать отозванным"
 msgid "No server of the group can be reached."
 msgstr "Ни один сервер группы не отвечает."
 
+msgid "None"
+msgstr "Нет"
+
 msgid "Nothing was changed. Run the operation again when a server of the group is online."
 msgstr "Ничего не изменено. Запустите операцию снова, когда сервер группы будет в сети."
 
@@ -234,6 +243,9 @@ msgstr "Запустите операцию ещё раз. Если ошибка
 msgid "Save the keys"
 msgstr "Сохранить ключи"
 
+msgid "Second protocol"
+msgstr "Второй протокол"
+
 msgid "Server"
 msgstr "Сервер"
 
@@ -294,6 +306,9 @@ msgstr "Ключ уже не отключён по лимиту."
 #, python-format
 msgid "The key now sends clients to %(host)s."
 msgstr "Теперь ключ ведёт клиентов на %(host)s."
+
+msgid "The key of the second protocol is issued by its own operation."
+msgstr "Ключ второго протокола выдаётся своей операцией."
 
 msgid "The owner can open the key again."
 msgstr "Владелец снова может открыть ключ."
