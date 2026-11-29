@@ -5,15 +5,14 @@ import os
 import re
 import shutil
 import subprocess
-import threading
 from collections.abc import Iterator
-from http.server import HTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
 from django.conf import settings
 
+from apps.core.tests.proxies import serving
 from apps.notifications.events import EVENTS
 from apps.notifications.services.channels import (
     DeliveryError,
@@ -47,12 +46,8 @@ def receiver(language: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     monkeypatch.setenv("LAMNEZIA_WEBHOOK_SECRET", SECRET)
     namespace: dict[str, Any] = {"__name__": "receiver"}
     exec(example(language, "python", "HTTPServer"), namespace)
-    server = HTTPServer(("127.0.0.1", 0), namespace["Receiver"])
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    yield f"http://127.0.0.1:{server.server_port}/"
-    server.shutdown()
-    server.server_close()
+    with serving(namespace["Receiver"]) as port:
+        yield f"http://127.0.0.1:{port}/"
 
 
 def test_the_python_receiver_takes_a_signed_event(receiver: str) -> None:

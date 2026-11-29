@@ -4,6 +4,7 @@ import pytest
 from django.conf import settings
 from django.test import Client
 from django.urls import reverse
+from django.utils import translation
 
 from apps.accounts.tests.factories import UserFactory
 
@@ -40,3 +41,11 @@ def test_a_guest_switches_the_language_without_a_profile(client: Client) -> None
     switch(client, "en")
 
     assert client.cookies[settings.LANGUAGE_COOKIE_NAME].value == "en"
+
+
+def test_the_test_goes_on_in_the_default_language_after_a_page(client: Client) -> None:
+    switch(client, "ru")
+
+    client.get("/accounts/login/")
+
+    assert translation.get_language() == settings.LANGUAGE_CODE

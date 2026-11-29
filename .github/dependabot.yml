@@ -9,3 +9,20 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Python dependencies of the panel (pyproject.toml and uv.lock).
+  - package-ecosystem: uv
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+
+  # Base image of the panel. Images under apps/protocols/upstream follow amnezia-client as is.
+  - package-ecosystem: docker
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly

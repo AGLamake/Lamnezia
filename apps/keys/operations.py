@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from amnezia_core.awg_peers import AwgPeerRegistry
 from amnezia_core.containers import WgContainer
 from apps.keys.errors import PeerError, PeerErrorCode
-from apps.keys.models import DISABLED_STATUSES, AccessKey, Drift, DriftKind, KeyStatus
+from apps.keys.models import IN_FORCE_STATUSES, AccessKey, Drift, DriftKind, KeyStatus
 from apps.keys.services import actions, drift, limits, reissue, xray_profiles
 from apps.keys.services.adoption import adopt_peer
 from apps.keys.services.backends import KeyBackend, ReissueOutcome, WgKeys, backend_for
@@ -205,7 +205,7 @@ def rename(ctx: OperationContext) -> None:
     key = _key(ctx)
     key.name = ctx.params["name"]
     # A disabled key keeps its clientsTable record, so it is renamed there too.
-    if key.status in (KeyStatus.ACTIVE, *DISABLED_STATUSES):
+    if key.status in IN_FORCE_STATUSES:
         with _backend(ctx, key.source) as backend:
             backend.rename(key)
     key.save(update_fields=["name"])

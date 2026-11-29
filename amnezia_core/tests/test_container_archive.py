@@ -127,23 +127,30 @@ def test_repr_hides_the_contents() -> None:
     assert "secret" not in repr(archive)
 
 
-def find_tar() -> str | None:
-    """The tar next to sh: on Windows the one on PATH may be another tar."""
+def gnu_tar() -> str | None:
+    """GNU tar, the one on servers: bsdtar writes other bytes for the same files.
+
+    On Windows the tar next to sh is the GNU one of Git, the tar on PATH may be bsdtar.
+    """
     sh = shutil.which("sh")
-    if sh:
-        for name in ("tar", "tar.exe"):
-            beside = Path(sh).with_name(name)
-            if beside.exists():
-                return str(beside)
-    return shutil.which("tar")
+    beside = [str(Path(sh).with_name(name)) for name in ("tar", "tar.exe")] if sh else []
+    for tar in [*beside, shutil.which("tar")]:
+        if tar and Path(tar).exists() and _is_gnu(tar):
+            return tar
+    return None
 
 
-@pytest.mark.skipif(find_tar() is None, reason="no tar")
+def _is_gnu(tar: str) -> bool:
+    version = subprocess.run([tar, "--version"], capture_output=True, text=True, check=False)
+    return "GNU tar" in version.stdout
+
+
+@pytest.mark.skipif(gnu_tar() is None, reason="no GNU tar")
 def test_the_digest_of_a_copy_is_the_hash_of_the_plain_tar(tmp_path: Path) -> None:
     (tmp_path / "data" / "sub").mkdir(parents=True)
     (tmp_path / "data" / "secret").write_bytes(bytes(range(256)) * 400)
     (tmp_path / "data" / "sub" / "config.toml").write_text("port = 443\n")
-    tar = find_tar() or "tar"
+    tar = gnu_tar() or "tar"
 
     def run(*options: str) -> bytes:
         command = [tar, *options, "-", "-C", tmp_path.as_posix(), "data"]

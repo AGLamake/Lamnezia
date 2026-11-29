@@ -20,7 +20,7 @@ from amnezia_core.containers import AWG2, AWG_LEGACY
 from apps.accounts.models import User
 from apps.audit.services import journal as audit
 from apps.keys.errors import PeerError, PeerErrorCode
-from apps.keys.models import DISABLED_STATUSES, AccessKey, KeyStatus
+from apps.keys.models import DISABLED_STATUSES, IN_FORCE_STATUSES, AccessKey, KeyStatus
 from apps.keys.services import actions
 from apps.keys.services.backends import (
     KeyBackend,
@@ -50,9 +50,6 @@ from apps.ssh.services import RemoteHost
 MIGRATE_KIND = "protocols.migrate_awg"
 FINISH_KIND = "protocols.finish_awg_migration"
 
-# Keys a client can connect with, or come back with: they are the ones moved.
-_LIVE_STATUSES = (KeyStatus.ACTIVE, *DISABLED_STATUSES)
-
 
 def can_migrate(instance: ProtocolInstance) -> bool:
     """A legacy AmneziaWG container that is still on the server."""
@@ -80,7 +77,7 @@ def unmoved_keys(legacy: ProtocolInstance) -> QuerySet[AccessKey]:
     """Live keys of `legacy` with no new key yet."""
     migration = AwgMigration.objects.filter(legacy=legacy).first()
     moved = migration.old_key_ids if migration else set()
-    return AccessKey.objects.filter(source=legacy.source, status__in=_LIVE_STATUSES).exclude(
+    return AccessKey.objects.filter(source=legacy.source, status__in=IN_FORCE_STATUSES).exclude(
         pk__in=moved
     )
 

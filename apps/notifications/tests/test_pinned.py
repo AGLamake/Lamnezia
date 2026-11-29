@@ -3,9 +3,8 @@ import socket
 import ssl
 import urllib.error
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from threading import Thread
 
 import pytest
 from cryptography import x509
@@ -13,6 +12,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
+from apps.core.tests.proxies import serving
 from apps.notifications.services.pinned import PinnedAddresses
 
 NAME = "hooks.example.com"
@@ -60,18 +60,12 @@ class _Answer(BaseHTTPRequestHandler):
 def tls_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[int]:
     """An HTTPS server on the loopback with a certificate for NAME, trusted by the client."""
     cert_path, key_path = _certificate(tmp_path)
-    server = HTTPServer(("127.0.0.1", 0), _Answer)
-    server.timeout = 2
     server_side = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server_side.load_cert_chain(cert_path, key_path)
-    server.socket = server_side.wrap_socket(server.socket, server_side=True)
     client_side = ssl.create_default_context(cafile=str(cert_path))
     monkeypatch.setattr(ssl, "create_default_context", lambda: client_side)
-    thread = Thread(target=server.handle_request, daemon=True)
-    thread.start()
-    yield server.server_port
-    thread.join()
-    server.server_close()
+    with serving(_Answer, tls=server_side) as port:
+        yield port
 
 
 def test_https_goes_to_the_pinned_address_and_checks_the_certificate_by_name(

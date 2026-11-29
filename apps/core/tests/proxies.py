@@ -4,6 +4,7 @@ import json
 import select
 import socket
 import socketserver
+import ssl
 import struct
 import threading
 from collections.abc import Iterator
@@ -48,12 +49,16 @@ class _Answering(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def serving(handler: type[BaseHTTPRequestHandler]) -> Iterator[int]:
-    """Serve `handler` on 127.0.0.1 until the block ends; yields the port.
+def serving(
+    handler: type[BaseHTTPRequestHandler], tls: ssl.SSLContext | None = None
+) -> Iterator[int]:
+    """Serve `handler` on 127.0.0.1 until the block ends, over HTTPS with `tls`; yields the port.
 
     A handler must read the request body: Windows resets a socket closed with unread data.
     """
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    if tls:
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
     with _running(server):
         yield server.server_address[1]
 

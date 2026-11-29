@@ -617,6 +617,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Development**: Dependabot also proposes updates of the Python dependencies (uv) and of the
+  panel's base image. On Windows the tests find sh, bash and GNU tar of Git for Windows from any
+  shell, so the tests of shell scripts no longer skip themselves under PowerShell. A test stops
+  a change of the relay image that does not raise its version.
+
 - Ports browsers never connect to (the "bad ports" of the Fetch Standard) are refused in the
   ports for the users' speed test and are not offered in the portal.
 
