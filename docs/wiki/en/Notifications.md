@@ -40,6 +40,8 @@ channels hear each event.
 | Server answers again | `server_up` | `server`, `host`, `last_seen` |
 | AmneziaWG runs without the 3.1 settings | `awg3_dropped` | `server`, `host`, `since` |
 | AmneziaWG runs with the 3.1 settings again | `awg3_restored` | `server`, `host`, `since` |
+| Server is blocked from Russia | `russia_blocked` | `server`, `host`, `since`, `repeats` |
+| Server is reachable from Russia again | `russia_unblocked` | `server`, `host`, `since`, `until` |
 | Server load is high | `server_load_high` | `server`, `host`, `resource` (`cpu`, `memory`, `disk`), `percent`, `threshold`, `since` |
 | Server load is back to normal | `server_load_normal` | `server`, `host`, `resource`, `percent`, `threshold`, `since` |
 | Much load on a server address | `address_busy` | `server`, `host`, `measure` (`keys`, `traffic`), `value`, `threshold`, `since` |
@@ -194,6 +196,12 @@ AmneziaWG 3.1 settings and clients with them do not connect. The monitor reports
 `awg3_dropped`, saying what to do: update or remove the amneziawg module on the host and restart
 amnezia-awg2. When the settings are back, `awg3_restored` comes once. A drop on a server whose
 amnezia-awg2 is removed is forgotten without a notification.
+
+When the probe points in Russia lose a server the panel still reaches, `russia_blocked` comes after
+3 failed rounds in a row (15 minutes), with how many times the server was blocked so far.
+`russia_unblocked` comes after 3 good rounds. An unreachable port of a protocol is shown on the
+server card without a notification. See
+[Reachability from Russia](Servers-and-import.md#reachability-from-russia).
 
 The monitor also watches the CPU, memory and disk of every server against the thresholds in
 **Settings → Server load** (90% each by default, 0 turns a resource off). A short spike wakes

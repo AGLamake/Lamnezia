@@ -739,6 +739,13 @@ msgstr "Заблокировать этого пользователя?"
 msgid "Blocked"
 msgstr "Заблокирован"
 
+#, python-format
+msgid "Blocked %(count)s time"
+msgid_plural "Blocked %(count)s times"
+msgstr[0] "Блокировали %(count)s раз"
+msgstr[1] "Блокировали %(count)s раза"
+msgstr[2] "Блокировали %(count)s раз"
+
 msgid "Blocking"
 msgstr "Блокировки"
 
@@ -1400,6 +1407,9 @@ msgstr "События"
 msgid "Events in the log"
 msgstr "События в журнале"
 
+msgid "Every 5 minutes the probe points in Russia ping the server and connect to its SSH and protocol TCP ports. A block is set after 3 failed rounds in a row and lifted after 3 good ones. A round counts only when the point reaches the internet abroad and the panel sees the server online, so an outage is not taken for a block."
+msgstr "Каждые 5 минут точки проверки в России пингуют сервер и подключаются к его SSH и TCP-портам протоколов. Блокировка ставится после 3 неудачных раундов подряд и снимается после 3 удачных. Раунд засчитывается, только если точка достаёт до интернета за рубежом, а панель видит сервер в сети, поэтому сбой не принимается за блокировку."
+
 msgid "Every active key had traffic."
 msgstr "Трафик был у всех активных ключей."
 
@@ -1971,6 +1981,10 @@ msgid "Last reading %(when)s."
 msgstr "Последнее чтение %(when)s."
 
 #, python-format
+msgid "Last round %(at)s, points: %(points)s"
+msgstr "Последний раунд %(at)s, точки: %(points)s"
+
+#, python-format
 msgid "Last switch %(when)s."
 msgstr "Последнее переключение %(when)s."
 
@@ -2500,6 +2514,9 @@ msgstr "Тарифов пока нет."
 
 msgid "No port can be tested on this server now."
 msgstr "Сейчас на этом сервере нет портов для замера."
+
+msgid "No probe point: mark a server in Russia as a probe point in its settings, or install a relay of a server group. Two points at different providers are more reliable."
+msgstr "Нет точек проверки: отметьте сервер в России как точку проверки в его настройках или установите ретранслятор группы серверов. Две точки у разных провайдеров надёжнее."
 
 msgid "No readings yet: the panel reads the server load in the background."
 msgstr "Данных пока нет: панель снимает нагрузку сервера в фоне."
@@ -3063,6 +3080,9 @@ msgstr "Перевыпустить ключ? Старый сразу перес�
 msgid "Re-issuing gives you a new key; the old one stops working at once."
 msgstr "Перевыпуск даст новый ключ, а старый сразу перестанет работать."
 
+msgid "Reachability from Russia"
+msgstr "Доступность из России"
+
 msgid "Reachability probe"
 msgstr "Проверка доступности"
 
@@ -3619,6 +3639,10 @@ msgstr "Ссылка для входа"
 
 msgid "Signing in will ask only for the password. Confirm with a current code from the app."
 msgstr "Вход будет спрашивать только пароль. Подтвердите текущим кодом из приложения."
+
+#, python-format
+msgid "Since %(since)s"
+msgstr "С %(since)s"
 
 msgid "Since the plan was assigned"
 msgstr "С назначения тарифа"
@@ -4669,6 +4693,10 @@ msgstr "Сервер уже ведущий в группе: делать неч�
 msgid "The server answers the relay, but none of the clients gets an answer. Switch the group to another server."
 msgstr "Сервер отвечает ретранслятору, но ни один клиент не получает ответа. Переключите группу на другой сервер."
 
+#, python-format
+msgid "The server answers, but these TCP ports are unreachable from Russia: %(ports)s."
+msgstr "Сервер отвечает, но эти TCP-порты недоступны из России: %(ports)s."
+
 msgid "The server answers."
 msgstr "Сервер отвечает."
 
@@ -4923,6 +4951,9 @@ msgstr "Этот ресурс можно только читать."
 
 msgid "This resource cannot be limited to such an object."
 msgstr "Этот ресурс нельзя ограничить таким объектом."
+
+msgid "This server is a probe point: it checks the other servers and is not checked itself."
+msgstr "Этот сервер — точка проверки: он проверяет остальные серверы, а сам не проверяется."
 
 msgid "This server is not available to you."
 msgstr "Этот сервер вам недоступен."
@@ -6018,6 +6049,9 @@ msgstr "язык уведомлений"
 msgid "notifications"
 msgstr "уведомления"
 
+msgid "now"
+msgstr "сейчас"
+
 msgid "nowhere"
 msgstr "никуда"
 
@@ -6124,6 +6158,9 @@ msgstr[0] "порт %(port)s, %(clients)s клиент"
 msgstr[1] "порт %(port)s, %(clients)s клиента"
 msgstr[2] "порт %(port)s, %(clients)s клиентов"
 
+msgid "ports"
+msgstr "порты"
+
 msgid "position"
 msgstr "порядок"
 
@@ -6138,6 +6175,9 @@ msgstr "приватный ключ"
 
 msgid "probe"
 msgstr "проверка"
+
+msgid "probe point"
+msgstr "точка проверки"
 
 msgid "problems"
 msgstr "проблемы"

@@ -35,6 +35,8 @@
 | `server_up` | Сервер после сбоя (`server_down`) снова отвечает. Один раз за сбой, даже если `server_down` не получил ни один канал. | `server` — имя, `host`, `last_seen` — время последнего ответа до сбоя или пустая строка |
 | `awg3_dropped` | Модуль ядра amneziawg на сервере старше 3.1 и отбросил параметры AmneziaWG 3.1 у amnezia-awg2. Один раз, пока параметры не вернутся. | `server` — имя, `host`, `since` — время замера, в котором это замечено |
 | `awg3_restored` | amnezia-awg2 снова принимает параметры 3.1 после `awg3_dropped`. Один раз, даже если `awg3_dropped` не получил ни один канал. | `server` — имя, `host`, `since` — с какого замера параметры были отброшены |
+| `russia_blocked` | Ни одна точка проверки в России не достучалась до сервера 3 раунда подряд с шагом 5 минут, а панель до него достучалась. Один раз за блокировку. | `server` — имя, `host`, `since` — первый неудачный раунд, `repeats` — сколько раз сервер блокировали, считая эту |
+| `russia_unblocked` | После `russia_blocked` точки проверки снова достучались до сервера 3 раунда подряд. Один раз. | `server` — имя, `host`, `since` и `until` — начало и конец блокировки |
 | `server_load_high` | Процессор, память или диск сервера несколько замеров подряд не ниже порога из **Настроек**. Повторяется, пока нагрузка держится, не чаще заданного. | `server` — имя, `host`, `resource` (`cpu`, `memory`, `disk`), `percent` — последний замер, `threshold` — порог в процентах, `since` — первый замер выше порога |
 | `server_load_normal` | Нагрузка из `server_load_high` столько же замеров ниже порога. Один раз и только если о начале сообщили. | как у `server_load_high` |
 | `address_busy` | У сервера не меньше активных ключей или ГБ трафика за последние 24 часа, чем порог в **Настройки → Нагрузка на сервер**. Повторяется, пока нагрузка держится, не чаще оповещения о нагрузке. | `server` — имя, `host`, `measure` (`keys`, `traffic`), `value` — ключи или целые ГБ, `threshold`, `since` — первая проверка выше порога |
@@ -109,6 +111,10 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/awg3_dropped"}}}},
     {"if": {"properties": {"event": {"const": "awg3_restored"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/awg3_restored"}}}},
+    {"if": {"properties": {"event": {"const": "russia_blocked"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/russia_blocked"}}}},
+    {"if": {"properties": {"event": {"const": "russia_unblocked"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/russia_unblocked"}}}},
     {"if": {"properties": {"event": {"const": "server_load_high"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/server_load_high"}}}},
     {"if": {"properties": {"event": {"const": "server_load_normal"}}},
@@ -239,6 +245,26 @@
         "server": {"type": "string"},
         "host": {"type": "string"},
         "since": {"type": "string", "format": "date-time"}
+      }
+    },
+    "russia_blocked": {
+      "type": "object",
+      "required": ["server", "host", "since", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"},
+        "repeats": {"type": "integer"}
+      }
+    },
+    "russia_unblocked": {
+      "type": "object",
+      "required": ["server", "host", "since", "until"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"},
+        "until": {"type": "string", "format": "date-time"}
       }
     },
     "server_load_high": {

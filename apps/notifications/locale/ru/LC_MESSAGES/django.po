@@ -242,6 +242,10 @@ msgstr "Новое обращение в поддержку"
 msgid "No group server reachable"
 msgstr "Ни один сервер группы не доступен"
 
+#, python-brace-format
+msgid "No probe point in Russia reaches the server {server} ({host}) since {since}, while the panel reaches it. Block number {repeats} of this server."
+msgstr "Ни одна точка проверки в России не достаёт до сервера {server} ({host}) с {since}, хотя панель до него достаёт. Это {repeats}-я блокировка сервера."
+
 #, python-format
 msgid "Notification settings: %(url)s"
 msgstr "Настройки уведомлений: %(url)s"
@@ -352,8 +356,14 @@ msgstr "Отправлено"
 msgid "Server answers again"
 msgstr "Сервер снова отвечает"
 
+msgid "Server is blocked from Russia"
+msgstr "Сервер заблокирован из России"
+
 msgid "Server is down"
 msgstr "Сервер недоступен"
+
+msgid "Server is reachable from Russia again"
+msgstr "Сервер снова доступен из России"
 
 msgid "Server load is back to normal"
 msgstr "Нагрузка на сервер в норме"
@@ -369,8 +379,16 @@ msgid "Server {server} answers again"
 msgstr "Сервер {server} снова отвечает"
 
 #, python-brace-format
+msgid "Server {server} is blocked from Russia"
+msgstr "Сервер {server} заблокирован из России"
+
+#, python-brace-format
 msgid "Server {server} is down"
 msgstr "Сервер {server} недоступен"
+
+#, python-brace-format
+msgid "Server {server} is reachable from Russia again"
+msgstr "Сервер {server} снова доступен из России"
 
 #, python-brace-format
 msgid ""
@@ -525,6 +543,10 @@ msgstr "Панель не может прочитать состояние ре�
 #, python-brace-format
 msgid "The panel reads the state of the relay {relay} ({host}) again. Reading before the outage: {last_seen}."
 msgstr "Панель снова читает состояние ретранслятора {relay} ({host}). Последнее чтение до сбоя: {last_seen}."
+
+#, python-brace-format
+msgid "The probe points in Russia reach the server {server} ({host}) again. Blocked from {since} to {until}."
+msgstr "Точки проверки в России снова достают до сервера {server} ({host}). Был заблокирован с {since} по {until}."
 
 #, python-brace-format
 msgid "The problem with {server} you reported is fixed. Thank you for telling us."

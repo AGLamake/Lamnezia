@@ -341,6 +341,8 @@ RELOCATION_SETTLE_SECONDS = 5
 DOMAIN_RESOLVERS = env.list("DOMAIN_RESOLVERS", default=["system", "1.1.1.1", "8.8.8.8"])
 # Seconds between server health readings; a server is offline after two intervals without an answer.
 MONITOR_INTERVAL = env.int("MONITOR_INTERVAL", default=60)
+# A round of checks from the probe points in Russia; a block takes three failed rounds in a row.
+RUSSIA_CHECK_INTERVAL = 5 * 60
 # Seconds between masking checks of every ready server that answers; 0 turns them off.
 STEALTH_CHECK_INTERVAL = env.int("STEALTH_CHECK_INTERVAL", default=24 * 60 * 60)
 # Days of server readings and relay load readings; readings older than MONITOR_DETAIL_DAYS keep
@@ -398,6 +400,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "servers.monitor",
         "schedule": MONITOR_INTERVAL,
         "options": {"expires": MONITOR_INTERVAL},
+    },
+    "servers-check-russia": {
+        "task": "servers.check_russia",
+        "schedule": RUSSIA_CHECK_INTERVAL,
+        "options": {"expires": RUSSIA_CHECK_INTERVAL},
     },
     "notifications-warn-expiring": {"task": "notifications.warn_expiring", "schedule": 60 * 60},
     # As often as the limits: a user hears before the keys go off, not after.

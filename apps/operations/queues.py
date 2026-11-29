@@ -15,6 +15,7 @@ POLL_TASKS = frozenset(
     {
         "servers.monitor",
         "servers.monitor_server",
+        "servers.check_russia",
         "traffic.collect",
         "traffic.collect_server",
         "relays.monitor",

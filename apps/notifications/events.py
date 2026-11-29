@@ -29,6 +29,8 @@ class Event(StrEnum):
     SERVER_UP = "server_up"
     AWG3_DROPPED = "awg3_dropped"
     AWG3_RESTORED = "awg3_restored"
+    RUSSIA_BLOCKED = "russia_blocked"
+    RUSSIA_UNBLOCKED = "russia_unblocked"
     SERVER_LOAD_HIGH = "server_load_high"
     SERVER_LOAD_NORMAL = "server_load_normal"
     ADDRESS_BUSY = "address_busy"
@@ -185,6 +187,23 @@ EVENTS: dict[Event, EventType] = {
         _(
             "amnezia-awg2 on {server} ({host}) takes the AmneziaWG 3.1 settings again. "
             "Dropped since {since}."
+        ),
+    ),
+    # `since` is when the first of the failed rounds ran; `repeats` counts the blocks so far.
+    Event.RUSSIA_BLOCKED: EventType(
+        _("Server is blocked from Russia"),
+        _("Server {server} is blocked from Russia"),
+        _(
+            "No probe point in Russia reaches the server {server} ({host}) since {since}, while "
+            "the panel reaches it. Block number {repeats} of this server."
+        ),
+    ),
+    Event.RUSSIA_UNBLOCKED: EventType(
+        _("Server is reachable from Russia again"),
+        _("Server {server} is reachable from Russia again"),
+        _(
+            "The probe points in Russia reach the server {server} ({host}) again. Blocked from "
+            "{since} to {until}."
         ),
     ),
     # `resource` is cpu, memory or disk; `percent` is the latest reading, `since` the first

@@ -55,6 +55,7 @@ class ServerForm(forms.ModelForm):  # type: ignore[type-arg]
             "paid_until",
             "payment_url",
             "maintenance",
+            "russia_probe",
             "own_ports",
         )
         widgets: ClassVar = {

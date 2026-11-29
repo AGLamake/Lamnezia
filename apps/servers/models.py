@@ -118,6 +118,14 @@ class Server(models.Model):
             "The masking check does not count them as extra ports."
         ),
     )
+    russia_probe = models.BooleanField(
+        _("probe point from Russia"),
+        default=False,
+        help_text=_(
+            "The server is in Russia: every 5 minutes it checks that the other servers can be "
+            "reached from there. A relay of a server group checks without this mark."
+        ),
+    )
     status = models.CharField(
         _("status"), max_length=16, choices=ServerStatus, default=ServerStatus.UNCHECKED
     )
@@ -582,6 +590,61 @@ class StealthReport(models.Model):
     @property
     def warnings(self) -> int:
         return sum(finding.warns for finding in self.findings)
+
+
+class RussiaReach(models.TextChoices):
+    """Whether a server can be reached from Russia, as the probe points see it."""
+
+    UNKNOWN = "unknown", _("unknown")
+    REACHABLE = "reachable", _("reachable")
+    BLOCKED = "blocked", _("blocked from Russia")
+    PORT = "port", _("port unreachable from Russia")
+
+
+class RussiaReachState(models.Model):
+    """The verdict on a server from the probe points and the run of rounds that leads to the next.
+
+    The verdict changes after `ROUNDS` rounds in a row with the same outcome
+    (apps/servers/services/russia_reach.py); `since` is the first round of that run.
+    """
+
+    server = models.OneToOneField(Server, on_delete=models.CASCADE, related_name="russia_reach")
+    status = models.CharField(
+        _("status"), max_length=16, choices=RussiaReach, default=RussiaReach.UNKNOWN
+    )
+    since = models.DateTimeField(_("since"), null=True, blank=True)
+    # TCP ports no probe point reached while the server answered there otherwise.
+    ports = models.JSONField(_("ports"), default=list, blank=True)
+    run_outcome = models.CharField(_("outcome of the run"), max_length=16, blank=True)
+    run_length = models.PositiveSmallIntegerField(_("rounds in a row"), default=0)
+    run_since = models.DateTimeField(_("run since"), null=True, blank=True)
+    checked_at = models.DateTimeField(_("checked at"), null=True, blank=True)
+    points = models.JSONField(_("probe points"), default=list, blank=True)
+
+    class Meta:
+        verbose_name = _("reachability from Russia")
+        verbose_name_plural = _("reachability from Russia")
+
+    def __str__(self) -> str:
+        return f"{self.server_id} {self.status}"
+
+
+class RussiaBlock(models.Model):
+    """A spell of a server blocked from Russia, or of its ports unreachable from there."""
+
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="russia_blocks")
+    kind = models.CharField(_("kind"), max_length=16, choices=RussiaReach)
+    ports = models.JSONField(_("ports"), default=list, blank=True)
+    started_at = models.DateTimeField(_("started at"))
+    ended_at = models.DateTimeField(_("ended at"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("block from Russia")
+        verbose_name_plural = _("blocks from Russia")
+        ordering = ("-started_at",)
+
+    def __str__(self) -> str:
+        return f"{self.server_id} {self.kind} {self.started_at:%Y-%m-%d %H:%M}"
 
 
 def _used_percent(total: int | None, free: int | None) -> float | None:

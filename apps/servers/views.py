@@ -39,6 +39,7 @@ from apps.servers.services.host_key import (
     trusted_host_key,
 )
 from apps.servers.services.monitor import daily_history
+from apps.servers.services.russia_reach import ReachCard
 from apps.servers.services.staff import ServerStaff, ServerStaffError
 
 
@@ -86,6 +87,7 @@ class ServerDetailView(SectionRequiredMixin, DetailView):  # type: ignore[type-a
             speed_days=settings.SPEED_TEST_RETENTION_DAYS,
             address_load=AddressLoad(server, timezone.now()),
             stealth=StealthReport.objects.filter(server=server).first(),
+            russia=ReachCard.of(server),
             **(progress_context(latest) if latest else {}),
             **kwargs,
         )

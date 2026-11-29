@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Reachability from Russia**: servers in Russia marked as probe points, and relays of server
+  groups, check the other servers every 5 minutes over SSH: ping and TCP to SSH and the protocol
+  ports. A server is **blocked from Russia** after 3 failed rounds in a row and unblocked after 3
+  good ones; a round counts only when the point reaches a control abroad and the panel sees the
+  server online. **Port unreachable from Russia** and **unknown** are shown apart. The server card
+  keeps the history of blocks and their count; `russia_blocked` and `russia_unblocked` notify.
+
 - **Exit address of VPN clients**: on the server card, clients of every protocol can go out to the
   internet from another IPv4 address of the server and keep connecting to the main one. The address
   is checked before the change, the rule survives reboots through a systemd timer, and a change

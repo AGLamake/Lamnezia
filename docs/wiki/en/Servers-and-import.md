@@ -275,6 +275,32 @@ the AWG port or detects the protocol by DPI, it still shows "reachable". It also
 in a cloud firewall, or when the client's network blocks STUN; with WebRTC turned off in the
 browser the result is "unknown".
 
+## Reachability from Russia
+
+A server abroad is often blocked from Russia while it works for everyone else, the panel included.
+The panel tells it apart from an outage with **probe points**: servers in Russia that check the
+others every 5 minutes over SSH. A point is every server marked **Probe point from Russia** in its
+settings and every server with a relay of a server group installed. Two points at different
+providers are more reliable than one.
+
+- A point only connects out: it pings each server (3 packets) and connects to its SSH port and
+  the TCP ports of its protocols and services. UDP is not checked: AmneziaWG does not answer
+  strangers, and Russian data centres often drop UDP going abroad by themselves.
+- A round counts only when the point reaches a control abroad (1.1.1.1 or 8.8.8.8 on port 443) in
+  the same run, and a server is judged only while the panel's own monitor sees it online. A point
+  that fails or a server that is down for everyone never makes a block.
+- **Blocked from Russia**: no point heard anything from the server for 3 rounds in a row (15
+  minutes). It is lifted after 3 good rounds. The block starts and ends at the first round of its
+  run, and `russia_blocked` / `russia_unblocked` are sent (see [Notifications](Notifications.md)).
+- **Port unreachable from Russia**: the server answers, but some TCP port answered no point for 3
+  rounds. The card names the ports; no notification is sent.
+- **Unknown**: there is no probe point. A point itself is not checked.
+
+The **Reachability from Russia** section of the server card shows the state and since when, the
+last round with the points that counted, the latest blocks with their start and end, and how many
+times the server was blocked. The browser checks of the portal (above) are not used: by design
+their results never reach the panel.
+
 ## Server groups
 
 Groups of AmneziaWG 3.1 servers that share one key, and the relay in front of them, have

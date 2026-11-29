@@ -35,6 +35,8 @@ zone), `data` depends on the event.
 | `server_up` | A server answers again after an outage (`server_down`). Once per outage, even when no channel heard of `server_down`. | `server` name, `host`, `last_seen` — time of the last answer before the outage or an empty string |
 | `awg3_dropped` | The amneziawg kernel module on a server is older than 3.1 and dropped the AmneziaWG 3.1 settings of amnezia-awg2. Once, until the settings are back. | `server` name, `host`, `since` — time of the reading that found it |
 | `awg3_restored` | amnezia-awg2 takes the 3.1 settings again after `awg3_dropped`. Once, even when no channel heard of `awg3_dropped`. | `server` name, `host`, `since` — the reading the settings were dropped since |
+| `russia_blocked` | No probe point in Russia reached the server for 3 rounds in a row, 5 minutes apart, while the panel reached it. Once a block. | `server` name, `host`, `since` — the first failed round, `repeats` — blocks of the server so far, this one included |
+| `russia_unblocked` | The probe points reach the server again for 3 rounds in a row after `russia_blocked`. Once. | `server` name, `host`, `since` and `until` — start and end of the block |
 | `server_load_high` | CPU, memory or disk of a server stayed at or above the threshold in **Settings** for several readings in a row. Repeated while the load lasts, no more often than set. | `server` name, `host`, `resource` (`cpu`, `memory`, `disk`), `percent` — the latest reading, `threshold` — percent, `since` — the first reading above the threshold |
 | `server_load_normal` | The load of `server_load_high` stayed below the threshold for as many readings. Once, only when the start was told. | the same as `server_load_high` |
 | `address_busy` | A server has at least as many active keys, or as many GB of traffic in the last 24 hours, as the threshold in **Settings → Server load**. Repeated while the load lasts, no more often than the load alert. | `server` name, `host`, `measure` (`keys`, `traffic`), `value` — keys or whole GB, `threshold`, `since` — the first check above the threshold |
@@ -109,6 +111,10 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/awg3_dropped"}}}},
     {"if": {"properties": {"event": {"const": "awg3_restored"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/awg3_restored"}}}},
+    {"if": {"properties": {"event": {"const": "russia_blocked"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/russia_blocked"}}}},
+    {"if": {"properties": {"event": {"const": "russia_unblocked"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/russia_unblocked"}}}},
     {"if": {"properties": {"event": {"const": "server_load_high"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/server_load_high"}}}},
     {"if": {"properties": {"event": {"const": "server_load_normal"}}},
@@ -239,6 +245,26 @@ may be added: ignore what you do not know.
         "server": {"type": "string"},
         "host": {"type": "string"},
         "since": {"type": "string", "format": "date-time"}
+      }
+    },
+    "russia_blocked": {
+      "type": "object",
+      "required": ["server", "host", "since", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"},
+        "repeats": {"type": "integer"}
+      }
+    },
+    "russia_unblocked": {
+      "type": "object",
+      "required": ["server", "host", "since", "until"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"},
+        "until": {"type": "string", "format": "date-time"}
       }
     },
     "server_load_high": {

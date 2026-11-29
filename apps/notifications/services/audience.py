@@ -53,6 +53,8 @@ class StaffAudience:
         Event.SERVER_UP: Scope.server(Section.SERVERS),
         Event.AWG3_DROPPED: Scope.server(Section.SERVERS),
         Event.AWG3_RESTORED: Scope.server(Section.SERVERS),
+        Event.RUSSIA_BLOCKED: Scope.server(Section.SERVERS),
+        Event.RUSSIA_UNBLOCKED: Scope.server(Section.SERVERS),
         Event.SERVER_LOAD_HIGH: Scope.server(Section.SERVERS),
         Event.SERVER_LOAD_NORMAL: Scope.server(Section.SERVERS),
         Event.ADDRESS_BUSY: Scope.server(Section.SERVERS),

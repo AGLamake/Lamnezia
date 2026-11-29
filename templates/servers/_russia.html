@@ -1,0 +1,32 @@
+{% load i18n ui %}
+{% with status=russia.status state=russia.state %}
+<details class="disclosure"{% if status == "blocked" or status == "port" %} open{% endif %}>
+  <summary>{% icon "signal" "icon-sm text-muted" %}<span>{% translate "Reachability from Russia" %}</span>
+    <span class="disclosure-meta">{% if russia.point %}<span class="badge badge-muted">{% translate "probe point" %}</span>{% elif status == "blocked" %}<span class="badge badge-danger">{{ status.label }}</span>{% elif status == "port" %}<span class="badge badge-warning">{{ status.label }}</span>{% elif status == "reachable" %}<span class="badge badge-success">{{ status.label }}</span>{% else %}<span class="badge badge-muted">{{ status.label }}</span>{% endif %}</span>
+  </summary>
+  <div class="disclosure-body">
+    <p class="help-text">{% translate "Every 5 minutes the probe points in Russia ping the server and connect to its SSH and protocol TCP ports. A block is set after 3 failed rounds in a row and lifted after 3 good ones. A round counts only when the point reaches the internet abroad and the panel sees the server online, so an outage is not taken for a block." %}</p>
+    {% if russia.point %}
+      <p>{% translate "This server is a probe point: it checks the other servers and is not checked itself." %}</p>
+    {% elif not russia.points %}
+      <p>{% translate "No probe point: mark a server in Russia as a probe point in its settings, or install a relay of a server group. Two points at different providers are more reliable." %}</p>
+    {% else %}
+      {% if state.since and status != "unknown" %}<p>{% blocktranslate with since=state.since|date:"SHORT_DATETIME_FORMAT" %}Since {{ since }}{% endblocktranslate %}</p>{% endif %}
+      {% if status == "port" %}<p>{% blocktranslate with ports=state.ports|join:", " %}The server answers, but these TCP ports are unreachable from Russia: {{ ports }}.{% endblocktranslate %}</p>{% endif %}
+      {% if state.checked_at %}<p class="help-text">{% blocktranslate with at=state.checked_at|date:"SHORT_DATETIME_FORMAT" points=state.points|join:", " %}Last round {{ at }}, points: {{ points }}{% endblocktranslate %}</p>{% else %}<p class="help-text">{% translate "Not checked yet." %}</p>{% endif %}
+    {% endif %}
+    {% if russia.spells %}
+      <p class="font-medium">{% blocktranslate count count=russia.repeats %}Blocked {{ count }} time{% plural %}Blocked {{ count }} times{% endblocktranslate %}</p>
+      <ul class="divide-y divide-border">
+        {% for spell in russia.spells %}
+          <li class="flex flex-wrap items-center gap-2 py-2">
+            <span class="badge {% if spell.kind == "blocked" %}badge-danger{% else %}badge-warning{% endif %}">{{ spell.get_kind_display }}</span>
+            <span>{{ spell.started_at|date:"SHORT_DATETIME_FORMAT" }} — {% if spell.ended_at %}{{ spell.ended_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}{% translate "now" %}{% endif %}</span>
+            {% if spell.ports %}<span class="help-text">{% translate "ports" %} {{ spell.ports|join:", " }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</details>
+{% endwith %}

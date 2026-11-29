@@ -9,7 +9,9 @@ from apps.servers.models import Server
 from apps.servers.services import stealth
 from apps.servers.services.monitor import ServerMonitor
 from apps.servers.services.poll_guard import PollGuard
+from apps.servers.services.russia_reach import RussiaRound, probe_points
 from apps.servers.services.thinning import HistoryThinner
+from apps.ssh.services.connection import SshTimeouts
 
 
 def _monitor() -> ServerMonitor:
@@ -36,6 +38,14 @@ def monitor_server(server_id: int) -> None:
 def check_stealth() -> int:
     """Starts the masking checks that are due; returns how many."""
     return len(stealth.start_due(timezone.now()))
+
+
+@shared_task(name="servers.check_russia")
+def check_russia() -> int | None:
+    """A round of checks from the probe points in Russia; skipped while the last one still runs."""
+    timeouts = SshTimeouts.from_settings()
+    hold = (timeouts.connect + timeouts.command) * max(probe_points().count(), 1)
+    return PollGuard("russia_reach", hold).run(RussiaRound().run)
 
 
 @shared_task(name="servers.thin_history")

@@ -295,6 +295,9 @@ msgstr "У сервера есть IPv6-адрес %(facts)s, но ни один
 msgid "The server is deleted from the panel."
 msgstr "Сервер удалён из панели."
 
+msgid "The server is in Russia: every 5 minutes it checks that the other servers can be reached from there. A relay of a server group checks without this mark."
+msgstr "Сервер в России: каждые 5 минут он проверяет, доступны ли оттуда остальные серверы. Ретранслятор группы серверов проверяет и без этой отметки."
+
 msgid "The server is the relay of server groups: ask an administrator to remove the relay first, so the keys of the groups go back to their leading servers."
 msgstr "Сервер — ретранслятор групп серверов: попросите администратора сначала удалить ретранслятор, чтобы ключи групп вернулись на их ведущие серверы."
 
@@ -352,6 +355,15 @@ msgstr "оповещение о нагрузке на адрес"
 msgid "address load alerts"
 msgstr "оповещения о нагрузке на адрес"
 
+msgid "block from Russia"
+msgstr "блокировка из России"
+
+msgid "blocked from Russia"
+msgstr "заблокирован из России"
+
+msgid "blocks from Russia"
+msgstr "блокировки из России"
+
 msgid "check error"
 msgstr "ошибка проверки"
 
@@ -369,6 +381,9 @@ msgstr "контейнеры"
 
 msgid "disk"
 msgstr "диск"
+
+msgid "ended at"
+msgstr "окончание"
 
 msgid "error"
 msgstr "ошибка"
@@ -402,6 +417,9 @@ msgstr "восстановления интерфейсов"
 
 msgid "key passphrase"
 msgstr "пароль ключа"
+
+msgid "kind"
+msgstr "вид"
 
 msgid "last answered at"
 msgstr "последний ответ"
@@ -445,17 +463,38 @@ msgstr "не проверен"
 msgid "operating system"
 msgstr "операционная система"
 
+msgid "outcome of the run"
+msgstr "исход серии"
+
 msgid "own ports"
 msgstr "свои порты"
 
 msgid "password"
 msgstr "пароль"
 
+msgid "port unreachable from Russia"
+msgstr "порт недоступен из России"
+
+msgid "ports"
+msgstr "порты"
+
 msgid "private key"
 msgstr "приватный ключ"
 
+msgid "probe point from Russia"
+msgstr "точка проверки из РФ"
+
+msgid "probe points"
+msgstr "точки проверки"
+
+msgid "reachability from Russia"
+msgstr "доступность из России"
+
 msgid "reachability probe port"
 msgstr "порт проверки доступности"
+
+msgid "reachable"
+msgstr "доступен"
 
 msgid "read at"
 msgstr "время замера"
@@ -471,6 +510,12 @@ msgstr "перезапуски"
 
 msgid "results"
 msgstr "результаты"
+
+msgid "rounds in a row"
+msgstr "раундов подряд"
+
+msgid "run since"
+msgstr "серия с"
 
 msgid "server"
 msgstr "сервер"
@@ -493,6 +538,12 @@ msgstr "В server.json XRay включено мультиплексирован�
 msgid "servers"
 msgstr "серверы"
 
+msgid "since"
+msgstr "с"
+
+msgid "started at"
+msgstr "начало"
+
 msgid "status"
 msgstr "статус"
 
@@ -504,6 +555,9 @@ msgstr "сообщено"
 
 msgid "under maintenance"
 msgstr "на обслуживании"
+
+msgid "unknown"
+msgstr "неизвестно"
 
 msgid "uptime, s"
 msgstr "время работы, с"
