@@ -23,6 +23,7 @@ class Resolver:
         self.asked: list[str] = []
         self.held = False
         self.down = False
+        self.closed = False
         self._waiting: list[tuple[Future[Any], str]] = []
 
     def submit(self, fn: Callable[[str], tuple[str, ...]], name: str, /) -> Future[Any]:
@@ -33,6 +34,9 @@ class Resolver:
         else:
             self._answer(future, name)
         return future
+
+    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None:
+        self.closed = True
 
     def finish(self) -> None:
         for future, name in self._waiting:
@@ -221,6 +225,20 @@ def agent(network: FakeNetwork, folder: Path, resolver: Resolver, log: list[str]
     started = Agent(network, folder, clock, log.append, domains=domains(resolver, clock))
     started.tick()
     return started
+
+
+def test_a_stopped_agent_closes_its_lookups(
+    network: FakeNetwork, folder: Path, resolver: Resolver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stop(_seconds: float) -> None:
+        raise SystemExit(0)
+
+    monkeypatch.setattr("apps.relays.agent.relay_agent.time.sleep", stop)
+
+    with pytest.raises(SystemExit):
+        agent(network, folder, resolver, []).run()
+
+    assert resolver.closed
 
 
 def test_domain_addresses_reach_the_sets(

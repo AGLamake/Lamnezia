@@ -1,6 +1,7 @@
 """The routing of a group behind a relay: the uplink peer, the clone and the change of mode."""
 
 import json
+from collections.abc import Iterable
 from typing import Any
 
 import pytest
@@ -30,8 +31,10 @@ from apps.relays.services.deployment import (
 )
 from apps.relays.services.image import IMAGE_VERSION, agent_digest
 from apps.relays.services.routing import start_routing
+from apps.relays.services.service_peers import ServicePeerPlacement
 from apps.relays.tests.fake_relay import FakeRelayServer
 from apps.servers.models import Server
+from apps.ssh.errors import ErrorCode, SshCommandError
 
 pytestmark = pytest.mark.django_db
 
@@ -128,6 +131,45 @@ def test_forward_again_drops_the_clone_and_then_the_uplink(
     assert ServicePeer.objects.filter(role=PeerRole.PROBE).exists()
     assert public_key not in peers_of(servers[LEADER_HOST])
     assert public_key not in peers_of(servers[JOINER_HOST])
+
+
+def test_a_refused_uplink_removal_leaves_it_for_the_next_update(
+    installed: ServerGroup,
+    relay_server: Server,
+    admin: User,
+    start: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    succeeded(route(installed, GroupRouting.SPLIT, admin, start))
+
+    def refuse(self: object, public_key: str) -> None:
+        raise SshCommandError(ErrorCode.COMMAND_FAILED, public_key)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("apps.relays.services.service_peers.PeerManager.revoke", refuse)
+        succeeded(route(installed, GroupRouting.FORWARD, admin, start))
+    assert ServicePeer.objects.filter(role=PeerRole.UPLINK).exists()
+
+    succeeded(start(lambda: deployment.start(UPDATE_KIND, relay_server, user=admin)))
+
+    assert not ServicePeer.objects.filter(role=PeerRole.UPLINK).exists()
+
+
+def test_the_split_connects_to_the_members_once(
+    installed: ServerGroup, admin: User, start: Start, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    placed: list[int] = []
+    place = ServicePeerPlacement.place
+
+    def counted(self: ServicePeerPlacement, roles: Iterable[PeerRole] = ()) -> None:
+        placed.append(1)
+        place(self, roles)
+
+    monkeypatch.setattr(ServicePeerPlacement, "place", counted)
+
+    succeeded(route(installed, GroupRouting.SPLIT, admin, start))
+
+    assert len(placed) == 1
 
 
 def test_a_member_down_at_the_split_gets_the_uplink_on_its_catch_up(  # noqa: PLR0913, PLR0917

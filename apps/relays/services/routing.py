@@ -89,7 +89,7 @@ class RoutingChange:
             self._group.routing = self._routing
             self._group.save(update_fields=["routing"])
             self._ctx.log(self._group.get_routing_display())
-        RelayDeployment(self._relay, self._ctx).update()
+        RelayDeployment(self._relay, self._ctx).update(placed=[self._group.pk] if split else [])
 
     def _read_counters(self) -> None:
         """Count the traffic of the members and the clones of the relay up to the change; one

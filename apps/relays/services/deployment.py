@@ -13,7 +13,7 @@ because the leading server was down is placed by the first sync after the monito
 server again.
 """
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 
 from django.db import transaction
@@ -45,7 +45,7 @@ from apps.relays.services.service_peers import (
 from apps.relays.services.traffic import leaving_clone, read_clones, reset_clone
 from apps.servers.models import Server
 from apps.servers.services.connection import connect
-from apps.ssh.errors import ErrorCode, SshError
+from apps.ssh.errors import CatalogError, ErrorCode, SshError
 from apps.ssh.services import RemoteHost
 
 INSTALL_KIND = "relays.install"
@@ -87,12 +87,16 @@ class RelayDeployment:
         self._synced(plan, config, peers)
         self._withdraw_uplinks(plan)
 
-    def update(self) -> None:
-        """Write the groups and members of now; new ports are checked before they are published."""
+    def update(self, placed: Collection[int] = ()) -> None:
+        """Write the groups and members of now; new ports are checked before they are published.
+
+        The service peers of the groups in `placed` were put on their members by the same
+        operation, so their servers are not connected to again.
+        """
         _refuse(RelayPlan.of(self._relay.server), self._relay.server)
         with ExitStack() as stack:
             host = self._connect(stack)
-            self._place_service_peers()
+            self._place_service_peers(placed)
             plan = RelayPlan.of(self._relay.server)
             _refuse(plan, self._relay.server)
             config = self._config(plan)
@@ -161,11 +165,13 @@ class RelayDeployment:
                 stack.enter_context(host.lock())
             yield
 
-    def _place_service_peers(self) -> None:
+    def _place_service_peers(self, placed: Collection[int] = ()) -> None:
         """Every group gets its probe and a split group its uplink too. A group whose leading
         server does not answer is left for the next sync; a failure on an answering leader
         fails the operation, so the relay keeps the members it has."""
         for group, _members in RelayPlan.of(self._relay.server).groups:
+            if group.pk in placed:
+                continue
             try:
                 ServicePeerPlacement(group, self._ctx).place(wanted_roles(group))
             except RelayError as error:
@@ -177,14 +183,21 @@ class RelayDeployment:
 
     def _withdraw_uplinks(self, plan: RelayPlan) -> None:
         """Take the uplink off the members of the groups forwarded again, now that the agent
-        no longer uses it; with the leading server down it stays for the next update."""
+        no longer uses it. The relay has its config already, so a leading server that is down
+        or refuses only leaves the uplink for the next update."""
         for group, _members in plan.groups:
             forwarded = group.routing == GroupRouting.FORWARD
             uplink = ServicePeer.objects.filter(group=group, role=PeerRole.UPLINK)
-            if forwarded and uplink.exists():
+            if not (forwarded and uplink.exists()):
+                continue
+            try:
                 ServicePeerPlacement(group, self._ctx).withdraw([PeerRole.UPLINK])
-                if not uplink.exists():
-                    reset_clone(group)
+            except CatalogError as error:
+                title = _("Leave the uplink peer of %(group)s for the next update")
+                with self._ctx.step(title % {"group": group.name}):
+                    self._ctx.log(error.message)
+            if not uplink.exists():
+                reset_clone(group)
 
     def _read_leaving_clones(self, plan: RelayPlan) -> None:
         """Count the traffic of the clones the update takes away up to it; a relay that does

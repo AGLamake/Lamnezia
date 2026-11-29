@@ -45,6 +45,7 @@ import functools
 import ipaddress
 import json
 import os
+import signal
 import socket
 import struct
 import subprocess
@@ -808,6 +809,8 @@ def _receive(connection: socket.socket, size: int) -> bytes:
 class Pool(Protocol):
     def submit(self, fn: Callable[[str], tuple[str, ...]], name: str, /) -> Future[Any]: ...
 
+    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None: ...
+
 
 class Domains:
     """The own domains of the split groups and their addresses.
@@ -849,6 +852,10 @@ class Domains:
 
     def drop(self, port: int) -> None:
         self._lists.pop(port, None)
+
+    def close(self) -> None:
+        """Drop the lookups not started yet; one under way ends by its own timeout."""
+        self._pool.shutdown(wait=False, cancel_futures=True)
 
     def poll(self) -> bool:
         """Take a finished round and start one that is due; True when addresses changed."""
@@ -1130,14 +1137,22 @@ class Agent:
         self._write_state(now)
 
     def run(self) -> None:
-        while True:
-            started = self._clock()
-            try:
-                self.tick()
-            except (OSError, subprocess.SubprocessError) as error:
-                self._log(f"tick failed: {error}")
-                self._dirty = True
-            time.sleep(max(0.0, self.settings.check_interval - (self._clock() - started)))
+        """Tick until the process is told to stop, then stop the resolver and the lookups."""
+        try:
+            while True:
+                started = self._clock()
+                try:
+                    self.tick()
+                except (OSError, subprocess.SubprocessError) as error:
+                    self._log(f"tick failed: {error}")
+                    self._dirty = True
+                time.sleep(max(0.0, self.settings.check_interval - (self._clock() - started)))
+        finally:
+            self.close()
+
+    def close(self) -> None:
+        self._resolver.stop()
+        self._domains.close()
 
     def _reload(self) -> None:
         try:
@@ -1625,6 +1640,12 @@ def _counters(items: Iterable[Any]) -> Sequence[Mapping[str, Any]]:
     return [item["counter"] for item in items if isinstance(item, dict) and "counter" in item]
 
 
+def _exit(_signal: int, _frame: object) -> None:
+    """`docker stop` sends SIGTERM: leave through `Agent.run`, which closes what it started."""
+    sys.exit(0)
+
+
 if __name__ == "__main__":  # pragma: no cover - runs in the relay container
+    signal.signal(signal.SIGTERM, _exit)
     agent = Agent(Shell(), log=lambda line: print(line, file=sys.stderr, flush=True))
     agent.run()

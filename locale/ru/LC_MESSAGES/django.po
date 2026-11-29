@@ -2006,6 +2006,10 @@ msgstr "Выйти из списка сервера? Он останется у 
 msgid "Leave the service peer of %(group)s for later"
 msgstr "Отложить служебный пир группы %(group)s"
 
+#, python-format
+msgid "Leave the uplink peer of %(group)s for the next update"
+msgstr "Оставить пир канала группы %(group)s до следующего обновления"
+
 msgid "Leave this panel read-only"
 msgstr "Оставить эту панель только для чтения"
 
@@ -4170,6 +4174,15 @@ msgstr "Ссылка неверна или страницу удалили."
 msgid "The link works once and not for long."
 msgstr "Ссылка работает один раз и недолго."
 
+msgid "The list did not download."
+msgstr "Список не скачался."
+
+msgid "The list does not read in its format."
+msgstr "Список не разбирается в своём формате."
+
+msgid "The list has less than half of the networks before."
+msgstr "В списке меньше половины прежних сетей."
+
 msgid "The list is downloaded by HTTP or HTTPS."
 msgstr "Список скачивается по HTTP или HTTPS."
 
@@ -5629,6 +5642,9 @@ msgstr "скоро истекает"
 
 msgid "failed"
 msgstr "с ошибкой"
+
+msgid "failure"
+msgstr "причина сбоя"
 
 msgid "failures before a switch"
 msgstr "неудач до переключения"

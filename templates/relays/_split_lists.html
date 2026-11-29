@@ -28,7 +28,7 @@
       <tbody>
         {% for source in group.split_sources.all %}
           <tr>
-            <td><span class="font-medium break-all">{{ source.url }}</span> <span class="help-text block">{{ source.get_kind_display }}</span>{% if not source.enabled %} <span class="badge badge-muted">{% translate "off" %}</span>{% endif %}{% if source.error %}<span class="help-text block text-danger">{{ source.error }}</span>{% endif %}</td>
+            <td><span class="font-medium break-all">{{ source.url }}</span> <span class="help-text block">{{ source.get_kind_display }}</span>{% if not source.enabled %} <span class="badge badge-muted">{% translate "off" %}</span>{% endif %}{% if source.failure or source.error %}<span class="help-text block text-danger">{% if source.failure %}{{ source.get_failure_display }} {% endif %}<span class="font-mono">{{ source.error }}</span></span>{% endif %}</td>
             <td data-label="{% translate 'Networks' %}">{{ source.size }}</td>
             <td data-label="{% translate 'Taken' %}">{% if source.updated_at %}{{ source.updated_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}<span class="text-muted">{% translate "not yet" %}</span>{% endif %}</td>
             <td><div class="flex flex-wrap gap-2">

@@ -344,6 +344,10 @@ msgstr "результаты массового действия"
 msgid "bulk actions"
 msgstr "массовые действия"
 
+#, python-format
+msgid "clone of the group %(group)s"
+msgstr "клон группы %(group)s"
+
 msgid "created at"
 msgstr "создано"
 

@@ -43,6 +43,7 @@ from apps.notifications.services.delivery import emit
 from apps.relays.models import (
     RIPE_DELEGATIONS_URL,
     SOURCE_ERROR_LENGTH,
+    SourceFailure,
     SourceKind,
     SplitSource,
 )
@@ -139,6 +140,14 @@ class GroupList:
         return files
 
 
+@dataclass(frozen=True)
+class _Failure:
+    """Why a list was not taken, and the technical details for the administrator."""
+
+    reason: SourceFailure
+    detail: str
+
+
 class SourceUpdate:
     """One run of the update over the sources that are due."""
 
@@ -157,28 +166,35 @@ class SourceUpdate:
         return found.select_related("group")
 
     def run(self, sources: Iterable[SplitSource]) -> None:
-        read: dict[tuple[str, str], tuple[IPv4Network, ...] | str] = {}
+        read: dict[tuple[str, str], tuple[IPv4Network, ...] | _Failure] = {}
         for source in sources:
             key = (source.url, source.kind)
             if key not in read:
                 read[key] = self._read(*key)
             self._take(source, read[key])
 
-    def _read(self, url: str, kind: str) -> tuple[IPv4Network, ...] | str:
+    def _read(self, url: str, kind: str) -> tuple[IPv4Network, ...] | _Failure:
         """The networks of the list, or why there are none."""
         try:
             body = self._http.get(url, limit=DOWNLOAD_LIMIT)
+        except DeliveryError as error:
+            return _Failure(SourceFailure.DOWNLOAD, str(error))
+        try:
             return SourceFormat(kind).parse(body.decode("utf-8", errors="replace"))
-        except (DeliveryError, SplitListError) as error:
-            return str(error)
+        except SplitListError as error:
+            return _Failure(SourceFailure.FORMAT, str(error))
 
-    def _take(self, source: SplitSource, result: tuple[IPv4Network, ...] | str) -> None:
-        if not isinstance(result, str) and len(result) * 2 < source.size:
-            result = f"The list has {len(result)} networks, less than half of {source.size}."
+    def _take(self, source: SplitSource, result: tuple[IPv4Network, ...] | _Failure) -> None:
+        if not isinstance(result, _Failure) and len(result) * 2 < source.size:
+            result = _Failure(SourceFailure.SHRUNK, f"{len(result)} / {source.size}")
         found = SplitSource.objects.filter(pk=source.pk)
-        if isinstance(result, str):
-            found.update(checked_at=self._now, error=result[:SOURCE_ERROR_LENGTH])
-            self._report(source, result)
+        if isinstance(result, _Failure):
+            found.update(
+                checked_at=self._now,
+                failure=result.reason,
+                error=result.detail[:SOURCE_ERROR_LENGTH],
+            )
+            self._report(source, f"{result.reason.label} {result.detail}")
             return
         text = NetworkList(result).to_text()
         with transaction.atomic():
@@ -187,6 +203,7 @@ class SourceUpdate:
                 size=len(result),
                 updated_at=self._now,
                 checked_at=self._now,
+                failure="",
                 error="",
             )
             if text != source.networks:

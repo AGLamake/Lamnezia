@@ -238,7 +238,9 @@ The group page shows the routing of a group behind an installed relay and switch
    Each client makes one new handshake.
 
 When the group goes back to forwarding, the relay stops using the clone first, and only then the
-uplink peer is taken off the members. While a group is split, issuing, revoking and editing its
+uplink peer is taken off the members. If the leading server does not answer or refuses at that
+point, the change still succeeds: the operation log says so, and the next relay update takes the
+uplink peer off. While a group is split, issuing, revoking and editing its
 keys reaches the clone too: the relay gets the new peers within seconds, and the sync by the minute
 catches what was missed. The clone has the active keys of the panel; peers added on the server by
 hand are not copied, and their clients do not work through the relay. The
@@ -276,7 +278,8 @@ reaches the relay within seconds.
   once for all groups), merges the networks of all sources and gives the relay the result as a
   file. The relay itself never downloads lists.
 - **Protection.** A list that did not download, did not read or has less than half of the networks
-  it had before is not taken: the group keeps its list, the source shows the error, and the panel
+  it had before is not taken: the group keeps its list, the source shows why (did not download, does not read in its
+format, less than half of the networks) with the technical details, and the panel
   tries again every hour. While a source fails, the administrators get the notification
   **Network list not updated** once a day, with the number of days since the last good list.
 - **Own entries.** An IPv4 network, an address or a domain that always goes one way:

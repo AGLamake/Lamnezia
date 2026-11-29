@@ -39,6 +39,12 @@ def clone_source(group_id: int) -> str:
     return f"clone:{group_id}"
 
 
+def clone_group_id(source: str) -> int | None:
+    """The group whose clone `source` names; None for any other source."""
+    prefix, _sep, group_id = source.partition(":")
+    return int(group_id) if prefix == "clone" and group_id.isdigit() else None
+
+
 def uplink_source(group_id: int) -> str:
     """The traffic source of the uplink of a split group on its members: the exit load."""
     return f"uplink:{group_id}"

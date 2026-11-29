@@ -10,6 +10,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import cast
 
 from django.db import models
 from django.db.models import Exists, OuterRef, QuerySet, Sum
@@ -18,9 +19,11 @@ from django.utils.translation import gettext_lazy as _
 
 from amnezia_core.xray import XRAY_CONTAINER
 from apps.accounts.models import User
+from apps.groups.models import ServerGroup
 from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.zone import KeyZone
 from apps.protocols.models import ProtocolInstance
+from apps.relays.services.traffic import clone_group_id, clone_source
 from apps.servers.models import Server
 from apps.traffic.models import TrafficCounter, TrafficHourly, TrafficSource
 from apps.traffic.services.online import OnlineRule
@@ -199,9 +202,9 @@ class TrafficStats:
         keys = self._scope.keys().exclude(status=KeyStatus.REVOKED).filter(Exists(recent))
         return list(keys.select_related("user").order_by("name"))
 
-    def unavailable_sources(self) -> list["UncountedInstance"]:
-        """Instances holding keys of the scope whose last reading failed, group members too:
-        the traffic of those keys is unknown, not zero.
+    def unavailable_sources(self) -> list["UncountedInstance | UncountedClone"]:
+        """Instances holding keys of the scope whose last reading failed, group members and
+        clones of split groups too: the traffic of those keys is unknown, not zero.
 
         A container removed from its server is left out: its keys have nothing left to count.
         """
@@ -215,13 +218,19 @@ class TrafficStats:
         )
         pks = [pk for pk in map(ProtocolInstance.pk_of, failed) if pk is not None]
         found = ProtocolInstance.objects.filter(pk__in=pks, container_removed_at__isnull=True)
-        rows = [
+        rows: list[UncountedInstance | UncountedClone] = [
             UncountedInstance(instance, failed[instance.source])
             for instance in found.select_related("server").only(
                 "id", "container", "server__id", "server__name"
             )
         ]
-        return sorted(rows, key=lambda row: (row.instance.server.name, row.instance.title))
+        group_ids = [pk for pk in map(clone_group_id, failed) if pk is not None]
+        groups = ServerGroup.objects.filter(pk__in=group_ids, relay__isnull=False)
+        rows += [
+            UncountedClone(group, failed[clone_source(group.pk)])
+            for group in groups.select_related("relay")
+        ]
+        return sorted(rows, key=lambda row: (row.server.name, str(row.title)))
 
     def _traffic(self) -> QuerySet[TrafficHourly]:
         rows = TrafficHourly.objects.filter(hour__gte=self._window.start)
@@ -236,9 +245,34 @@ class UncountedInstance:
     checked_at: datetime
 
     @property
+    def server(self) -> Server:
+        return self.instance.server
+
+    @property
+    def title(self) -> str:
+        return self.instance.title
+
+    @property
     def needs_stats_blocks(self) -> bool:
         """XRay answers no counters until its server.json has the statistics blocks."""
         return self.instance.container == XRAY_CONTAINER
+
+
+@dataclass(frozen=True)
+class UncountedClone:
+    """The clone of a split group on its relay, whose traffic the panel could not read."""
+
+    group: ServerGroup
+    checked_at: datetime
+    needs_stats_blocks = False
+
+    @property
+    def server(self) -> Server:
+        return cast(Server, self.group.relay)
+
+    @property
+    def title(self) -> str:
+        return _("clone of the group %(group)s") % {"group": self.group.name}
 
 
 def top_users(keys: Iterable[KeyTraffic], size: int = _TOP_SIZE) -> list[UserTraffic]:

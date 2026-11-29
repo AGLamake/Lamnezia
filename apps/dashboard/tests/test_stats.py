@@ -10,13 +10,17 @@ from apps.dashboard.services.stats import (
     Period,
     Scope,
     TrafficStats,
+    UncountedClone,
+    UncountedInstance,
     Window,
     inactive,
     top_users,
 )
+from apps.groups.models import ServerGroup
 from apps.keys.models import AccessKey, KeyStatus
 from apps.plans.tests.factories import PlanFactory, UserLimitsFactory
 from apps.protocols.models import InstanceOrigin, ProtocolInstance
+from apps.relays.services.traffic import clone_source
 from apps.servers.tests.factories import ServerFactory
 from apps.traffic.models import TrafficCounter, TrafficHourly, TrafficSource
 from apps.traffic.services.online import OnlineRule
@@ -288,4 +292,21 @@ def test_keys_of_a_group_with_a_member_down_are_unknown() -> None:
 
     assert not row.has_data
     assert inactive([row]) == []
-    assert [entry.instance for entry in stats().unavailable_sources()] == [member]
+    [entry] = stats().unavailable_sources()
+    assert isinstance(entry, UncountedInstance) and entry.instance == member
+
+
+def test_a_clone_down_is_an_unavailable_source_on_its_relay() -> None:
+    relay = ServerFactory(name="Relay")
+    group = ServerGroup.objects.create(name="Europe", port=51820, relay=relay)
+    key = key_of(UserFactory())
+    TrafficSource.objects.create(source=key.source, available=True, checked_at=NOW)
+    TrafficSource.objects.create(
+        source=clone_source(group.pk), available=False, checked_at=NOW, key_source=key.source
+    )
+
+    [entry] = stats().unavailable_sources()
+
+    assert isinstance(entry, UncountedClone)
+    assert (entry.server, entry.group, entry.needs_stats_blocks) == (relay, group, False)
+    assert "Europe" in entry.title

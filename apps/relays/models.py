@@ -244,6 +244,14 @@ class SourceKind(models.TextChoices):
     RIPE = "ripe", _("delegations of the RIPE NCC to Russia")
 
 
+class SourceFailure(models.TextChoices):
+    """Why the last list of a source was not taken; `SplitSource.error` holds the details."""
+
+    DOWNLOAD = "download", _("The list did not download.")
+    FORMAT = "format", _("The list does not read in its format.")
+    SHRUNK = "shrunk", _("The list has less than half of the networks before.")
+
+
 class SplitSource(models.Model):
     """A list of networks a split group sends straight out of the relay (docs/SPLIT.md 4.5).
 
@@ -264,6 +272,7 @@ class SplitSource(models.Model):
     size = models.PositiveIntegerField(_("networks in the list"), default=0)
     updated_at = models.DateTimeField(_("list taken at"), null=True, blank=True)
     checked_at = models.DateTimeField(_("checked at"), null=True, blank=True)
+    failure = models.CharField(_("failure"), max_length=16, choices=SourceFailure, blank=True)
     error = models.CharField(_("error"), max_length=SOURCE_ERROR_LENGTH, blank=True)
     created_at = models.DateTimeField(_("created"), auto_now_add=True)
 

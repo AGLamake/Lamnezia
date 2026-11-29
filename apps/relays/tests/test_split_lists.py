@@ -14,6 +14,7 @@ from apps.protocols.tests.awg_case import OnCommit, Start
 from apps.relays.models import (
     RIPE_DELEGATIONS_URL,
     Relay,
+    SourceFailure,
     SourceKind,
     SplitDirection,
     SplitEntry,
@@ -93,19 +94,20 @@ def test_the_ripe_delegations_give_the_russian_blocks(plain: ServerGroup, lists:
 
 
 @pytest.mark.parametrize(
-    ("body", "error"),
+    ("body", "failure", "error"),
     [
-        (None, "offline"),
-        (b"", "no IPv4 network"),
-        (b"5.8.0.0/16\nnonsense\n", "Line 2"),
-        (b"5.8.0.0/16\n", "less than half of 3"),
+        (None, SourceFailure.DOWNLOAD, "offline"),
+        (b"", SourceFailure.FORMAT, "no IPv4 network"),
+        (b"5.8.0.0/16\nnonsense\n", SourceFailure.FORMAT, "Line 2"),
+        (b"5.8.0.0/16\n", SourceFailure.SHRUNK, "1 / 3"),
     ],
 )
-def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(
+def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(  # noqa: PLR0913, PLR0917
     plain: ServerGroup,
     lists: FakeLists,
     emitted: Emitted,
     body: bytes | None,
+    failure: SourceFailure,
     error: str,
 ) -> None:
     old = "1.0.0.0/24\n2.0.0.0/24\n3.0.0.0/24\n"
@@ -119,6 +121,7 @@ def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(
     found.refresh_from_db()
     assert found.networks == old and found.size == 3
     assert error in found.error and found.checked_at == now
+    assert found.failure == failure
     ((event, data, key),) = emitted.calls
     assert event == Event.SPLIT_LIST_STALE
     assert data == {"group": "Moscow", "source": "lists.example", "days": 3, "error": data["error"]}

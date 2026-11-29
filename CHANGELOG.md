@@ -757,6 +757,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Split routing**: a clone on the relay whose counters the panel could not read shows among the
+  sources without traffic on the statistics page. A change of routing connects to the members of
+  the group once, not twice. A refused removal of the uplink peer after the relay took its config
+  no longer fails the change: the next relay update removes it. A network list source shows why
+  it failed in the panel's language, with the technical details. The relay agent stops its
+  resolver and lookups when the container stops.
 - A panel move operation that no worker takes fails after 10 minutes, and the move screen warns
   after a minute that the queue stands. A confirmation or a cancel whose worker died fails when
   its flag runs out, not after an hour.
