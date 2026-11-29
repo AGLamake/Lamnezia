@@ -48,6 +48,11 @@ class SetupErrorCode(StrEnum):
     NO_SYSTEMD = "no_systemd"
     OFFLOAD_TOOLS_FAILED = "offload_tools_failed"
     METADATA_NO_SYSTEMD = "metadata_no_systemd"
+    EXIT_NO_SYSTEMD = "exit_no_systemd"
+    EXIT_TOOLS_FAILED = "exit_tools_failed"
+    EXIT_ADDRESS_MISSING = "exit_address_missing"
+    EXIT_ADDRESS_OFFLINE = "exit_address_offline"
+    EXIT_NOT_APPLIED = "exit_not_applied"
     SPEED_TEST_PORT_BUSY = "speed_test_port_busy"
     SPEED_TEST_FAILED = "speed_test_failed"
     SNI_SCAN_TOOLS_FAILED = "sni_scan_tools_failed"
@@ -260,6 +265,32 @@ SETUP_ERRORS: dict[SetupErrorCode, ErrorDescription] = {
             "Add the rule by hand after every reboot: "
             "iptables -I DOCKER-USER -i docker0 -d 169.254.0.0/16 -j DROP."
         ),
+    ),
+    SetupErrorCode.EXIT_NO_SYSTEMD: ErrorDescription(
+        _("The server has no systemd: the exit address would not survive a reboot."),
+        _("The exit address needs a server with systemd."),
+    ),
+    SetupErrorCode.EXIT_TOOLS_FAILED: ErrorDescription(
+        _("nftables or curl could not be installed for the exit address."),
+        _("See the step log. Check that the server has internet access, then try again."),
+    ),
+    SetupErrorCode.EXIT_ADDRESS_MISSING: ErrorDescription(
+        _("The address is not on the external interface of the server. Nothing was changed."),
+        _(
+            "Add the address to the server in the hoster's panel or the network settings, "
+            "check the server card again, then choose it."
+        ),
+    ),
+    SetupErrorCode.EXIT_ADDRESS_OFFLINE: ErrorDescription(
+        _("The server does not reach the internet from this address. Nothing was changed."),
+        _(
+            "Check that the hoster routes the address to this server: "
+            "curl --interface <address> https://1.1.1.1/ must answer."
+        ),
+    ),
+    SetupErrorCode.EXIT_NOT_APPLIED: ErrorDescription(
+        _("The exit address rule did not take; the previous state is put back."),
+        _("See the step log. Check that Docker runs and nftables works on the server."),
     ),
     SetupErrorCode.SPEED_TEST_PORT_BUSY: ErrorDescription(
         _("One of the speed test ports is already used by another program on the server."),

@@ -7,6 +7,10 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #, python-format
+msgid "%(address)s reaches the internet."
+msgstr "С %(address)s есть выход в интернет."
+
+#, python-format
 msgid "%(bridge)s: %(network)s closed."
 msgstr "%(bridge)s: %(network)s закрыта."
 
@@ -25,6 +29,10 @@ msgstr "%(file)s восстановлен с сохранёнными ключа
 #, python-format
 msgid "%(host)s is %(ip)s."
 msgstr "%(host)s — это %(ip)s."
+
+#, python-format
+msgid "%(interface)s: %(addresses)s"
+msgstr "%(interface)s: %(addresses)s"
 
 #, python-format
 msgid "%(title)s listens on UDP %(port)s, clients get addresses from %(subnet)s."
@@ -51,6 +59,9 @@ msgstr "Прокси для приложений и браузеров с под
 
 msgid "Add an A record of the domain with the IP address of the server and try again."
 msgstr "Добавьте домену A-запись с IP-адресом сервера и попробуйте снова."
+
+msgid "Add the address to the server in the hoster's panel or the network settings, check the server card again, then choose it."
+msgstr "Добавьте адрес серверу в панели хостера или в настройках сети, проверьте карточку сервера ещё раз и выберите его."
 
 msgid "Add the rule by hand after every reboot: iptables -I DOCKER-USER -i docker0 -d 169.254.0.0/16 -j DROP."
 msgstr "Добавляйте правило вручную после каждой перезагрузки: iptables -I DOCKER-USER -i docker0 -d 169.254.0.0/16 -j DROP."
@@ -170,6 +181,9 @@ msgstr "Смена параметров OpenVPN"
 msgid "Change the XRay settings"
 msgstr "Смена параметров XRay"
 
+msgid "Change the exit address"
+msgstr "Сменить выходной адрес"
+
 msgid "Change the protocol settings"
 msgstr "Изменение параметров протокола"
 
@@ -192,6 +206,9 @@ msgstr "Проверьте server.json и лог контейнера: docker lo
 msgid "Check systemd"
 msgstr "Проверка systemd"
 
+msgid "Check that the hoster routes the address to this server: curl --interface <address> https://1.1.1.1/ must answer."
+msgstr "Проверьте, что хостер маршрутизирует адрес на этот сервер: curl --interface <адрес> https://1.1.1.1/ должен отвечать."
+
 msgid "Check the DNS record of the server, or give the server by its IP address."
 msgstr "Проверьте DNS-запись сервера или укажите сервер по IP-адресу."
 
@@ -213,6 +230,9 @@ msgstr "Проверить контейнер на сервере"
 msgid "Check the domain of the proxy"
 msgstr "Проверка домена прокси"
 
+msgid "Check the exit address"
+msgstr "Проверить выходной адрес"
+
 msgid "Check the kernel version"
 msgstr "Проверка версии ядра"
 
@@ -224,6 +244,9 @@ msgstr "Посмотрите вывод `systemctl status docker` на серв�
 
 msgid "Check the port"
 msgstr "Проверка порта"
+
+msgid "Choose an address the latest check found on the server."
+msgstr "Выберите адрес, найденный на сервере последней проверкой."
 
 msgid "Choose another port or stop the program that uses it."
 msgstr "Выберите другой порт или остановите программу, которая его занимает."
@@ -282,6 +305,10 @@ msgstr "Подключиться к серверу"
 
 msgid "Container log"
 msgstr "Лог контейнера"
+
+#, python-format
+msgid "Could not put it back: %(error)s"
+msgstr "Вернуть не удалось: %(error)s"
 
 msgid "Create a file vault on your server to securely store and transfer files."
 msgstr "Создайте на сервере файловое хранилище для безопасного хранения и передачи файлов."
@@ -486,6 +513,9 @@ msgstr "Установка conntrack"
 
 msgid "Install ethtool"
 msgstr "Установка ethtool"
+
+msgid "Install nftables and curl"
+msgstr "Установить nftables и curl"
 
 msgid "Install on the server"
 msgstr "Установка на сервер"
@@ -705,6 +735,9 @@ msgstr "Домен прокси"
 msgid "Public host"
 msgstr "Публичный хост"
 
+msgid "Put the previous exit address back"
+msgstr "Вернуть прежний выходной адрес"
+
 msgid "QUIC: an HTTP/3 connection"
 msgstr "QUIC: соединение HTTP/3"
 
@@ -721,6 +754,9 @@ msgstr "Чтение TSO/GSO контейнеров"
 #, python-format
 msgid "Read the %(title)s configuration"
 msgstr "Прочитать конфигурацию %(title)s"
+
+msgid "Read the addresses of the server"
+msgstr "Прочитать адреса сервера"
 
 msgid "Read the container log"
 msgstr "Прочитать лог контейнера"
@@ -794,6 +830,9 @@ msgstr "Удалён, бэкап сохранён: восстановите ег
 
 msgid "Replace the current DNS server with your own. This will increase your privacy level."
 msgstr "Замените текущий DNS-сервер на свой собственный. Это повысит уровень вашей конфиденциальности."
+
+msgid "Reset the exit address"
+msgstr "Сбросить выходной адрес"
 
 #, python-format
 msgid "Restart %(title)s"
@@ -897,6 +936,9 @@ msgstr "Ошибка Docker — в логе шага."
 msgid "See the step log, then try again."
 msgstr "Посмотрите журнал шага и попробуйте снова."
 
+msgid "See the step log. Check that Docker runs and nftables works on the server."
+msgstr "Смотрите журнал шага. Проверьте, что на сервере запущен Docker и работает nftables."
+
 msgid "See the step log. Check that Docker works and the server can reach Docker Hub."
 msgstr "Смотрите журнал шага. Проверьте, что Docker работает и сервер видит Docker Hub."
 
@@ -911,6 +953,13 @@ msgstr "Посмотрите лог шага. Проверьте, что у се
 
 msgid "See the step log. Try again: keys that were created are kept."
 msgstr "Смотрите журнал шага. Повторите: уже созданные ключи сохраняются."
+
+#, python-format
+msgid "Send the VPN clients out from %(address)s"
+msgstr "Выпустить VPN-клиентов с %(address)s"
+
+msgid "Send the VPN clients out from the main address"
+msgstr "Выпустить VPN-клиентов с основного адреса"
 
 msgid "Server name"
 msgstr "Имя сервера"
@@ -1027,6 +1076,13 @@ msgstr "Контейнер SOCKS5 не запущен, поэтому журна
 msgid "The Telegram proxies download files from core.telegram.org: check the network of the server and try again, the container is kept."
 msgstr "Прокси для Telegram скачивают файлы с core.telegram.org: проверьте сеть сервера и попробуйте ещё раз, контейнер сохранён."
 
+#, python-format
+msgid "The VPN clients go out from %(address)s."
+msgstr "VPN-клиенты выходят с %(address)s."
+
+msgid "The VPN clients go out from the main address."
+msgstr "VPN-клиенты выходят с основного адреса."
+
 msgid "The VPN interface is already up."
 msgstr "VPN-интерфейс уже поднят."
 
@@ -1043,6 +1099,9 @@ msgstr "Порт VPN на сервере уже занят другой прог
 msgid "The account of the proxy is kept."
 msgstr "Учётная запись прокси сохранена."
 
+msgid "The address is not on the external interface of the server. Nothing was changed."
+msgstr "Адреса нет на внешнем интерфейсе сервера. Ничего не изменено."
+
 msgid "The browser cannot measure a server at an IPv6 address: use iperf3."
 msgstr "Браузер не может замерить сервер по IPv6-адресу: используйте iperf3."
 
@@ -1054,6 +1113,13 @@ msgstr "Центр сертификации не перенёсся в новы�
 
 msgid "The certificate authority of the container is kept."
 msgstr "Центр сертификации контейнера сохранён."
+
+#, python-format
+msgid "The clients go out from %(address)s again."
+msgstr "Клиенты снова выходят с %(address)s."
+
+msgid "The clients go out from the main address again."
+msgstr "Клиенты снова выходят с основного адреса."
 
 msgid "The cloud metadata service is closed to the VPN clients."
 msgstr "Служба метаданных облака закрыта для клиентов VPN."
@@ -1100,6 +1166,12 @@ msgstr "У домена прокси нет IPv4-адреса в DNS."
 
 msgid "The domain or IP address in the links; empty for the address of the server."
 msgstr "Домен или IP-адрес в ссылках; пусто — адрес сервера."
+
+msgid "The exit address needs a server with systemd."
+msgstr "Для выходного адреса нужен сервер с systemd."
+
+msgid "The exit address rule did not take; the previous state is put back."
+msgstr "Правило выходного адреса не применилось; прежнее состояние возвращено."
 
 msgid "The first packet a client sends, I1, looks like the start of this protocol. The Amnezia app sends the same packet from every server, so it is easy to recognise."
 msgstr "Первый пакет клиента, I1, выглядит как начало этого протокола. Приложение Amnezia шлёт один и тот же пакет со всех серверов, поэтому его легко узнать."
@@ -1181,6 +1253,9 @@ msgstr "Секрет прокси готов."
 msgid "The server already runs AmneziaWG 3.1."
 msgstr "Сервер уже работает на AmneziaWG 3.1."
 
+msgid "The server does not reach the internet from this address. Nothing was changed."
+msgstr "С этого адреса сервер не выходит в интернет. Ничего не изменено."
+
 msgid "The server has no such container any more."
 msgstr "Этого контейнера на сервере уже нет."
 
@@ -1189,6 +1264,9 @@ msgstr "На сервере нет systemd: обход TSO/GSO не удержи
 
 msgid "The server has no systemd: the cloud metadata service cannot be kept closed."
 msgstr "На сервере нет systemd: закрытие метаданных облака не удержится после перезагрузки."
+
+msgid "The server has no systemd: the exit address would not survive a reboot."
+msgstr "На сервере нет systemd: выходной адрес не переживёт перезагрузку."
 
 msgid "The server is in a server group: its settings are those of the group."
 msgstr "Сервер входит в группу серверов: его параметры — это параметры группы."
@@ -1374,6 +1452,12 @@ msgstr "добавлен"
 msgid "additional secrets"
 msgstr "дополнительные секреты"
 
+msgid "address of the rule"
+msgstr "адрес правила"
+
+msgid "addresses on the interface"
+msgstr "адреса на интерфейсе"
+
 msgid "answered"
 msgstr "ответил"
 
@@ -1434,6 +1518,12 @@ msgstr "Не удалось установить ethtool для обхода TSO
 msgid "ethtool is not installed: turning the workaround on installs it."
 msgstr "ethtool не установлен: включение обхода установит его."
 
+msgid "exit address"
+msgstr "выходной адрес"
+
+msgid "exit addresses"
+msgstr "выходные адреса"
+
 msgid "firewall"
 msgstr "файрвол"
 
@@ -1442,6 +1532,9 @@ msgstr "импортирован"
 
 msgid "installed by the panel"
 msgstr "установлен панелью"
+
+msgid "interface"
+msgstr "интерфейс"
 
 #, python-format
 msgid "iperf3 listens on ports %(ports)s (TCP and UDP) for %(minutes)d minutes."
@@ -1485,6 +1578,9 @@ msgstr "переводы на AmneziaWG 3.1"
 
 msgid "network"
 msgstr "сеть"
+
+msgid "nftables or curl could not be installed for the exit address."
+msgstr "Не удалось установить nftables или curl для выходного адреса."
 
 msgid "nftables table missing"
 msgstr "нет таблицы nftables"
@@ -1574,6 +1670,9 @@ msgstr "начат"
 
 msgid "subnet"
 msgstr "подсеть"
+
+msgid "subnets"
+msgstr "подсети"
 
 msgid "supported"
 msgstr "поддерживается"

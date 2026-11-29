@@ -1,0 +1,38 @@
+{% load i18n ui %}
+{% if shown %}
+<details class="disclosure"{% if record.broken %} open{% endif %}>
+  <summary>{% icon "globe" "icon-sm text-muted" %}<span>{% translate "Exit address of VPN clients" %}</span>
+    <span class="disclosure-meta">{% if record.broken %}<span class="badge badge-danger">{% translate "rule not at work" %}</span>{% elif record.address %}<span class="badge badge-success">{{ record.address }}</span>{% else %}<span class="badge badge-muted">{% translate "main address" %}</span>{% endif %}</span>
+  </summary>
+  <div class="disclosure-body">
+    <p class="help-text">{% translate "Clients of every protocol (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) can go out to the internet from another IPv4 address of the server and keep connecting to the main one. Keys, vpn:// links and the Amnezia files do not change. A rule on the server translates the traffic of the Docker bridges of the Amnezia containers; a systemd timer puts it back after reboots." %}</p>
+    <div class="alert alert-warning" role="status">{% icon "warning" "icon mt-px" %}<p class="min-w-0 flex-1 break-words">{% blocktranslate %}Every other container in these Docker bridges (docker0 and amnezia-dns-net) goes out from the exit address too, a relay of a server group among them.{% endblocktranslate %}</p></div>
+    {% if record.broken %}<div class="alert alert-warning" role="status">{% icon "warning" "icon mt-px" %}<p class="min-w-0 flex-1 break-words">{% blocktranslate with address=record.address %}The rule for {{ address }} is not at work: the address may be gone from the server. Until it is back, the clients go out from the main address.{% endblocktranslate %}</p></div>{% endif %}
+    <p>
+      {% if record.checked_at %}<span class="help-text">{% blocktranslate with date=record.checked_at|date:"SHORT_DATETIME_FORMAT" %}Checked {{ date }}.{% endblocktranslate %}</span>{% else %}<span class="help-text">{% translate "Not checked yet: the check reads the addresses of the server." %}</span>{% endif %}
+      {% if record.interface %}<span class="help-text">{% blocktranslate with interface=record.interface addresses=record.addresses|join:", " %}Addresses on {{ interface }}: {{ addresses }}.{% endblocktranslate %}</span>{% endif %}
+      {% if record.applied and record.subnets %}<span class="help-text">{% blocktranslate with address=record.applied subnets=record.subnets|join:", " %}{{ subnets }} go out from {{ address }}.{% endblocktranslate %}</span>{% endif %}
+    </p>
+    <div class="flex flex-wrap items-end gap-2">
+      <form method="post" action="{% url 'protocols:exit_address' server.pk 'check' %}">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Check" %}</button>
+      </form>
+      {% if record.addresses %}
+        <form method="post" action="{% url 'protocols:exit_address' server.pk 'set' %}" class="flex flex-wrap items-end gap-2" data-confirm="{% translate "Send the VPN clients out from this address? The panel first checks that the server reaches the internet from it." %}">
+          {% csrf_token %}
+          <label class="sr-only" for="exit-address-{{ server.pk }}">{% translate "Exit address" %}</label>
+          <select id="exit-address-{{ server.pk }}" name="address" class="input">
+            {% for address in record.addresses %}<option value="{{ address }}"{% if address == record.address %} selected{% endif %}>{{ address }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary">{% translate "Use as exit address" %}</button>
+        </form>
+      {% endif %}
+      {% if record.address %}
+        <form method="post" action="{% url 'protocols:exit_address' server.pk 'reset' %}" data-confirm="{% translate "Send the VPN clients out from the main address again? The rule and its timer are removed from the server." %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Reset" %}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</details>
+{% endif %}

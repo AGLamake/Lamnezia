@@ -71,6 +71,40 @@ is written to the audit log (`servers.remove_address`, adding is `servers.add_ad
 keys were sent to the removed address, the panel opens **Keys after the address change** and they
 move to the server's own address.
 
+### Exit address of VPN clients
+
+Other addresses above are where clients *connect*. The exit address is the opposite: clients
+keep connecting to the main address, and their traffic goes out to the internet from another IPv4
+address of the same server. It works for every protocol (AmneziaWG, WireGuard, OpenVPN, IPsec,
+XRay). Keys, `vpn://` links and the Amnezia files do not change.
+
+The server card has **Exit address of VPN clients** once the server has Amnezia containers:
+
+- **Check** reads the addresses of the external interface of the server and the rule at work
+  (`protocols.exit.check`);
+- **Use as exit address** offers only the addresses the latest check found. Before writing
+  anything, the operation checks that the address is still on the interface and that the server
+  reaches the internet from it (`curl --interface <address>` to `1.1.1.1` and `8.8.8.8`). If either
+  check fails, nothing is changed. nftables and curl are installed if missing; the server needs
+  systemd. After the rule is applied, the panel reads it back. If the rule did not take, the
+  previous exit address is put back, or the rule is removed if there was none;
+- **Reset** removes the rule and its timer, and clients go out from the main address again.
+
+The change and the reset are written to the audit log (`protocols.exit.set` with the address,
+`protocols.exit.reset`) and take the server lock like any other change of the server.
+
+On the server, the rule is a source NAT in a table of its own, `ip lamnezia_exit`. Its chain runs
+before the Docker masquerade (priority 99) for the subnets of the `bridge` (docker0) and
+`amnezia-dns-net` Docker networks, which are read on the server each time. The systemd timer
+`lamnezia-exit.timer` checks the rule every minute and puts it back after a reboot, a Docker
+restart or a firewall reload. The script and the units are in `/opt/lamnezia/exit/`. If the
+address disappears from the interface, the script removes the rule so clients keep the internet
+through the main address, and the card shows *rule not at work*.
+
+> **Note.** The rule covers whole Docker bridges, so every other container in docker0 and
+> `amnezia-dns-net` goes out from the exit address too, including the relay of a server group on
+> this server.
+
 ## Server check
 
 After the server is added, and after its address or credentials change, the panel checks it in the

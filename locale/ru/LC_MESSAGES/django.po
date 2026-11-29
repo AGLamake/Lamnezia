@@ -219,6 +219,10 @@ msgid "%(speed)s Mbit/s"
 msgstr "%(speed)s Мбит/с"
 
 #, python-format
+msgid "%(subnets)s go out from %(address)s."
+msgstr "%(subnets)s выходят с %(address)s."
+
+#, python-format
 msgid "%(used)s of %(limit)s"
 msgstr "%(used)s из %(limit)s"
 
@@ -449,6 +453,10 @@ msgstr "Адрес"
 
 msgid "Address in Tor"
 msgstr "Адрес в Tor"
+
+#, python-format
+msgid "Addresses on %(interface)s: %(addresses)s."
+msgstr "Адреса на %(interface)s: %(addresses)s."
 
 msgid "Admin layout"
 msgstr "Макет админки"
@@ -971,6 +979,9 @@ msgstr "Клиенты"
 msgid "Clients and staff: access, plan and keys. Tick users to extend or change many at once."
 msgstr "Клиенты и сотрудники: доступ, тариф и ключи. Отметьте пользователей, чтобы продлить или изменить сразу нескольких."
 
+msgid "Clients of every protocol (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) can go out to the internet from another IPv4 address of the server and keep connecting to the main one. Keys, vpn:// links and the Amnezia files do not change. A rule on the server translates the traffic of the Docker bridges of the Amnezia containers; a systemd timer puts it back after reboots."
+msgstr "Клиенты всех протоколов (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) могут выходить в интернет с другого IPv4-адреса сервера и при этом подключаться к основному. Ключи, ссылки vpn:// и файлы Amnezia не меняются. Правило на сервере транслирует трафик Docker-мостов контейнеров Amnezia; таймер systemd возвращает его после перезагрузок."
+
 msgid "Close"
 msgstr "Закрыть"
 
@@ -1395,6 +1406,9 @@ msgstr "Трафик был у всех активных ключей."
 msgid "Every notification the panel sent, where to and whether it arrived."
 msgstr "Все уведомления панели: куда отправлены и дошли ли."
 
+msgid "Every other container in these Docker bridges (docker0 and amnezia-dns-net) goes out from the exit address too, a relay of a server group among them."
+msgstr "Все остальные контейнеры в этих Docker-мостах (docker0 и amnezia-dns-net) тоже выходят с выходного адреса, в том числе ретранслятор группы серверов."
+
 msgid "Every server already has AmneziaWG or runs a relay."
 msgstr "На всех серверах уже есть AmneziaWG или работает ретранслятор."
 
@@ -1406,6 +1420,12 @@ msgstr "Всё, что панель умеет устанавливать, на 
 
 msgid "Everything the panel does on the servers in the background: progress, log and errors."
 msgstr "Всё, что панель делает на серверах в фоне: ход, журнал и ошибки."
+
+msgid "Exit address"
+msgstr "Выходной адрес"
+
+msgid "Exit address of VPN clients"
+msgstr "Выходной адрес VPN-клиентов"
 
 msgid "Expires"
 msgstr "Срок"
@@ -2559,6 +2579,9 @@ msgstr "Не отвечают"
 msgid "Not checked yet."
 msgstr "Ещё не проверялось."
 
+msgid "Not checked yet: the check reads the addresses of the server."
+msgstr "Ещё не проверялось: проверка считывает адреса сервера."
+
 msgid "Not linked"
 msgstr "Не привязан"
 
@@ -3406,6 +3429,12 @@ msgstr "Отправить тест"
 
 msgid "Send now"
 msgstr "Прислать сейчас"
+
+msgid "Send the VPN clients out from the main address again? The rule and its timer are removed from the server."
+msgstr "Снова выпускать VPN-клиентов с основного адреса? Правило и его таймер будут удалены с сервера."
+
+msgid "Send the VPN clients out from this address? The panel first checks that the server reaches the internet from it."
+msgstr "Выпускать VPN-клиентов с этого адреса? Панель сначала проверит, что сервер выходит с него в интернет."
 
 msgid "Send the link"
 msgstr "Отправить ссылку"
@@ -4614,6 +4643,10 @@ msgstr "Резолвер работает, только пока ретранс�
 msgid "The role is changed."
 msgstr "Роль изменена."
 
+#, python-format
+msgid "The rule for %(address)s is not at work: the address may be gone from the server. Until it is back, the clients go out from the main address."
+msgstr "Правило для %(address)s не работает: возможно, адрес пропал с сервера. Пока он не вернётся, клиенты выходят с основного адреса."
+
 msgid "The same notifications in this browser or the installed app, even when the panel is closed. A click opens the page they are about."
 msgstr "Те же уведомления в этом браузере или установленном приложении, даже когда панель закрыта. Нажатие открывает страницу, о которой уведомление."
 
@@ -5158,6 +5191,9 @@ msgstr "Расход по ключам и прогноз"
 
 msgid "Use another phone"
 msgstr "Другой телефон"
+
+msgid "Use as exit address"
+msgstr "Сделать выходным"
 
 msgid "Useful materials"
 msgstr "Полезные материалы"
@@ -5824,6 +5860,9 @@ msgstr "режим списка"
 msgid "list taken at"
 msgstr "список получен"
 
+msgid "main address"
+msgstr "основной адрес"
+
 msgid "maintenance"
 msgstr "обслуживание"
 
@@ -6214,6 +6253,9 @@ msgstr "откачено"
 
 msgid "routing"
 msgstr "маршрутизация"
+
+msgid "rule not at work"
+msgstr "правило не работает"
 
 msgid "running"
 msgstr "идёт"

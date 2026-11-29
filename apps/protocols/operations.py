@@ -18,7 +18,7 @@ from apps.operations.services.registry import operations
 from apps.operations.services.subjects import subjects
 from apps.protocols.errors import SetupError, SetupErrorCode
 from apps.protocols.models import InstanceOrigin, ProtocolInstance, ServiceInstance
-from apps.protocols.services import metadata_block, offload, sni_scan, speed_test
+from apps.protocols.services import exit_address, metadata_block, offload, sni_scan, speed_test
 from apps.protocols.services.awg_migration import (
     FINISH_KIND,
     MIGRATE_KIND,
@@ -33,6 +33,7 @@ from apps.protocols.services.awg_settings import (
 )
 from apps.protocols.services.awg_upgrade import UPGRADE_KIND
 from apps.protocols.services.dns_rebuild import REBUILD_DNS_KIND, DnsRebuild
+from apps.protocols.services.exit_address import ExitAddressSwitch
 from apps.protocols.services.importer import IMPORT_KIND, ServerImporter
 from apps.protocols.services.installation import INSTALL_KIND
 from apps.protocols.services.installer import installers, resolve_server_ip
@@ -173,6 +174,24 @@ def ensure_metadata_block(ctx: OperationContext) -> None:
 def disable_metadata_block(ctx: OperationContext) -> None:
     with _metadata_blocker(ctx) as blocker:
         blocker.disable()
+
+
+@operations.register(exit_address.CHECK_KIND, gettext_lazy("Check the exit address"))
+def check_exit_address(ctx: OperationContext) -> None:
+    with _exit_switch(ctx) as switch:
+        switch.check()
+
+
+@operations.register(exit_address.SET_KIND, gettext_lazy("Change the exit address"))
+def set_exit_address(ctx: OperationContext) -> None:
+    with _exit_switch(ctx) as switch:
+        switch.set(ctx.params["address"])
+
+
+@operations.register(exit_address.RESET_KIND, gettext_lazy("Reset the exit address"))
+def reset_exit_address(ctx: OperationContext) -> None:
+    with _exit_switch(ctx) as switch:
+        switch.reset()
 
 
 @operations.register(sni_scan.SCAN_KIND, gettext_lazy("Scan the neighbours for a Reality SNI"))
@@ -463,6 +482,15 @@ def _metadata_blocker(ctx: OperationContext) -> Iterator[MetadataBlocker]:
         with ctx.step(_("Connect to the server")):
             host = stack.enter_context(connect(server))
         yield MetadataBlocker(server, host, ctx)
+
+
+@contextmanager
+def _exit_switch(ctx: OperationContext) -> Iterator[ExitAddressSwitch]:
+    server = Server.objects.get(pk=ctx.params["server_id"])
+    with ExitStack() as stack:
+        with ctx.step(_("Connect to the server")):
+            host = stack.enter_context(connect(server))
+        yield ExitAddressSwitch(server, host, ctx)
 
 
 @contextmanager

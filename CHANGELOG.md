@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Exit address of VPN clients**: on the server card, clients of every protocol can go out to the
+  internet from another IPv4 address of the server and keep connecting to the main one. The address
+  is checked before the change, the rule survives reboots through a systemd timer, and a change
+  that does not take is rolled back. Every other container in docker0 and `amnezia-dns-net`, a
+  relay among them, goes out from that address too.
+
 - **Relay notifications for the staff**: `relay_resolver_failed` when the resolver of a relay has
   not worked for 10 minutes, `relay_resolver_works` when it is back; `copy_lacks_peers` when the
   leader of a split group has peers outside the panel that the clone lacks.

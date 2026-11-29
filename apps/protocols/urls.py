@@ -7,6 +7,7 @@ from apps.protocols.views import (
     ContainerActionView,
     ContainerRemoveView,
     DnsRebuildView,
+    ExitAddressView,
     IpsecReissueView,
     MetadataBlockView,
     OffloadView,
@@ -43,6 +44,7 @@ urlpatterns = [
         MetadataBlockView.as_view(),
         name="metadata_block",
     ),
+    path("exit/<int:server_pk>/<slug:action>/", ExitAddressView.as_view(), name="exit_address"),
     path("speed-test/<int:server_pk>/", SpeedTestView.as_view(), name="speed-test"),
     path("speed-test/<int:server_pk>/stop/", SpeedTestStopView.as_view(), name="speed-test-stop"),
     path(

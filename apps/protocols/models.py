@@ -341,6 +341,44 @@ class MetadataBlock(models.Model):
         return f"{self.server} · 169.254.0.0/16"
 
 
+class ExitAddress(models.Model):
+    """The address the VPN clients of a server go out from, when it is not the main one.
+
+    `address` is the choice of an administrator, set once the rule of
+    services/exit_address_scripts.py took and cleared by a reset. The rest is the latest
+    reading: the external `interface` and its IPv4 `addresses` (the choices on the card), the
+    address the rule sends out from with its timer running (`applied`, empty without the rule)
+    and the `subnets` of the Docker bridges it covers.
+    """
+
+    server = models.OneToOneField(
+        "servers.Server",
+        verbose_name=_("server"),
+        on_delete=models.CASCADE,
+        related_name="exit_address",
+    )
+    address = models.GenericIPAddressField(
+        _("exit address"), protocol="IPv4", null=True, blank=True
+    )
+    interface = models.CharField(_("interface"), max_length=16, blank=True)
+    addresses = models.JSONField(_("addresses on the interface"), default=list, blank=True)
+    applied = models.CharField(_("address of the rule"), max_length=15, blank=True)
+    subnets = models.JSONField(_("subnets"), default=list, blank=True)
+    checked_at = models.DateTimeField(_("checked at"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("exit address")
+        verbose_name_plural = _("exit addresses")
+
+    def __str__(self) -> str:
+        return f"{self.server} · {self.address or '-'}"
+
+    @property
+    def broken(self) -> bool:
+        """An address is chosen, but the latest reading did not find its rule at work."""
+        return bool(self.address and self.checked_at and self.applied != self.address)
+
+
 class SpeedTestResult(models.Model):
     """The outcome of one port of a browser speed test, kept to pick a port by its history.
 

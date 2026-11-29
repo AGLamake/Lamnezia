@@ -40,7 +40,12 @@ from apps.protocols.forms import (
     SpeedTestForm,
 )
 from apps.protocols.install_form import InstallForm
-from apps.protocols.models import CONTAINER_TITLES, ProtocolInstance, ServiceInstance
+from apps.protocols.models import (
+    CONTAINER_TITLES,
+    ExitAddress,
+    ProtocolInstance,
+    ServiceInstance,
+)
 from apps.protocols.service_settings_forms import (
     MtProtoSettingsForm,
     ServiceSettingsForm,
@@ -48,6 +53,7 @@ from apps.protocols.service_settings_forms import (
     TProxySettingsForm,
 )
 from apps.protocols.services import (
+    exit_address,
     metadata_block,
     offload,
     sni_scan,
@@ -121,6 +127,11 @@ _OFFLOAD_KINDS = {
     "check": offload.CHECK_KIND,
     "enable": offload.ENABLE_KIND,
     "disable": offload.DISABLE_KIND,
+}
+_EXIT_KINDS = {
+    "check": exit_address.CHECK_KIND,
+    "set": exit_address.SET_KIND,
+    "reset": exit_address.RESET_KIND,
 }
 _METADATA_KINDS = {
     "check": metadata_block.CHECK_KIND,
@@ -196,6 +207,33 @@ class MetadataBlockView(SectionRequiredMixin, View):
             raise Http404
         server = get_object_or_404(self.zone.servers(), pk=server_pk)
         metadata_block.start(_METADATA_KINDS[action], server, self.member, ip=self.client_ip)
+        return redirect("servers:detail", pk=server.pk)
+
+
+class ExitAddressView(SectionRequiredMixin, View):
+    """Read the addresses of the server, or change or reset its exit address; the card shows it.
+
+    A new address is one the latest check found on the external interface.
+    """
+
+    section = Section.SERVERS
+
+    def post(self, request: HttpRequest, server_pk: int, action: str) -> HttpResponse:
+        if action not in _EXIT_KINDS:
+            raise Http404
+        server = get_object_or_404(self.zone.servers(), pk=server_pk)
+        address = ""
+        if action == "set":
+            address = request.POST.get("address", "")
+            found = ExitAddress.objects.filter(server=server).values_list("addresses", flat=True)
+            if address not in (found.first() or []):
+                messages.error(
+                    request, _("Choose an address the latest check found on the server.")
+                )
+                return redirect("servers:detail", pk=server.pk)
+        exit_address.start(
+            _EXIT_KINDS[action], server, self.member, address=address, ip=self.client_ip
+        )
         return redirect("servers:detail", pk=server.pk)
 
 
