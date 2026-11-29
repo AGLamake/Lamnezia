@@ -21,6 +21,7 @@
 !SECURITY.md
 !compose.dev.yaml
 !compose.yaml
+!conftest.py
 !install.sh
 !manage.py
 !pyproject.toml
