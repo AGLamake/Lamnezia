@@ -20,7 +20,7 @@ from apps.groups.errors import GroupError, GroupErrorCode
 from apps.groups.models import GroupMember, LagReason, MemberState, ServerGroup
 from apps.groups.services.handover import HANDOVER_KIND
 from apps.groups.services.membership import SETTINGS_KIND
-from apps.groups.services.replication import backends
+from apps.groups.services.replication import up_to_date
 from apps.keys.models import AccessKey
 from apps.operations.models import Operation, OperationStatus
 from apps.operations.services.context import OperationContext
@@ -125,7 +125,7 @@ class GroupSettingsChange:
     def _lock_members(self, stack: ExitStack) -> list[tuple[GroupMember, RemoteHost]]:
         """Up-to-date members that answer, each locked in `stack`; the others lag."""
         reached: list[tuple[GroupMember, RemoteHost]] = []
-        for member in backends(self._group):
+        for member in up_to_date(self._group):
             server = member.instance.server
             try:
                 with ExitStack() as attempt:

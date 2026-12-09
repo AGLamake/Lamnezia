@@ -33,7 +33,13 @@ CATCH_UP_KIND = "groups.catch_up"
 
 
 def backends(group: ServerGroup) -> list[GroupMember]:
-    """Members the relay sends clients to, in its order; a lagging one waits for its catch-up."""
+    """Members the relay sends clients to, in its order; a lagging one waits for its catch-up,
+    one in quarantine for its end (services/quarantine.py)."""
+    return list(_up_to_date(group.pk).filter(quarantine=None))
+
+
+def up_to_date(group: ServerGroup) -> list[GroupMember]:
+    """Members that have every change of the group, the leading one first, quarantine or not."""
     return list(_up_to_date(group.pk))
 
 
@@ -149,10 +155,13 @@ def _read_files(member: GroupMember) -> AwgServerFiles | None:
 
 
 def catch_up_lagging() -> None:
-    """Start a catch-up for every lagging member that answers and has none running yet."""
-    lagging = GroupMember.objects.filter(
-        state=MemberState.MEMBER, lagging_since__isnull=False
-    ).select_related("instance__server")
+    """Start a catch-up for every lagging member that answers and has none running yet; one
+    stopped by its quarantine waits for the quarantine's end."""
+    lagging = (
+        GroupMember.objects.filter(state=MemberState.MEMBER, lagging_since__isnull=False)
+        .exclude(lagging_reason=LagReason.QUARANTINE)
+        .select_related("instance__server")
+    )
     for member in lagging:
         if _catching_up(member):
             continue

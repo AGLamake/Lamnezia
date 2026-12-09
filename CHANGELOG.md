@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Quarantine of a blocked server** in the group settings, off by default: when a member is
+  blocked from Russia and another member is live, the relay moves the clients to it and skips the
+  blocked server for 7 days (or as set); the mode with a stop also stops its protocols, but the
+  leading one of a group. Then the server comes back if Russia reaches it, or the quarantine goes
+  on. After 3 blocks and prolongations the panel advises to change the IP address or take the
+  server out. Notifications `server_quarantined`, `quarantine_prolonged`, `quarantine_ended`,
+  `quarantine_repeated`; lag reason `quarantine`. The terms are guesses.
+
 - **Reachability from Russia**: servers in Russia marked as probe points, and relays of server
   groups, check the other servers every 5 minutes over SSH: ping and TCP to SSH and the protocol
   ports. A server is **blocked from Russia** after 3 failed rounds in a row and unblocked after 3

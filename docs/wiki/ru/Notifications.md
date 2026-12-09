@@ -43,6 +43,10 @@
 | AmneziaWG снова работает с настройками 3.1 | `awg3_restored` | `server`, `host`, `since` |
 | Сервер заблокирован из России | `russia_blocked` | `server`, `host`, `since`, `repeats` |
 | Сервер снова доступен из России | `russia_unblocked` | `server`, `host`, `since`, `until` |
+| Заблокированный сервер на карантине | `server_quarantined` | `server`, `host`, `groups`, `mode`, `until` |
+| Карантин продлён | `quarantine_prolonged` | `server`, `host`, `until`, `repeats` |
+| Карантин окончен | `quarantine_ended` | `server`, `host`, `since` |
+| Сервер блокируют снова и снова | `quarantine_repeated` | `server`, `host`, `repeats` |
 | Высокая нагрузка на сервер | `server_load_high` | `server`, `host`, `resource` (`cpu`, `memory`, `disk`), `percent`, `threshold`, `since` |
 | Нагрузка на сервер в норме | `server_load_normal` | `server`, `host`, `resource`, `percent`, `threshold`, `since` |
 | Большая нагрузка на адрес сервера | `address_busy` | `server`, `host`, `measure` (`keys`, `traffic`), `value`, `threshold`, `since` |
@@ -204,7 +208,8 @@ amnezia-awg2. Когда настройки вернулись, один раз 
 раундов подряд (15 минут) приходит `russia_blocked` с числом блокировок этого сервера.
 `russia_unblocked` приходит после 3 удачных раундов. Недоступный порт протокола показывается в
 карточке сервера без уведомления. Подробнее —
-[Доступность из России](Servers-and-import.md#доступность-из-россии).
+[Доступность из России](Servers-and-import.md#доступность-из-россии). Группа может отправить
+такой сервер на карантин: см. [Карантин заблокированного сервера](Server-groups.md#карантин-заблокированного-сервера).
 
 Ещё монитор следит за процессором, памятью и диском каждого сервера по порогам в
 **Настройки → Нагрузка на сервер** (по умолчанию 90% у каждого, 0 — не следить). Короткий

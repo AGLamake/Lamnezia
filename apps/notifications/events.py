@@ -19,7 +19,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import ReportFrequency
-from apps.groups.models import LagReason
+from apps.groups.models import LagReason, QuarantineMode
 from apps.servers.models import AddressMeasure, LoadResource
 from apps.traffic.signals import LimitReason
 
@@ -31,6 +31,10 @@ class Event(StrEnum):
     AWG3_RESTORED = "awg3_restored"
     RUSSIA_BLOCKED = "russia_blocked"
     RUSSIA_UNBLOCKED = "russia_unblocked"
+    SERVER_QUARANTINED = "server_quarantined"
+    QUARANTINE_PROLONGED = "quarantine_prolonged"
+    QUARANTINE_ENDED = "quarantine_ended"
+    QUARANTINE_REPEATED = "quarantine_repeated"
     SERVER_LOAD_HIGH = "server_load_high"
     SERVER_LOAD_NORMAL = "server_load_normal"
     ADDRESS_BUSY = "address_busy"
@@ -204,6 +208,42 @@ EVENTS: dict[Event, EventType] = {
         _(
             "The probe points in Russia reach the server {server} ({host}) again. Blocked from "
             "{since} to {until}."
+        ),
+    ),
+    # The quarantine of a blocked server (groups/services/quarantine.py); `groups` lists the
+    # groups whose relay skips it, `repeats` counts its blocks and prolongations.
+    Event.SERVER_QUARANTINED: EventType(
+        _("Blocked server is on quarantine"),
+        _("Server {server} is on quarantine"),
+        _(
+            "The server {server} ({host}) is blocked from Russia: the relays of {groups} take "
+            "its clients to a live server and skip it until {until}. Mode: {mode}."
+        ),
+        coded={"mode": QuarantineMode},
+    ),
+    Event.QUARANTINE_PROLONGED: EventType(
+        _("Quarantine goes on"),
+        _("Server {server} stays on quarantine"),
+        _(
+            "The server {server} ({host}) is still blocked from Russia: its quarantine goes on "
+            "until {until}. Blocks and prolongations so far: {repeats}."
+        ),
+    ),
+    Event.QUARANTINE_ENDED: EventType(
+        _("Quarantine is over"),
+        _("Server {server} is back from quarantine"),
+        _(
+            "The probe points in Russia reach the server {server} ({host}) again: it is back in "
+            "its groups. On quarantine since {since}."
+        ),
+    ),
+    Event.QUARANTINE_REPEATED: EventType(
+        _("Server is blocked again and again"),
+        _("Server {server} is blocked again and again"),
+        _(
+            "The server {server} ({host}) has been blocked from Russia or kept on quarantine "
+            "{repeats} times. Its address is likely banned for good: change the IP address of "
+            "the server or take it out of its groups."
         ),
     ),
     # `resource` is cpu, memory or disk; `percent` is the latest reading, `since` the first

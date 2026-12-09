@@ -53,7 +53,7 @@ Keys of a group are issued on its leading server. Issuing, disabling, enabling a
 run on every member that answers, without waiting for the others. A member the panel cannot reach
 is marked **lagging**: the relay sends no clients to it. The member list says why a member lags:
 it was unreachable during a change, it missed a change (it joined or caught up meanwhile, or did not
-take new settings), its files differ from the leading server, or it stayed after a failed leave. Every `LAMNEZIA_GROUP_CATCH_UP_INTERVAL`
+take new settings), its files differ from the leading server, it stayed after a failed leave, or its protocol is stopped by the quarantine. Every `LAMNEZIA_GROUP_CATCH_UP_INTERVAL`
 seconds the panel checks the lagging members and, once a server is online again, copies the group
 files onto it in the background operation "Catch up with the server group": its keys then match the
 group, revoked ones are gone, and it is back in the relay list. While the catch-up runs, the
@@ -448,6 +448,45 @@ services block. Keep two or three exits at different hosting providers for the f
   entries correct that.
 - The relay sees the destination addresses of the users while a connection lasts (conntrack); it
   writes nothing to disk and gives the panel nothing of it.
+
+## Quarantine of a blocked server
+
+The panel can take a member that is blocked from Russia out of the group for a while. Turn it on in
+**Edit** of the group: **Quarantine of a blocked server** — off (the default), **move the keys
+only**, or **move the keys and stop the protocols**; **Days of quarantine** — 7 by default.
+
+When [Reachability from Russia](Servers-and-import.md#reachability-from-russia) finds a member
+server blocked and another member of the group is live (not blocked and reachable from the relay),
+within 5 minutes:
+
+1. If the relay sends the clients to the blocked server, the panel switches it to the live member
+   (see **Switch to this server** above). The keys do not change: the clients keep connecting to
+   the relay.
+2. The member leaves the relay list until the end of the quarantine and shows the badge
+   **quarantine until …** on the group page. It stays in the group and gets every key change.
+3. With **move the keys and stop the protocols**, every running protocol container of the server
+   is stopped, but the leading server of a group: the keys of the group are written to it. A
+   stopped member lags with the reason "its protocol is stopped by the quarantine".
+
+At the end of the term the panel looks at the verdict of the probe points:
+
+- **reachable** (or only a port unreachable) — the stopped containers start, the server goes back
+  to the relay list, and a stopped member first catches up with the group;
+- **still blocked** — the quarantine goes on as long again;
+- **unknown** — the panel waits for a verdict.
+
+After 3 blocks and prolongations of a server the panel advises to change its IP address or take it
+out of its groups (`quarantine_repeated`). A server is quarantined once for all its groups: the
+strongest mode and the longest term of them apply. Turning the setting off does not end a
+quarantine that has started. Notifications: `server_quarantined`, `quarantine_prolonged`,
+`quarantine_ended`, `quarantine_repeated`.
+
+The terms are guesses. That a blocked address comes back after some days and that a few blocks ban
+it for good is what people report, not a known rule. Watch your servers and change the term.
+
+A container stopped by the quarantine starts again after a reboot of the host: Docker restarts
+Amnezia containers. The panel then sees it running and stops nothing again until the next
+quarantine.
 
 ## Keys of a group behind the relay
 

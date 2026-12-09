@@ -98,6 +98,10 @@ msgid "%(group)s: keys moved: %(count)d."
 msgstr "%(group)s: перенесено ключей: %(count)d."
 
 #, python-format
+msgid "%(group)s: the server catches up with the group first."
+msgstr "%(group)s: сервер сначала догоняет группу."
+
+#, python-format
 msgid "%(keys)s imported key is not ready to be shown yet."
 msgid_plural "%(keys)s imported keys are not ready to be shown yet."
 msgstr[0] "%(keys)s импортированный ключ ещё не готов к показу."
@@ -762,6 +766,9 @@ msgstr "Боты"
 msgid "Breadcrumbs"
 msgstr "Навигационная цепочка"
 
+msgid "Bring the server back to its groups"
+msgstr "Вернуть сервер в его группы"
+
 msgid "Broken link"
 msgstr "Битая ссылка"
 
@@ -1368,6 +1375,9 @@ msgstr "Включить"
 msgid "Encryption"
 msgstr "Шифрование"
 
+msgid "End the quarantine of a server"
+msgstr "Завершить карантин сервера"
+
 msgid "Ended"
 msgstr "Закончился"
 
@@ -1484,6 +1494,9 @@ msgstr "Найти адрес сервера"
 
 msgid "Find the group"
 msgstr "Поиск группы"
+
+msgid "Find the quarantine"
+msgstr "Найти карантин"
 
 msgid "Find the relay"
 msgstr "Найти ретранслятор"
@@ -1882,6 +1895,10 @@ msgstr "Добавьте его как одиночный сервер AmneziaWG
 msgid "Join the group"
 msgstr "Вступить в группу"
 
+#, python-format
+msgid "Keep %(instance)s running"
+msgstr "Оставить %(instance)s работать"
+
 msgid "Keep in the group"
 msgstr "Оставить в группе"
 
@@ -2042,6 +2059,9 @@ msgstr "Выйти из списка сервера? Он останется у 
 #, python-format
 msgid "Leave the service peer of %(group)s for later"
 msgstr "Отложить служебный пир группы %(group)s"
+
+msgid "Leave the switch to the relay"
+msgstr "Оставить переключение ретранслятору"
 
 #, python-format
 msgid "Leave the uplink peer of %(group)s for the next update"
@@ -2246,6 +2266,10 @@ msgstr "Ход переноса"
 
 msgid "Move the AmneziaWG 2.0 server to 3.1 on its card first."
 msgstr "Сначала переведите сервер AmneziaWG 2.0 на 3.1 в его карточке."
+
+#, python-format
+msgid "Move the clients of the group %(group)s"
+msgstr "Перевести клиентов группы %(group)s"
 
 msgid "Move the clients to AmneziaWG 3.1"
 msgstr "Перевести клиентов на AmneziaWG 3.1"
@@ -2495,6 +2519,9 @@ msgstr "Другие серверы группы не отвечают ретр�
 
 msgid "No other server of the group answers: only its keys are compared."
 msgstr "Другие серверы группы не отвечают: сравниваются только ключи."
+
+msgid "No other server of the group is live: the server stays."
+msgstr "Другого живого сервера в группе нет: сервер остаётся."
 
 #
 msgid "No other server of the group may lead it now: wait until one joins or catches up."
@@ -3052,6 +3079,9 @@ msgstr "Опубликовано"
 
 msgid "Published. The author is notified."
 msgstr "Опубликовано. Автор уведомлён."
+
+msgid "Put a blocked server on quarantine"
+msgstr "Отправить заблокированный сервер на карантин"
 
 msgid "Put the files of this snapshot back on the server? Keys issued since then stop working."
 msgstr "Вернуть файлы этого снимка на сервер? Ключи, выданные после него, перестанут работать."
@@ -3781,6 +3811,10 @@ msgstr "Шаги"
 msgid "Stop"
 msgstr "Остановить"
 
+#, python-format
+msgid "Stop %(instance)s"
+msgstr "Остановить %(instance)s"
+
 msgid "Stop now"
 msgstr "Остановить сейчас"
 
@@ -3827,6 +3861,10 @@ msgstr "Поддержка"
 msgid "Support:"
 msgstr "Поддержка:"
 
+#, python-format
+msgid "Switch the clients to %(server)s."
+msgstr "Переключить клиентов на %(server)s."
+
 msgid "Switch the relay to a member"
 msgstr "Переключить ретранслятор на участника"
 
@@ -3858,6 +3896,10 @@ msgstr "Убрать вступающий сервер из группы"
 #
 msgid "Take out of the group"
 msgstr "Убрать из группы"
+
+#, python-format
+msgid "Take the server off the relay of %(group)s"
+msgstr "Убрать сервер из ретранслятора группы %(group)s"
 
 msgid "Taken"
 msgstr "Получен"
@@ -4014,6 +4056,9 @@ msgid_plural "The container %(container)s is removed from the server with its co
 msgstr[0] "Контейнер %(container)s будет удалён с сервера вместе с конфигурацией и клиентами, как это делает приложение Amnezia. %(keys)s ключ не будет работать, пока протокол не восстановят из бэкапа. Если отметить «Удалить все бэкапы?», ключ будет отозван и панель забудет протокол и его резервную копию; отменить это нельзя."
 msgstr[1] "Контейнер %(container)s будет удалён с сервера вместе с конфигурацией и клиентами, как это делает приложение Amnezia. %(keys)s ключа не будут работать, пока протокол не восстановят из бэкапа. Если отметить «Удалить все бэкапы?», ключи будут отозваны и панель забудет протокол и его резервную копию; отменить это нельзя."
 msgstr[2] "Контейнер %(container)s будет удалён с сервера вместе с конфигурацией и клиентами, как это делает приложение Amnezia. %(keys)s ключей не будут работать, пока протокол не восстановят из бэкапа. Если отметить «Удалить все бэкапы?», ключи будут отозваны и панель забудет протокол и его резервную копию; отменить это нельзя."
+
+msgid "The container is not running."
+msgstr "Контейнер не запущен."
 
 msgid "The container is replaced by a new one with the same certificate authority and client certificates; every OpenVPN client reconnects."
 msgstr "Контейнер заменяется новым с тем же центром сертификации и сертификатами клиентов; все клиенты OpenVPN переподключаются."
@@ -4202,6 +4247,9 @@ msgstr "Ключ будет переименован через мгновени
 
 msgid "The keys and the backup are kept: restore the protocol in the Backup section."
 msgstr "Ключи и бэкап сохранены: восстановите протокол в разделе «Резервная копия»."
+
+msgid "The keys of the group are written to its leading server."
+msgstr "Ключи группы записываются на её ведущий сервер."
 
 msgid "The last archive failed:"
 msgstr "Последний архив не удался:"
@@ -4515,6 +4563,9 @@ msgstr "Снова работает предыдущая версия."
 msgid "The protocol container is removed from the server."
 msgstr "Контейнер протокола удалён с сервера."
 
+msgid "The quarantine has ended: nothing to do."
+msgstr "Карантин уже окончен: делать нечего."
+
 msgid "The relay agent is of an older release."
 msgstr "Агент ретранслятора из старой версии."
 
@@ -4615,6 +4666,10 @@ msgstr "Ретранслятор отправляет клиентов на др
 #
 msgid "The relay skips the server until the panel copies the group files onto it."
 msgstr "Ретранслятор пропускает сервер, пока панель не скопирует на него файлы группы."
+
+#
+msgid "The relay skips this server until the quarantine ends."
+msgstr "Ретранслятор пропускает этот сервер до конца карантина."
 
 msgid "The relay stops sending the networks of this list abroad. Continue?"
 msgstr "Ретранслятор перестанет отправлять сети этого списка за рубеж. Продолжить?"
@@ -4755,6 +4810,9 @@ msgstr "Сервер уже вступает в группу."
 msgid "The server is being tested now: try again later."
 msgstr "Сервер сейчас замеряют: попробуйте позже."
 
+msgid "The server is blocked from Russia: the relay skips it until the quarantine ends."
+msgstr "Сервер заблокирован из России: ретранслятор пропускает его до конца карантина."
+
 msgid "The server is in a server group: take it out of the group to restore a snapshot."
 msgstr "Сервер состоит в группе серверов: чтобы восстановить снимок, выведите его из группы."
 
@@ -4892,6 +4950,9 @@ msgstr "Тема"
 
 msgid "Then delete install-summary.txt in the panel folder on the server: it still holds the old password."
 msgstr "Потом удалите install-summary.txt в папке панели на сервере: в нём остался старый пароль."
+
+msgid "Then the panel checks the server from Russia: reachable, it comes back; still blocked, the quarantine goes on as long again."
+msgstr "Потом панель проверяет сервер из России: доступен — он возвращается; всё ещё заблокирован — карантин продлевается на тот же срок."
 
 msgid "There are no outcomes of the test to send."
 msgstr "Нет результатов замера для отправки."
@@ -5363,6 +5424,9 @@ msgstr "На момент обращения"
 msgid "When the domain points to the new machine and the copy there answers, this copy stops its stack and leaves a mark in the operations journal."
 msgstr "Когда домен укажет на новую машину и копия там ответит, эта копия остановит свой стек и оставит отметку в журнале операций."
 
+msgid "When the probe points find a member blocked from Russia, the relay moves the clients to a live member and skips the blocked one for the days below. Stopping the protocols stops every protocol of that server but the leading one of a group."
+msgstr "Когда точки проверки находят участника заблокированным из России, ретранслятор переводит клиентов на живого участника и пропускает заблокированного указанное ниже число дней. Остановка протоколов останавливает все протоколы этого сервера, кроме ведущего сервера группы."
+
 msgid "Where"
 msgstr "Куда"
 
@@ -5576,6 +5640,9 @@ msgstr "автор"
 msgid "blacklist: abroad all but the list"
 msgstr "чёрный список: за рубеж всё, кроме списка"
 
+msgid "block"
+msgstr "блокировка"
+
 #, python-format
 msgid "branch %(channel)s"
 msgstr "ветка %(channel)s"
@@ -5664,6 +5731,13 @@ msgstr "создал"
 msgid "current"
 msgstr "текущий"
 
+#
+msgid "days"
+msgstr "дней"
+
+msgid "days of quarantine"
+msgstr "дней карантина"
+
 msgid "delegations of the RIPE NCC to Russia"
 msgstr "делегирования RIPE NCC по России"
 
@@ -5706,6 +5780,9 @@ msgstr "аварийный проброс"
 
 msgid "enabled"
 msgstr "включён"
+
+msgid "ended at"
+msgstr "окончен"
 
 msgid "error"
 msgstr "ошибка"
@@ -5804,6 +5881,9 @@ msgstr "инвайты"
 
 msgid "its files differ from the leading server"
 msgstr "его файлы расходятся с ведущим сервером"
+
+msgid "its protocol is stopped by the quarantine"
+msgstr "протокол остановлен карантином"
 
 #
 msgid "join failed"
@@ -5909,8 +5989,17 @@ msgstr "мессенджер"
 msgid "missed a change of the keys or the settings"
 msgstr "пропустил изменение ключей или настроек"
 
+msgid "mode"
+msgstr "режим"
+
 msgid "model"
 msgstr "модель"
+
+msgid "move the keys and stop the protocols"
+msgstr "перевести ключи и остановить протоколы"
+
+msgid "move the keys only"
+msgstr "только перевести ключи"
 
 msgid "must change the password"
 msgstr "сменить пароль"
@@ -6195,6 +6284,19 @@ msgctxt "material"
 msgid "published"
 msgstr "опубликован"
 
+msgid "quarantine"
+msgstr "карантин"
+
+msgid "quarantine of a blocked server"
+msgstr "карантин заблокированного сервера"
+
+#, python-format
+msgid "quarantine until %(until)s"
+msgstr "карантин до %(until)s"
+
+msgid "quarantines"
+msgstr "карантины"
+
 msgid "reachable"
 msgstr "доступен"
 
@@ -6414,6 +6516,9 @@ msgstr "остановка запрошена"
 msgid "stop the old copy automatically"
 msgstr "останавливать старую копию автоматически"
 
+msgid "stopped instances"
+msgstr "остановленные экземпляры"
+
 msgid "straight from the relay"
 msgstr "напрямую с ретранслятора"
 
@@ -6474,6 +6579,9 @@ msgstr "панель переехала сюда"
 msgid "this one"
 msgstr "этот"
 
+msgid "times prolonged"
+msgstr "сколько раз продлён"
+
 msgid "title"
 msgstr "название"
 
@@ -6519,6 +6627,9 @@ msgstr "недоступен"
 
 msgid "unreachable:"
 msgstr "недоступны:"
+
+msgid "until"
+msgstr "до"
 
 #, python-format
 msgid "until %(date)s"

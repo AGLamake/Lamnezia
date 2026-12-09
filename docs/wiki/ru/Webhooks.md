@@ -37,6 +37,10 @@
 | `awg3_restored` | amnezia-awg2 снова принимает параметры 3.1 после `awg3_dropped`. Один раз, даже если `awg3_dropped` не получил ни один канал. | `server` — имя, `host`, `since` — с какого замера параметры были отброшены |
 | `russia_blocked` | Ни одна точка проверки в России не достучалась до сервера 3 раунда подряд с шагом 5 минут, а панель до него достучалась. Один раз за блокировку. | `server` — имя, `host`, `since` — первый неудачный раунд, `repeats` — сколько раз сервер блокировали, считая эту |
 | `russia_unblocked` | После `russia_blocked` точки проверки снова достучались до сервера 3 раунда подряд. Один раз. | `server` — имя, `host`, `since` и `until` — начало и конец блокировки |
+| `server_quarantined` | Участник группы с включённым карантином заблокирован из России (`russia_blocked`), а другой участник жив: ретранслятор уводит клиентов и пропускает сервер. Один раз за карантин. | `server` — имя, `host`, `groups` — группы, чей ретранслятор его пропускает, `mode` — `keys` или `stop`, `until` — когда панель проверит сервер снова |
+| `quarantine_prolonged` | К концу карантина сервер всё ещё заблокирован из России: карантин продлён на тот же срок. Один раз за продление. | `server` — имя, `host`, `until`, `repeats` — сколько было блокировок и продлений у сервера |
+| `quarantine_ended` | К концу карантина точки проверки снова достучались до сервера: он вернулся в свои группы. Один раз. | `server` — имя, `host`, `since` — начало карантина |
+| `quarantine_repeated` | Блокировок и продлений у сервера набралось 3: смените его IP-адрес или выведите его. Один раз на каждое новое число. | `server` — имя, `host`, `repeats` |
 | `server_load_high` | Процессор, память или диск сервера несколько замеров подряд не ниже порога из **Настроек**. Повторяется, пока нагрузка держится, не чаще заданного. | `server` — имя, `host`, `resource` (`cpu`, `memory`, `disk`), `percent` — последний замер, `threshold` — порог в процентах, `since` — первый замер выше порога |
 | `server_load_normal` | Нагрузка из `server_load_high` столько же замеров ниже порога. Один раз и только если о начале сообщили. | как у `server_load_high` |
 | `address_busy` | У сервера не меньше активных ключей или ГБ трафика за последние 24 часа, чем порог в **Настройки → Нагрузка на сервер**. Повторяется, пока нагрузка держится, не чаще оповещения о нагрузке. | `server` — имя, `host`, `measure` (`keys`, `traffic`), `value` — ключи или целые ГБ, `threshold`, `since` — первая проверка выше порога |
@@ -66,7 +70,7 @@
 | `member_unreachable` | Ретранслятор перестал получать ответ от участника группы. Один раз, пока участник снова не ответит. | `group`, `relay`, `server` — имя участника |
 | `group_unreachable` | Ретранслятор не получает ответа ни от одного участника группы: у её клиентов нет связи. | `group`, `relay` |
 | `relay_down` | Панель не читает состояние ретранслятора два интервала мониторинга: не отвечает ретранслятор или его агент. Один раз, пока чтение снова не удастся. | `relay`, `host`, `last_seen` — время последнего чтения или пустая строка |
-| `member_lagging` | Участник группы пропускает изменения ключей дольше `LAMNEZIA_GROUP_LAG_ALERT`. Один раз за отставание. | `group`, `server`, `since` — с какого момента отстаёт, `reason` — почему: `unreachable` (был недоступен во время изменения), `missed` (пропустил изменение ключей или параметров), `drift` (файлы отличаются от ведущего), `stayed` (остался после неудачного выхода); нет у участника, отстающего с прежней версии |
+| `member_lagging` | Участник группы пропускает изменения ключей дольше `LAMNEZIA_GROUP_LAG_ALERT`. Один раз за отставание. | `group`, `server`, `since` — с какого момента отстаёт, `reason` — почему: `unreachable` (был недоступен во время изменения), `missed` (пропустил изменение ключей или параметров), `drift` (файлы отличаются от ведущего), `stayed` (остался после неудачного выхода), `quarantine` (протокол остановлен карантином); нет у участника, отстающего с прежней версии |
 | `member_reachable` | Ретранслятор снова получает ответ от участника группы, о недоступности которого сообщил (`member_unreachable`). Один раз за сбой. | `group`, `relay`, `server` — имя участника |
 | `group_reachable` | У группы, где ни один участник не отвечал (`group_unreachable`), снова есть доступный участник: у её клиентов есть связь. Один раз за сбой. | `group`, `relay` |
 | `relay_up` | Панель снова читает состояние ретранслятора после сбоя (`relay_down`). Один раз за сбой, даже если `relay_down` не получил ни один канал. | `relay`, `host`, `last_seen` — время последнего чтения до сбоя или пустая строка |
@@ -115,6 +119,14 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/russia_blocked"}}}},
     {"if": {"properties": {"event": {"const": "russia_unblocked"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/russia_unblocked"}}}},
+    {"if": {"properties": {"event": {"const": "server_quarantined"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/server_quarantined"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_prolonged"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_prolonged"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_ended"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_ended"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_repeated"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_repeated"}}}},
     {"if": {"properties": {"event": {"const": "server_load_high"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/server_load_high"}}}},
     {"if": {"properties": {"event": {"const": "server_load_normal"}}},
@@ -265,6 +277,45 @@
         "host": {"type": "string"},
         "since": {"type": "string", "format": "date-time"},
         "until": {"type": "string", "format": "date-time"}
+      }
+    },
+    "server_quarantined": {
+      "type": "object",
+      "required": ["server", "host", "groups", "mode", "until"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "groups": {"type": "array", "items": {"type": "string"}},
+        "mode": {"enum": ["keys", "stop"]},
+        "until": {"type": "string", "format": "date-time"}
+      }
+    },
+    "quarantine_prolonged": {
+      "type": "object",
+      "required": ["server", "host", "until", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "until": {"type": "string", "format": "date-time"},
+        "repeats": {"type": "integer"}
+      }
+    },
+    "quarantine_ended": {
+      "type": "object",
+      "required": ["server", "host", "since"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"}
+      }
+    },
+    "quarantine_repeated": {
+      "type": "object",
+      "required": ["server", "host", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "repeats": {"type": "integer"}
       }
     },
     "server_load_high": {
@@ -486,7 +537,7 @@
     "member_lagging": {
       "type": "object",
       "required": ["group", "server", "since"],
-      "properties": {"group": {"type": "string"}, "server": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "reason": {"enum": ["unreachable", "missed", "drift", "stayed"]}}
+      "properties": {"group": {"type": "string"}, "server": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "reason": {"enum": ["unreachable", "missed", "drift", "stayed", "quarantine"]}}
     },
     "member_reachable": {
       "type": "object",

@@ -123,7 +123,7 @@ def create_group(
 
 @transaction.atomic
 def update_group(group: ServerGroup, *, actor: User, ip: str | None = None) -> int:
-    """Save the name, domain and relay of `group`; the number of keys moved to a new address.
+    """Save the name, domain, relay and quarantine of `group`; the keys moved to a new address.
 
     A new domain moves the keys of the group to it at once, and a relay taken off moves them back
     to the leading server; their owners are told to import them again. Keys move to another relay
@@ -132,10 +132,17 @@ def update_group(group: ServerGroup, *, actor: User, ip: str | None = None) -> i
     for member in group.members.select_related("instance__server"):
         check_not_relay(group, member.instance.server)
     before = ServerGroup.objects.select_for_update().get(pk=group.pk)
-    group.save(update_fields=["name", "domain", "relay"])
+    group.save(update_fields=["name", "domain", "relay", "quarantine", "quarantine_days"])
     moving = group.relay_id is None or group.relay_id == before.relay_id
     moved = GroupKeyAddress(group).apply() if moving else 0
-    data = {"name": group.name, "domain": group.domain, "relay": group.relay_id, "moved": moved}
+    data = {
+        "name": group.name,
+        "domain": group.domain,
+        "relay": group.relay_id,
+        "quarantine": group.quarantine,
+        "quarantine_days": group.quarantine_days,
+        "moved": moved,
+    }
     audit.log(UPDATE_KIND, actor=actor, target=group, data=data, ip=ip)
     return moved
 

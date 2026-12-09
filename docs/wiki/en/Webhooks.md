@@ -37,6 +37,10 @@ zone), `data` depends on the event.
 | `awg3_restored` | amnezia-awg2 takes the 3.1 settings again after `awg3_dropped`. Once, even when no channel heard of `awg3_dropped`. | `server` name, `host`, `since` — the reading the settings were dropped since |
 | `russia_blocked` | No probe point in Russia reached the server for 3 rounds in a row, 5 minutes apart, while the panel reached it. Once a block. | `server` name, `host`, `since` — the first failed round, `repeats` — blocks of the server so far, this one included |
 | `russia_unblocked` | The probe points reach the server again for 3 rounds in a row after `russia_blocked`. Once. | `server` name, `host`, `since` and `until` — start and end of the block |
+| `server_quarantined` | A member of a group with the quarantine on is blocked from Russia (`russia_blocked`) and another member is live: the relay takes the clients away and skips the server. Once a quarantine. | `server` name, `host`, `groups` — the groups whose relay skips it, `mode` — `keys` or `stop`, `until` — when the panel checks the server again |
+| `quarantine_prolonged` | At the end of the quarantine the server is still blocked from Russia: the quarantine goes on as long again. Once each time. | `server` name, `host`, `until`, `repeats` — blocks and prolongations of the server so far |
+| `quarantine_ended` | The probe points reach the server again at the end of the quarantine: it is back in its groups. Once. | `server` name, `host`, `since` — the start of the quarantine |
+| `quarantine_repeated` | The blocks and prolongations of a server reach 3: change its IP address or take it out. Once for each new count. | `server` name, `host`, `repeats` |
 | `server_load_high` | CPU, memory or disk of a server stayed at or above the threshold in **Settings** for several readings in a row. Repeated while the load lasts, no more often than set. | `server` name, `host`, `resource` (`cpu`, `memory`, `disk`), `percent` — the latest reading, `threshold` — percent, `since` — the first reading above the threshold |
 | `server_load_normal` | The load of `server_load_high` stayed below the threshold for as many readings. Once, only when the start was told. | the same as `server_load_high` |
 | `address_busy` | A server has at least as many active keys, or as many GB of traffic in the last 24 hours, as the threshold in **Settings → Server load**. Repeated while the load lasts, no more often than the load alert. | `server` name, `host`, `measure` (`keys`, `traffic`), `value` — keys or whole GB, `threshold`, `since` — the first check above the threshold |
@@ -66,7 +70,7 @@ zone), `data` depends on the event.
 | `member_unreachable` | The relay stopped reaching a member of a group. Once until the member answers again. | `group`, `relay`, `server` — member name |
 | `group_unreachable` | The relay reaches no member of a group: its clients have no connection. | `group`, `relay` |
 | `relay_down` | The panel has not read the relay state for two monitoring intervals: the relay or its agent does not answer. Once until a reading succeeds. | `relay`, `host`, `last_seen` — time of the last reading or an empty string |
-| `member_lagging` | A group member has missed key changes longer than `LAMNEZIA_GROUP_LAG_ALERT`. Once per lag. | `group`, `server`, `since` — when it started to lag, `reason` — why: `unreachable` (during a change), `missed` (a change of the keys or the settings), `drift` (files differ from the leading server), `stayed` (after a failed leave); missing for a member that lags since an older release |
+| `member_lagging` | A group member has missed key changes longer than `LAMNEZIA_GROUP_LAG_ALERT`. Once per lag. | `group`, `server`, `since` — when it started to lag, `reason` — why: `unreachable` (during a change), `missed` (a change of the keys or the settings), `drift` (files differ from the leading server), `stayed` (after a failed leave), `quarantine` (its protocol is stopped by the quarantine); missing for a member that lags since an older release |
 | `member_reachable` | The relay reaches again a member of a group it was told unreachable (`member_unreachable`). Once per outage. | `group`, `relay`, `server` — member name |
 | `group_reachable` | The relay reaches again a member of a group that had none (`group_unreachable`): its clients have a connection. Once per outage. | `group`, `relay` |
 | `relay_up` | The panel reads the state of a relay again after an outage (`relay_down`). Once per outage, even when no channel heard of `relay_down`. | `relay`, `host`, `last_seen` — time of the last reading before the outage or an empty string |
@@ -115,6 +119,14 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/russia_blocked"}}}},
     {"if": {"properties": {"event": {"const": "russia_unblocked"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/russia_unblocked"}}}},
+    {"if": {"properties": {"event": {"const": "server_quarantined"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/server_quarantined"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_prolonged"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_prolonged"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_ended"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_ended"}}}},
+    {"if": {"properties": {"event": {"const": "quarantine_repeated"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/quarantine_repeated"}}}},
     {"if": {"properties": {"event": {"const": "server_load_high"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/server_load_high"}}}},
     {"if": {"properties": {"event": {"const": "server_load_normal"}}},
@@ -265,6 +277,45 @@ may be added: ignore what you do not know.
         "host": {"type": "string"},
         "since": {"type": "string", "format": "date-time"},
         "until": {"type": "string", "format": "date-time"}
+      }
+    },
+    "server_quarantined": {
+      "type": "object",
+      "required": ["server", "host", "groups", "mode", "until"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "groups": {"type": "array", "items": {"type": "string"}},
+        "mode": {"enum": ["keys", "stop"]},
+        "until": {"type": "string", "format": "date-time"}
+      }
+    },
+    "quarantine_prolonged": {
+      "type": "object",
+      "required": ["server", "host", "until", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "until": {"type": "string", "format": "date-time"},
+        "repeats": {"type": "integer"}
+      }
+    },
+    "quarantine_ended": {
+      "type": "object",
+      "required": ["server", "host", "since"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "since": {"type": "string", "format": "date-time"}
+      }
+    },
+    "quarantine_repeated": {
+      "type": "object",
+      "required": ["server", "host", "repeats"],
+      "properties": {
+        "server": {"type": "string"},
+        "host": {"type": "string"},
+        "repeats": {"type": "integer"}
       }
     },
     "server_load_high": {
@@ -486,7 +537,7 @@ may be added: ignore what you do not know.
     "member_lagging": {
       "type": "object",
       "required": ["group", "server", "since"],
-      "properties": {"group": {"type": "string"}, "server": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "reason": {"enum": ["unreachable", "missed", "drift", "stayed"]}}
+      "properties": {"group": {"type": "string"}, "server": {"type": "string"}, "since": {"type": "string", "format": "date-time"}, "reason": {"enum": ["unreachable", "missed", "drift", "stayed", "quarantine"]}}
     },
     "member_reachable": {
       "type": "object",

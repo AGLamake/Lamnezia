@@ -42,6 +42,10 @@ channels hear each event.
 | AmneziaWG runs with the 3.1 settings again | `awg3_restored` | `server`, `host`, `since` |
 | Server is blocked from Russia | `russia_blocked` | `server`, `host`, `since`, `repeats` |
 | Server is reachable from Russia again | `russia_unblocked` | `server`, `host`, `since`, `until` |
+| Blocked server is on quarantine | `server_quarantined` | `server`, `host`, `groups`, `mode`, `until` |
+| Quarantine goes on | `quarantine_prolonged` | `server`, `host`, `until`, `repeats` |
+| Quarantine is over | `quarantine_ended` | `server`, `host`, `since` |
+| Server is blocked again and again | `quarantine_repeated` | `server`, `host`, `repeats` |
 | Server load is high | `server_load_high` | `server`, `host`, `resource` (`cpu`, `memory`, `disk`), `percent`, `threshold`, `since` |
 | Server load is back to normal | `server_load_normal` | `server`, `host`, `resource`, `percent`, `threshold`, `since` |
 | Much load on a server address | `address_busy` | `server`, `host`, `measure` (`keys`, `traffic`), `value`, `threshold`, `since` |
@@ -201,7 +205,8 @@ When the probe points in Russia lose a server the panel still reaches, `russia_b
 3 failed rounds in a row (15 minutes), with how many times the server was blocked so far.
 `russia_unblocked` comes after 3 good rounds. An unreachable port of a protocol is shown on the
 server card without a notification. See
-[Reachability from Russia](Servers-and-import.md#reachability-from-russia).
+[Reachability from Russia](Servers-and-import.md#reachability-from-russia). A group may put such
+a server on quarantine: see [Quarantine of a blocked server](Server-groups.md#quarantine-of-a-blocked-server).
 
 The monitor also watches the CPU, memory and disk of every server against the thresholds in
 **Settings → Server load** (90% each by default, 0 turns a resource off). A short spike wakes

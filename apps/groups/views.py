@@ -143,7 +143,7 @@ class GroupDetailView(SectionRequiredMixin, DetailView):  # type: ignore[type-ar
         relay = Relay.objects.filter(server_id=group.relay_id).first() if group.relay_id else None
         health = relay.group_health(group.port) if relay else None
         refusal = relay.split_refusal if relay and relay.installed else None
-        members = list(group.members.select_related("instance__server"))
+        members = list(group.members.select_related("instance__server", "quarantine"))
         leader = next((member for member in members if member.leading), None)
         catching_up = catch_ups(group)
         domain_checking, domain_warnings = _domain_check(group)

@@ -63,6 +63,9 @@ msgstr "Предложение статьи от {user}: {title}"
 msgid "Article suggestion published"
 msgstr "Предложенная статья опубликована"
 
+msgid "Blocked server is on quarantine"
+msgstr "Заблокированный сервер на карантине"
+
 msgid "Bot token"
 msgstr "Токен бота"
 
@@ -283,6 +286,12 @@ msgstr "Оплата получена: {user}"
 msgid "Peers outside the panel"
 msgstr "Пиры вне панели"
 
+msgid "Quarantine goes on"
+msgstr "Карантин продлён"
+
+msgid "Quarantine is over"
+msgstr "Карантин окончен"
+
 msgid "Relay answers again"
 msgstr "Ретранслятор снова отвечает"
 
@@ -356,6 +365,9 @@ msgstr "Отправлено"
 msgid "Server answers again"
 msgstr "Сервер снова отвечает"
 
+msgid "Server is blocked again and again"
+msgstr "Сервер блокируют снова и снова"
+
 msgid "Server is blocked from Russia"
 msgstr "Сервер заблокирован из России"
 
@@ -379,6 +391,14 @@ msgid "Server {server} answers again"
 msgstr "Сервер {server} снова отвечает"
 
 #, python-brace-format
+msgid "Server {server} is back from quarantine"
+msgstr "Сервер {server} вернулся с карантина"
+
+#, python-brace-format
+msgid "Server {server} is blocked again and again"
+msgstr "Сервер {server} блокируют снова и снова"
+
+#, python-brace-format
 msgid "Server {server} is blocked from Russia"
 msgstr "Сервер {server} заблокирован из России"
 
@@ -387,8 +407,16 @@ msgid "Server {server} is down"
 msgstr "Сервер {server} недоступен"
 
 #, python-brace-format
+msgid "Server {server} is on quarantine"
+msgstr "Сервер {server} на карантине"
+
+#, python-brace-format
 msgid "Server {server} is reachable from Russia again"
 msgstr "Сервер {server} снова доступен из России"
+
+#, python-brace-format
+msgid "Server {server} stays on quarantine"
+msgstr "Сервер {server} остаётся на карантине"
 
 #, python-brace-format
 msgid ""
@@ -549,6 +577,10 @@ msgid "The probe points in Russia reach the server {server} ({host}) again. Bloc
 msgstr "Точки проверки в России снова достают до сервера {server} ({host}). Был заблокирован с {since} по {until}."
 
 #, python-brace-format
+msgid "The probe points in Russia reach the server {server} ({host}) again: it is back in its groups. On quarantine since {since}."
+msgstr "Точки проверки в России снова достают до сервера {server} ({host}): он вернулся в свои группы. На карантине с {since}."
+
+#, python-brace-format
 msgid "The problem with {server} you reported is fixed. Thank you for telling us."
 msgstr "Проблема с {server}, о которой вы сообщили, устранена. Спасибо, что рассказали."
 
@@ -598,6 +630,18 @@ msgstr "Сервер {server} ({host}) снова отвечает. Послед
 #, python-brace-format
 msgid "The server {server} ({host}) does not answer. Last answer: {last_seen}."
 msgstr "Сервер {server} ({host}) не отвечает. Последний ответ: {last_seen}."
+
+#, python-brace-format
+msgid "The server {server} ({host}) has been blocked from Russia or kept on quarantine {repeats} times. Its address is likely banned for good: change the IP address of the server or take it out of its groups."
+msgstr "Сервер {server} ({host}) блокировали из России или держали на карантине {repeats} раз. Скорее всего, его адрес забанен навсегда: смените IP-адрес сервера или выведите его из групп."
+
+#, python-brace-format
+msgid "The server {server} ({host}) is blocked from Russia: the relays of {groups} take its clients to a live server and skip it until {until}. Mode: {mode}."
+msgstr "Сервер {server} ({host}) заблокирован из России: ретрансляторы групп {groups} уводят его клиентов на живой сервер и пропускают его до {until}. Режим: {mode}."
+
+#, python-brace-format
+msgid "The server {server} ({host}) is still blocked from Russia: its quarantine goes on until {until}. Blocks and prolongations so far: {repeats}."
+msgstr "Сервер {server} ({host}) всё ещё заблокирован из России: карантин продлён до {until}. Блокировок и продлений пока: {repeats}."
 
 #, python-brace-format
 msgid "The server {server} has missed key changes of the group {group} since {since}: {reason}. The relay skips it until the panel copies the group files onto it."

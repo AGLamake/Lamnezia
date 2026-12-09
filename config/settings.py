@@ -406,6 +406,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": RUSSIA_CHECK_INTERVAL,
         "options": {"expires": RUSSIA_CHECK_INTERVAL},
     },
+    # Quarantines start and end by the verdicts of the Russia check, so as often as it runs.
+    "groups-quarantine": {
+        "task": "groups.quarantine",
+        "schedule": RUSSIA_CHECK_INTERVAL,
+        "options": {"expires": RUSSIA_CHECK_INTERVAL},
+    },
     "notifications-warn-expiring": {"task": "notifications.warn_expiring", "schedule": 60 * 60},
     # As often as the limits: a user hears before the keys go off, not after.
     "notifications-warn-traffic": {

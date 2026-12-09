@@ -4,7 +4,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.accounts.models import User
-from apps.groups.models import GroupMember, MemberState, ServerGroup
+from apps.groups.models import GroupMember, MemberState, Quarantine, ServerGroup
 from apps.groups.services.cloning import (
     GroupInstall,
     GroupJoin,
@@ -19,6 +19,12 @@ from apps.groups.services.membership import (
     JOIN_KIND,
     LEAVE_KIND,
     SETTINGS_KIND,
+)
+from apps.groups.services.quarantine import (
+    END_KIND,
+    START_KIND,
+    QuarantineEnd,
+    QuarantineStart,
 )
 from apps.groups.services.replication import CATCH_UP_KIND
 from apps.groups.services.settings import GroupSettingsChange
@@ -106,6 +112,33 @@ def change_group_settings(ctx: OperationContext) -> None:
         GroupSettingsChange(group, ctx).run(
             AwgSettings.from_params(ctx.params), actor=actor, reissue=ctx.params["reissue"]
         )
+
+
+@operations.register(START_KIND, gettext_lazy("Put a blocked server on quarantine"))
+def start_quarantine(ctx: OperationContext) -> None:
+    quarantine = _quarantine(ctx)
+    if quarantine is not None:
+        QuarantineStart(quarantine, ctx).run()
+
+
+@operations.register(END_KIND, gettext_lazy("End the quarantine of a server"))
+def end_quarantine(ctx: OperationContext) -> None:
+    quarantine = _quarantine(ctx)
+    if quarantine is not None:
+        QuarantineEnd(quarantine, ctx).run()
+
+
+def _quarantine(ctx: OperationContext) -> Quarantine | None:
+    """The quarantine the operation is for, while it goes on; a retry may find it ended."""
+    with ctx.step(_("Find the quarantine")):
+        quarantine = (
+            Quarantine.objects.filter(pk=ctx.params["quarantine_id"], ended_at=None)
+            .select_related("server")
+            .first()
+        )
+        if quarantine is None:
+            ctx.log(_("The quarantine has ended: nothing to do."))
+    return quarantine
 
 
 def _member(ctx: OperationContext, state: MemberState) -> GroupMember | None:

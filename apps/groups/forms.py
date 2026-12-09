@@ -24,14 +24,20 @@ class InstanceChoiceField(forms.ModelChoiceField):  # type: ignore[type-arg]
 
 
 class GroupEditForm(forms.ModelForm):  # type: ignore[type-arg]
-    """The name, domain and relay of a group."""
+    """The name, domain and relay of a group and the quarantine of its blocked servers."""
+
+    class Meta:
+        model = ServerGroup
+        fields = ("name", "domain", "relay", "quarantine", "quarantine_days")
+
+
+class GroupForm(GroupEditForm):
+    """A new group: the quarantine is set on the group page afterwards."""
 
     class Meta:
         model = ServerGroup
         fields = ("name", "domain", "relay")
 
-
-class GroupForm(GroupEditForm):
     leader = InstanceChoiceField(
         label=_("Leading server"),
         queryset=ProtocolInstance.objects.none(),

@@ -4,6 +4,7 @@ docs/FALLBACK.md section 4. A protocol instance is either standalone or a member
 the one-to-one link of `GroupMember` makes the modes exclusive.
 """
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -25,6 +26,14 @@ class GroupListMode(models.TextChoices):
 
     EXCLUDE = "exclude", _("blacklist: abroad all but the list")
     INCLUDE = "include", _("whitelist: abroad only the list")
+
+
+class QuarantineMode(models.TextChoices):
+    """What the panel does with a member server blocked from Russia (services/quarantine.py)."""
+
+    OFF = "off", _("off")
+    KEYS = "keys", _("move the keys only")
+    STOP = "stop", _("move the keys and stop the protocols")
 
 
 class ServerGroup(models.Model):
@@ -66,6 +75,26 @@ class ServerGroup(models.Model):
             "server a device asks."
         ),
     )
+    quarantine = models.CharField(
+        _("quarantine of a blocked server"),
+        max_length=16,
+        choices=QuarantineMode,
+        default=QuarantineMode.OFF,
+        help_text=_(
+            "When the probe points find a member blocked from Russia, the relay moves the "
+            "clients to a live member and skips the blocked one for the days below. Stopping "
+            "the protocols stops every protocol of that server but the leading one of a group."
+        ),
+    )
+    quarantine_days = models.PositiveSmallIntegerField(
+        _("days of quarantine"),
+        default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        help_text=_(
+            "Then the panel checks the server from Russia: reachable, it comes back; still "
+            "blocked, the quarantine goes on as long again."
+        ),
+    )
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
@@ -95,6 +124,7 @@ class LagReason(models.TextChoices):
     MISSED = "missed", _("missed a change of the keys or the settings")
     DRIFT = "drift", _("its files differ from the leading server")
     STAYED = "stayed", _("stayed in the group after a failed leave")
+    QUARANTINE = "quarantine", _("its protocol is stopped by the quarantine")
 
 
 class MemberQuerySet(models.QuerySet["GroupMember"]):
@@ -131,6 +161,16 @@ class GroupMember(models.Model):
         _("why it lags"), max_length=16, choices=LagReason, default=LagReason.NONE, blank=True
     )
 
+    # While set, the relay skips the member: its server is blocked from Russia.
+    quarantine = models.ForeignKey(
+        "Quarantine",
+        verbose_name=_("quarantine"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="members",
+    )
+
     objects = MemberQuerySet.as_manager()
 
     class Meta:
@@ -155,3 +195,47 @@ class GroupMember(models.Model):
     @property
     def lagging(self) -> bool:
         return self.lagging_since is not None
+
+
+class Quarantine(models.Model):
+    """A member server blocked from Russia, kept out of its groups for a while.
+
+    Started on a block of the server (`block`) in the groups that turn the quarantine on; their
+    members on the server get `GroupMember.quarantine`. `stopped` holds the instances whose
+    containers it stopped, started again at the end. Every time the server is still blocked
+    at `until`, the quarantine goes on and `prolonged` grows.
+    """
+
+    server = models.ForeignKey(
+        "servers.Server",
+        verbose_name=_("server"),
+        on_delete=models.CASCADE,
+        related_name="quarantines",
+    )
+    block = models.ForeignKey(
+        "servers.RussiaBlock",
+        verbose_name=_("block"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quarantines",
+    )
+    mode = models.CharField(_("mode"), max_length=16, choices=QuarantineMode)
+    days = models.PositiveSmallIntegerField(_("days"))
+    started_at = models.DateTimeField(_("started at"))
+    until = models.DateTimeField(_("until"))
+    ended_at = models.DateTimeField(_("ended at"), null=True, blank=True)
+    stopped = models.JSONField(_("stopped instances"), default=list, blank=True)
+    prolonged = models.PositiveSmallIntegerField(_("times prolonged"), default=0)
+
+    class Meta:
+        verbose_name = _("quarantine")
+        verbose_name_plural = _("quarantines")
+        ordering = ("-started_at",)
+
+    def __str__(self) -> str:
+        return f"{self.server_id} {self.started_at:%Y-%m-%d} - {self.until:%Y-%m-%d}"
+
+    @property
+    def open(self) -> bool:
+        return self.ended_at is None

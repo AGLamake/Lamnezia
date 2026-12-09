@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.groups.models import GroupMember, LagReason, MemberState, ServerGroup
+from apps.groups.models import GroupMember, LagReason, MemberState, QuarantineMode, ServerGroup
 from apps.groups.services.handover import HANDOVER_KIND
 from apps.groups.services.membership import CANCEL_JOIN_KIND, JOIN_KIND, LEAVE_KIND
 from apps.groups.services.replication import CATCH_UP_KIND
@@ -258,10 +258,17 @@ def test_edit_saves_the_group_and_says_how_many_keys_moved(
     url = reverse("groups:edit", args=[group.pk])
     assert browser.get(url).status_code == 200
 
-    response = browser.post(url, {"name": "Asia", "domain": "vpn.example.com"}, follow=True)
+    data = {
+        "name": "Asia",
+        "domain": "vpn.example.com",
+        "quarantine": QuarantineMode.STOP,
+        "quarantine_days": 5,
+    }
+    response = browser.post(url, data, follow=True)
 
     group.refresh_from_db()
     assert (group.name, group.domain) == ("Asia", "vpn.example.com")
+    assert (group.quarantine, group.quarantine_days) == (QuarantineMode.STOP, 5)
     assert response.redirect_chain[-1][0] == reverse("groups:detail", args=[group.pk])
 
 
