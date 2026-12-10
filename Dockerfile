@@ -3,7 +3,7 @@
 FROM ghcr.io/astral-sh/uv:0.13 AS uv
 
 # Build stage: install dependencies and collect static files.
-FROM python:3.12-slim-trixie AS build
+FROM python:3.13-slim-trixie AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -25,7 +25,7 @@ RUN LAMNEZIA_SECRET_KEY=build-only LAMNEZIA_ENCRYPTION_KEY=build-only \
 
 # Runtime stage: the same Python, the built app, an unprivileged user.
 # pg_dump for the panel archive must not be older than the postgres:17 service; trixie ships 17.
-FROM python:3.12-slim-trixie
+FROM python:3.13-slim-trixie
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
