@@ -37,6 +37,11 @@ domains through the same resolver, never the DNS of Docker. The state tells only
 off, running, failed with the reason, or missing from the image, and why the last lookups of
 the own domains failed.
 
+Every round the agent checks its interfaces before it probes: a userspace AmneziaWG interface
+is gone with its process, which the kernel may kill when memory runs out. A lost one is built
+again like at start, and the state says whether a split group's clients have their clone and
+when it was last restored.
+
 The speed limits of the keys of a split group are a tc script the panel writes next to the
 clone peers; the agent runs it on the clone after every change of the clone or of the script.
 """
@@ -632,6 +637,10 @@ class Network(Protocol):
     def prepare(self, group: Group) -> None:
         """Bring up the service interface of the group with its service peer keys."""
 
+    def running(self, interface: str, port: int | None = None) -> bool:
+        """Whether the interface is there and its process answers; with `port`, listens on it."""
+        ...
+
     def drop(self, port: int) -> None:
         """Remove every interface of a group that left the config."""
 
@@ -1125,6 +1134,9 @@ class Agent:
         # Ports whose routing changed: their clients' conntrack entries go with the new rules.
         self._rerouted: set[int] = set()
         self._traffic = Traffic()
+        # Split ports whose clone or uplink was not built whole, and when a lost clone came back.
+        self._unbuilt: set[int] = set()
+        self._restored: dict[int, int] = {}
         self._dirty = True
         self._remembered, self._modes = self._previous_choice()
         self._answer: dict[str, str] | None = None
@@ -1135,17 +1147,20 @@ class Agent:
         if self._domains.poll() or self._resolver.stale():
             self._dirty = True
         now = int(self._clock())
+        gone = self._repair(now)
         moved = set(self._rerouted)
         requested = self._take_request()
-        asked = self._switch(*requested, now) if requested is not None else None
+        asked = self._switch(*requested, now, gone) if requested is not None else None
         for port, watch in self._watches.items():
+            if port in gone:
+                continue  # no service interface to probe the members with
             before = watch.active
             switched = watch.check(functools.partial(self._network.probe, watch.group), now)
             if switched:
                 self._log(f"group {port}: {before or 'none'} -> {watch.active}")
             switched = switched or port == asked
             lane = self._lanes.get(port)
-            if lane is not None:
+            if lane is not None and port not in self._unbuilt:
                 switched = self._steer(watch, lane, switched, now)
             if switched:
                 moved.add(port)
@@ -1198,9 +1213,7 @@ class Agent:
         for port in set(self._watches) - ports:
             self._network.drop(port)
             del self._watches[port]
-            self._lanes.pop(port, None)
-            self._networks.pop(port, None)
-            self._domains.drop(port)
+            self._forget_split(port)
         for group in settings.groups:
             self._network.prepare(group)
             watch = self._watches.get(group.port)
@@ -1219,9 +1232,7 @@ class Agent:
         if group.split is None:
             if lane is not None:
                 self._network.unclone(port)
-                del self._lanes[port]
-                self._networks.pop(port, None)
-                self._domains.drop(port)
+                self._forget_split(port)
                 self._rerouted.add(port)
             return
         if lane is None:
@@ -1234,19 +1245,18 @@ class Agent:
             lane.update(settings.failures, settings.recovery)
         self._seen.pop(_peers_file(port), None)
 
+    def _forget_split(self, port: int) -> None:
+        self._lanes.pop(port, None)
+        self._networks.pop(port, None)
+        self._domains.drop(port)
+        self._unbuilt.discard(port)
+        self._restored.pop(port, None)
+
     def _take_split_files(self) -> None:
         """Apply a changed peers file, network list or domain list of each split group."""
         for port, lane in self._lanes.items():
             group = self._watches[port].group
-            cloned = False
-            if self._changed(_peers_file(port)):
-                try:
-                    self._network.clone(group)
-                    cloned = True
-                    if lane.endpoint is not None:
-                        self._network.point(group, lane.endpoint)
-                except (OSError, subprocess.SubprocessError) as error:
-                    self._log(f"group {port}: clone not applied: {error}")
+            cloned = self._changed(_peers_file(port)) and self._clone(group, lane)
             # A clone created anew has no tc rules: the limits go on again after every clone.
             if self._changed(_speed_file(port)) or cloned:
                 self._take_speed(port)
@@ -1254,6 +1264,52 @@ class Agent:
                 self._take_networks(port)
             if self._changed(_domains_file(port)):
                 self._take_domains(port)
+
+    def _clone(self, group: Group, lane: Lane) -> bool:
+        """Build or refresh the clone and the uplink of a split group; False if not all of it."""
+        try:
+            self._network.clone(group)
+            if lane.endpoint is not None:
+                self._network.point(group, lane.endpoint)
+        except (OSError, subprocess.SubprocessError) as error:
+            self._log(f"group {group.port}: clone not applied: {error}")
+            self._unbuilt.add(group.port)
+            return False
+        self._unbuilt.discard(group.port)
+        return True
+
+    def _repair(self, now: int) -> set[int]:
+        """Build again every interface that is gone; the ports whose service interface still is.
+
+        A group that fails is tried again the next round and does not hold the others up.
+        """
+        gone = set()
+        for port, watch in self._watches.items():
+            group = watch.group
+            if not self._network.running(group.interface):
+                try:
+                    self._network.prepare(group)
+                    self._log(f"group {port}: {group.interface} restored")
+                except (OSError, subprocess.SubprocessError) as error:
+                    self._log(f"group {port}: {group.interface} not restored: {error}")
+                    gone.add(port)
+            lane = self._lanes.get(port)
+            if lane is not None:
+                self._repair_clone(group, lane, now)
+        return gone
+
+    def _repair_clone(self, group: Group, lane: Lane, now: int) -> None:
+        port = group.port
+        lost = not self._network.running(group.clone_interface, port)
+        whole = not lost and port not in self._unbuilt
+        if whole and self._network.running(group.uplink_interface):
+            return
+        if not self._clone(group, lane):
+            return
+        self._take_speed(port)  # a new interface has no tc rules
+        if lost:
+            self._restored[port] = now
+        self._log(f"group {port}: clone and uplink restored")
 
     def _changed(self, name: str) -> bool:
         try:
@@ -1364,16 +1420,17 @@ class Agent:
             self._log(f"switch request ignored: {error!r}")
             return None
 
-    def _switch(self, request: str, port: int, backend: Backend, now: int) -> int | None:
+    def _switch(
+        self, request: str, port: int, backend: Backend, now: int, gone: set[int]
+    ) -> int | None:
         """Do the switch the panel asked for; the moved port, if any."""
         watch = self._watches.get(port)
         before = watch.active if watch else None
         if watch is None:
             outcome = UNKNOWN_GROUP
         else:
-            outcome = watch.switch_to(
-                backend, functools.partial(self._network.probe, watch.group), now
-            )
+            probe = functools.partial(self._network.probe, watch.group)
+            outcome = watch.switch_to(backend, (lambda _: False) if port in gone else probe, now)
         self._log(f"group {port}: switch to {backend} asked: {outcome}")
         self._answer = {"id": request, "outcome": outcome}
         if outcome != SWITCHED:
@@ -1429,7 +1486,10 @@ class Agent:
         if lane is None:
             return {"routing": FORWARD, "mode": FORWARD}
         direct = self._traffic.direct(port, current)
+        group = self._watches[port].group
         return {
+            "client_alive": self._network.running(group.clone_interface, port),
+            "restored_at": self._restored.get(port),
             "bytes_direct_from_clients": direct[0],
             "bytes_direct_to_clients": direct[1],
             "routing": SPLIT,
@@ -1516,6 +1576,13 @@ class Shell:
         _write_secret(self._folder / f"{name}.psk", f"{service['preshared_key']}\n")
         _run("awg", "setconf", name, str(self._folder / f"{name}.conf"))
         _run("ip", "link", "set", name, "up")
+
+    def running(self, interface: str, port: int | None = None) -> bool:
+        # `awg` asks the process of the interface: a dead or lost one gives an error.
+        found = subprocess.run(
+            ["awg", "show", interface, "listen-port"], capture_output=True, text=True, check=False
+        )
+        return found.returncode == 0 and (port is None or found.stdout.strip() == str(port))
 
     def drop(self, port: int) -> None:
         _ok("ip", "link", "del", f"lr{port}")

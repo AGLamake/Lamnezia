@@ -461,7 +461,9 @@ class GroupState:
     the config asks, `mode` what the agent does: a split group in `forward` mode is in the
     emergency forward (docs/SPLIT.md 4.3). `networks` counts the applied list of a split group.
     `bytes_direct_*` is the part of the bytes of a split group that went straight out of the
-    relay, not through its uplink. An agent of an older release tells none of these.
+    relay, not through its uplink. `client_alive`: the clone the clients of a split group connect
+    to is up and listens; `restored_at` says when the agent last built a lost one again. An agent
+    of an older release tells none of these.
     """
 
     port: int
@@ -478,6 +480,8 @@ class GroupState:
     networks: int = 0
     bytes_direct_from_clients: int | None = None
     bytes_direct_to_clients: int | None = None
+    client_alive: bool | None = None
+    restored_at: datetime | None = None
 
     @property
     def emergency(self) -> bool:
@@ -492,7 +496,12 @@ class GroupState:
         uplink = data.get("uplink")
         if uplink is not None and not isinstance(uplink, dict):
             raise RelayFormatError("Group state uplink must be an object or null.")
+        client_alive = data.get("client_alive")
+        if client_alive is not None and not isinstance(client_alive, bool):
+            raise RelayFormatError("Group state client_alive must be a boolean.")
         return cls(
+            client_alive=client_alive,
+            restored_at=_moment(data, "restored_at"),
             routing=_choice(Routing, data.get("routing", Routing.FORWARD), "routing"),
             mode=_choice(Routing, data.get("mode", Routing.FORWARD), "mode"),
             mode_changed_at=_moment(data, "mode_changed_at"),

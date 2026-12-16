@@ -793,6 +793,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A relay interface that is gone comes back**: the relay agent checks its interfaces every
+  round and builds a lost one again, with its peers, route and speed limits. Before, a killed
+  `amneziawg-go` of the clients' interface (the kernel does that when memory runs out) left the
+  clients of a split group without a connection until the relay was updated by hand.
+
 - The probe peer of a group is no longer counted among the keys of the leading server.
 - Removing a relay resets the counters of its clones, so a reinstall shows no false rollback.
 - Relay troubles are keyed by server id (open ones are migrated), so renaming a relay does not

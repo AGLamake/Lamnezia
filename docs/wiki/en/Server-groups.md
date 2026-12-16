@@ -135,6 +135,13 @@ the `lamnezia-relay-data` volume, so neither a restart nor a new container after
 moves clients off the active member. The address of the service peer is never given to a key,
 even on a member that does not have the peer yet.
 
+Before the probes of each round the agent checks that its interfaces are there: the service one
+and, of a group in split routing, the clone the clients connect to and the uplink. An interface is
+gone with its process, for example when the kernel kills it because memory runs out. The agent
+builds it again as at start, with its peers, address, route, speed limits and the endpoint of the
+uplink; the container needs no restart. A build that fails is tried again the next round, and the
+other groups work as usual.
+
 To service the active server, press **Switch to this server** next to another member on the
 group page. The panel asks the agent to send the clients there; the agent probes that member once
 more and switches the same way as on a failure, or refuses and keeps the active one when the

@@ -38,7 +38,8 @@ PORT = 55424
 @dataclass
 class FakeNetwork:
     """Members in `alive` answer a probe, the uplink works through those in `through`; every
-    call is recorded in order."""
+    call is recorded in order. The interfaces in `lost` are gone until they are built again,
+    building one in `unbuildable` fails."""
 
     alive: set[Backend] = field(default_factory=set)
     calls: list[tuple[str, object]] = field(default_factory=list)
@@ -47,14 +48,28 @@ class FakeNetwork:
     clients: dict[int, list[Flow]] = field(default_factory=dict)
     through: set[Backend] = field(default_factory=lambda: {A, B, C})
     endpoint: Backend | None = None
+    lost: set[str] = field(default_factory=set)
+    unbuildable: set[str] = field(default_factory=set)
+
+    def running(self, interface: str, port: int | None = None) -> bool:
+        return interface not in self.lost
+
+    def _build(self, *interfaces: str) -> None:
+        for interface in interfaces:
+            if interface in self.unbuildable:
+                raise OSError(f"cannot create {interface}")
+            self.lost.discard(interface)
 
     def prepare(self, group: Group) -> None:
         self.calls.append(("prepare", group.port))
+        self._build(group.interface)
 
     def drop(self, port: int) -> None:
         self.calls.append(("drop", port))
 
     def probe(self, group: Group, backend: Backend) -> bool:
+        if group.interface in self.lost:
+            raise OSError(f"no interface {group.interface}")
         self.calls.append(("probe", backend))
         return backend in self.alive
 
@@ -74,6 +89,7 @@ class FakeNetwork:
 
     def clone(self, group: Group) -> None:
         self.calls.append(("clone", group.port))
+        self._build(group.clone_interface, group.uplink_interface)
 
     def unclone(self, port: int) -> None:
         self.calls.append(("unclone", port))
@@ -82,6 +98,8 @@ class FakeNetwork:
         self.calls.append(("limit", script.name))
 
     def point(self, group: Group, backend: Backend) -> None:
+        if group.uplink_interface in self.lost:
+            raise OSError(f"no interface {group.uplink_interface}")
         self.calls.append(("point", backend))
         self.endpoint = backend
 
