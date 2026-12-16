@@ -313,6 +313,12 @@ msgstr "Настройки ретранслятора снова совпали"
 msgid "Relay switched"
 msgstr "Ретранслятор переключился"
 
+msgid "Relay takes clients again"
+msgstr "Ретранслятор снова принимает клиентов"
+
+msgid "Relay takes no clients"
+msgstr "Ретранслятор не принимает клиентов"
+
 #, python-brace-format
 msgid "Relay {relay} answers again"
 msgstr "Ретранслятор {relay} снова отвечает"
@@ -550,6 +556,10 @@ msgid "The incident on {server} is closed."
 msgstr "Инцидент на {server} закрыт."
 
 #, python-brace-format
+msgid "The interface the clients of the group {group} connect to is gone from the relay {relay}. The clients of the group have no connection until the relay brings it back."
+msgstr "На ретрансляторе {relay} пропал интерфейс, к которому подключаются клиенты группы {group}. Пока ретранслятор его не вернёт, связи у клиентов группы нет."
+
+#, python-brace-format
 msgid "The key {key} of {user} on {server} has connected for the first time: it works."
 msgstr "Ключ {key} пользователя {user} на {server} впервые подключился: всё работает."
 
@@ -615,6 +625,10 @@ msgstr "Ретранслятор {relay} не достучался ни до о�
 #, python-brace-format
 msgid "The relay {relay} reaches the server {server} of the group {group} again and may send clients to it."
 msgstr "Ретранслятор {relay} снова получает ответ от сервера {server} группы {group} и может отправлять на него клиентов."
+
+#, python-brace-format
+msgid "The relay {relay} takes the clients of the group {group} again. While their interface was gone, they had no connection."
+msgstr "Ретранслятор {relay} снова принимает клиентов группы {group}. Пока их интерфейса не было, связи у них не было."
 
 #, python-brace-format
 msgid "The request is now {status}."
@@ -885,6 +899,14 @@ msgstr "{group}: ни один сервер не доступен"
 #, python-brace-format
 msgid "{group}: split routing again"
 msgstr "{group}: снова раздельный режим"
+
+#, python-brace-format
+msgid "{group}: the relay takes clients again"
+msgstr "{group}: ретранслятор снова принимает клиентов"
+
+#, python-brace-format
+msgid "{group}: the relay takes no clients"
+msgstr "{group}: ретранслятор не принимает клиентов"
 
 #, python-brace-format
 msgid "{group}: traffic moved to {to}"

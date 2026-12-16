@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Client interface of the relay in the panel**: the relay card and the group page show whether a
+  group in split routing takes clients. A lost interface turns the status red, goes to **Needs
+  attention** and notifies with `relay_clients_refused`, and `relay_clients_accepted` when it is
+  back; a restoration between two readings is told once. With an older relay agent the state is
+  unknown.
+
 - **Quarantine of a blocked server** in the group settings, off by default: when a member is
   blocked from Russia and another member is live, the relay moves the clients to it and skips the
   blocked server for 7 days (or as set); the mode with a stop also stops its protocols, but the

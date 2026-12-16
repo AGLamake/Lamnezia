@@ -4199,6 +4199,9 @@ msgstr "Не удалось скачать образ релиза."
 msgid "The installer failed on the new machine."
 msgstr "Установщик на новой машине завершился с ошибкой."
 
+msgid "The interface the clients connect to is gone from the relay; its agent is bringing it back."
+msgstr "Интерфейс, к которому подключаются клиенты, пропал с ретранслятора; агент его восстанавливает."
+
 msgid "The invite is deleted."
 msgstr "Инвайт удалён."
 
@@ -5696,6 +5699,9 @@ msgstr "проверен"
 msgid "checking the new machine"
 msgstr "проверка новой машины"
 
+msgid "client interface unknown: update the relay"
+msgstr "клиентский интерфейс: неизвестно, обновите ретранслятор"
+
 msgid "clients get no answer"
 msgstr "клиенты без ответа"
 
@@ -6547,6 +6553,12 @@ msgstr "отпечаток синхронизации"
 
 msgid "synced peers digest"
 msgstr "отпечаток записанных пиров"
+
+msgid "takes clients"
+msgstr "принимает клиентов"
+
+msgid "takes no clients"
+msgstr "не принимает клиентов"
 
 msgid "text"
 msgstr "текст"

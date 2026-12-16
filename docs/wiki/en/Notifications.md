@@ -91,6 +91,8 @@ channels hear each event.
 | Network list not updated | `split_list_stale` | `group`, `source`, `days`, `error` |
 | Emergency forwarding | `split_emergency` | `group`, `relay`, `server` |
 | Split routing again | `split_restored` | `group`, `relay` |
+| Relay takes no clients | `relay_clients_refused` | `group`, `relay` |
+| Relay takes clients again | `relay_clients_accepted` | `group`, `relay` |
 | Report to the staff | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
 `server_up` and the last four come once when the matching trouble is over (`server_down`,

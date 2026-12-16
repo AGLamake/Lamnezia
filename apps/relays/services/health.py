@@ -5,8 +5,9 @@ keeps member ids and names. Comparing a reading with the previous one gives the 
 docs/FALLBACK.md section 7: a switch, a member the relay cannot reach, a group with none left,
 and the pairs of the last two: the member and the group reachable again. A split group also
 keeps its mode, uplink and network count (docs/SPLIT.md 4.6), and the agent moving it to the
-emergency forward and back is a change too. The reading keeps the status of the relay's
-resolver as the agent tells it, nothing of its queries.
+emergency forward and back is a change too. So is a split group whose client interface is gone
+from the relay, and its return. The reading keeps the status of the relay's resolver as the
+agent tells it, nothing of its queries.
 
 A member the relay cannot reach opens an outage that goes on from reading to reading. It ends
 only after the member has failed no probe seen for `STEADY_SECONDS`: a member that answers one
@@ -121,6 +122,8 @@ class GroupHealth:
     `outages`: the members lost and not steady again yet (see the module docstring).
     `routing` is what the panel asks, `mode` what the agent does; `mode_changed_at` is when it
     last changed the mode, `networks` the size of the list it applies (split groups only).
+    `client_alive` tells whether the interface the clients connect to is there (split groups; None
+    from an older agent), `restored_at` when the agent last brought it back.
     `bytes_direct_*` is the part of the bytes that went straight out of the relay, and
     `traffic` the traffic since the reading before (split groups of a recent agent only).
     """
@@ -142,6 +145,8 @@ class GroupHealth:
     bytes_direct_from_clients: int | None = None
     bytes_direct_to_clients: int | None = None
     traffic: SplitTraffic | None = None
+    client_alive: bool | None = None
+    restored_at: int | None = None
 
     @classmethod
     def of(
@@ -181,6 +186,8 @@ class GroupHealth:
             bytes_direct_from_clients=state.bytes_direct_from_clients,
             bytes_direct_to_clients=state.bytes_direct_to_clients,
             traffic=SplitTraffic.between(state, before, now - then) if before else None,
+            client_alive=state.client_alive,
+            restored_at=_seconds(state.restored_at),
         )
 
     @property
@@ -195,6 +202,28 @@ class GroupHealth:
     def emergency(self) -> bool:
         """A split group the agent forwards because its uplink fails and a member answers."""
         return self.split and self.mode is Routing.FORWARD
+
+    @property
+    def by_interface(self) -> bool:
+        """The clients connect to the client interface: the emergency forward goes past it."""
+        return self.split and self.mode is Routing.SPLIT
+
+    @property
+    def refuses_clients(self) -> bool:
+        return self.by_interface and self.client_alive is False
+
+    @property
+    def clients_unknown(self) -> bool:
+        return self.by_interface and self.client_alive is None
+
+    @property
+    def takes_clients(self) -> bool:
+        """The relay is known to take the clients: by the interface or forwarding them."""
+        return self.client_alive is True or not self.by_interface
+
+    def restored_since(self, before: "GroupHealth") -> bool:
+        """The agent brought the client interface back after `before` was read."""
+        return self.by_interface and self.restored_at not in (None, before.restored_at)
 
     def lost(self) -> set[int]:
         """Ids of the members with an outage going on."""
@@ -227,6 +256,8 @@ class GroupHealth:
             "bytes_direct_from_clients": self.bytes_direct_from_clients,
             "bytes_direct_to_clients": self.bytes_direct_to_clients,
             "traffic": vars(self.traffic) if self.traffic else None,
+            "client_alive": self.client_alive,
+            "restored_at": self.restored_at,
         }
 
     @classmethod
@@ -257,6 +288,8 @@ class GroupHealth:
             bytes_direct_from_clients=_optional_int(data.get("bytes_direct_from_clients")),
             bytes_direct_to_clients=_optional_int(data.get("bytes_direct_to_clients")),
             traffic=SplitTraffic.from_dict(data.get("traffic")),
+            client_alive=data.get("client_alive"),
+            restored_at=data.get("restored_at"),
         )
 
 
@@ -307,7 +340,32 @@ class ModeChanged:
     at: int
 
 
-type Change = Switched | MemberDown | AllDown | MemberUp | GroupUp | ModeChanged
+@dataclass(frozen=True)
+class ClientsRefused:
+    """The client interface of a split group is gone: the clients cannot connect."""
+
+    port: int
+
+
+@dataclass(frozen=True)
+class ClientsAccepted:
+    """A group that took no clients takes them again; `restored_at` is set when the agent
+    brought the interface back, which may happen between two readings."""
+
+    port: int
+    restored_at: int | None
+
+
+type Change = (
+    Switched
+    | MemberDown
+    | AllDown
+    | MemberUp
+    | GroupUp
+    | ModeChanged
+    | ClientsRefused
+    | ClientsAccepted
+)
 
 
 @dataclass(frozen=True)
@@ -368,7 +426,8 @@ class RelayHealth:
         its outage opens and up when it ends while the member is still in the group; a group
         comes up only after it was down in `previous`. So each up follows the down told before.
         A mode change is told only for a group split in both readings: the panel moving a group
-        between forward and split routing is no change of the agent.
+        between forward and split routing is no change of the agent. A client interface the
+        agent brought back between the two readings is told only as taking clients again.
         """
         for port, group in self.groups.items():
             before = previous.groups.get(port) if previous else None
@@ -394,6 +453,7 @@ class RelayHealth:
             if before is not None and before.split and group.split and before.mode != group.mode:
                 at = group.mode_changed_at or self.updated_at
                 yield ModeChanged(port, group.emergency, group.active, at)
+            yield from _client_changes(before, group)
 
     def rates(self, previous: "RelayHealth | None") -> tuple[float, float] | None:
         """Bytes per second from and to the clients since `previous`; None when unknown.
@@ -417,6 +477,19 @@ class RelayHealth:
     def _bytes(self) -> tuple[int, int]:
         groups = self.groups.values()
         return sum(g.bytes_from_clients for g in groups), sum(g.bytes_to_clients for g in groups)
+
+
+def _client_changes(before: GroupHealth | None, group: GroupHealth) -> Iterator[Change]:
+    if group.refuses_clients:
+        if not (before and before.refuses_clients):
+            yield ClientsRefused(group.port)
+    elif before is None:
+        return
+    elif before.refuses_clients:
+        if group.takes_clients:
+            yield ClientsAccepted(group.port, group.restored_at)
+    elif before.by_interface and group.restored_since(before):
+        yield ClientsAccepted(group.port, group.restored_at)
 
 
 def _direct(reading: GroupState | GroupHealth) -> tuple[int, int] | None:

@@ -86,6 +86,8 @@ zone), `data` depends on the event.
 | `split_list_stale` | A network list source of a split group did not give a list the panel takes: it did not download, did not read or has less than half of the networks before. The relay keeps the list it has. Once a day while the source fails. | `group`, `source` — host of the source address, `days` — days since the last good list, `error` |
 | `split_emergency` | The relay agent moved a split group to forwarding by itself: the uplink fails on every member while a member answers the usual probe. | `group`, `relay`, `server` — the member it forwards to, or `null` |
 | `split_restored` | The uplink works again and the agent moved the group back to split routing. | `group`, `relay` |
+| `relay_clients_refused` | The interface the clients of a split group connect to is gone from the relay: they have no connection. Once per failure. | `group`, `relay` |
+| `relay_clients_accepted` | The relay takes the clients of the group again: after `relay_clients_refused`, or when the agent brought the interface back between two readings of the state. | `group`, `relay` |
 | `staff_report` | The scheduled report (**Settings → Report to the staff**), or **Send now**. The whole panel. | `period` — `daily` or `weekly`, `since` — start of the period (local `YYYY-MM-DD HH:MM`), `servers_down`, `relays_down`, `groups_down` — names, `traffic` — bytes, `top_keys` — up to five `[key name, bytes]`, `access_ending` — `"user YYYY-MM-DD"`, `failed_operations`, `backups_oldest` and `archive_at` — local time or `null` without a copy, `applications`, `new_requests`, `url` — the dashboard |
 | `test` | **Send test** on the channel page. | `channel` — channel name |
 
@@ -217,6 +219,10 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/split_emergency"}}}},
     {"if": {"properties": {"event": {"const": "split_restored"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/split_restored"}}}},
+    {"if": {"properties": {"event": {"const": "relay_clients_refused"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_clients_refused"}}}},
+    {"if": {"properties": {"event": {"const": "relay_clients_accepted"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_clients_accepted"}}}},
     {"if": {"properties": {"event": {"const": "staff_report"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/staff_report"}}}},
     {"if": {"properties": {"event": {"const": "test"}}},
@@ -610,6 +616,16 @@ may be added: ignore what you do not know.
       "properties": {"group": {"type": "string"}, "relay": {"type": "string"}, "server": {"type": ["string", "null"]}}
     },
     "split_restored": {
+      "type": "object",
+      "required": ["group", "relay"],
+      "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}
+    },
+    "relay_clients_refused": {
+      "type": "object",
+      "required": ["group", "relay"],
+      "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}
+    },
+    "relay_clients_accepted": {
       "type": "object",
       "required": ["group", "relay"],
       "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}

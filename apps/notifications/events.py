@@ -86,6 +86,8 @@ class Event(StrEnum):
     SPLIT_LIST_STALE = "split_list_stale"
     SPLIT_EMERGENCY = "split_emergency"
     SPLIT_RESTORED = "split_restored"
+    RELAY_CLIENTS_REFUSED = "relay_clients_refused"
+    RELAY_CLIENTS_ACCEPTED = "relay_clients_accepted"
     STAFF_REPORT = "staff_report"
     ZONE_REPORT = "zone_report"
     PANEL_ARCHIVE_FAILED = "panel_archive_failed"
@@ -609,6 +611,22 @@ EVENTS: dict[Event, EventType] = {
         _(
             "The server {server} has the files of the group {group} again after lagging behind "
             "since {since}. The relay sends clients to it again."
+        ),
+    ),
+    Event.RELAY_CLIENTS_REFUSED: EventType(
+        _("Relay takes no clients"),
+        _("{group}: the relay takes no clients"),
+        _(
+            "The interface the clients of the group {group} connect to is gone from the relay "
+            "{relay}. The clients of the group have no connection until the relay brings it back."
+        ),
+    ),
+    Event.RELAY_CLIENTS_ACCEPTED: EventType(
+        _("Relay takes clients again"),
+        _("{group}: the relay takes clients again"),
+        _(
+            "The relay {relay} takes the clients of the group {group} again. While their "
+            "interface was gone, they had no connection."
         ),
     ),
     # Once per mismatch (apps/relays/services/mismatch.py): the relay forwards or publishes other

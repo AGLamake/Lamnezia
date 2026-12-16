@@ -92,6 +92,8 @@
 | Список сетей не обновлён | `split_list_stale` | `group`, `source`, `days`, `error` |
 | Аварийный проброс | `split_emergency` | `group`, `relay`, `server` |
 | Снова раздельный режим | `split_restored` | `group`, `relay` |
+| Ретранслятор не принимает клиентов | `relay_clients_refused` | `group`, `relay` |
+| Ретранслятор снова принимает клиентов | `relay_clients_accepted` | `group`, `relay` |
 | Отчёт персоналу | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
 `server_up` и последние четыре приходят один раз, когда закончился соответствующий сбой

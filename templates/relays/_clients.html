@@ -1,0 +1,2 @@
+{% load i18n %}{# The client interface of a split group: `health` is the GroupHealth of the group. #}
+{% if health.refuses_clients %}<span class="badge badge-danger" title="{% translate "The interface the clients connect to is gone from the relay; its agent is bringing it back." %}">{% translate "takes no clients" %}</span>{% elif health.clients_unknown %}<span class="badge badge-muted">{% translate "client interface unknown: update the relay" %}</span>{% else %}<span class="badge badge-success">{% translate "takes clients" %}</span>{% endif %}

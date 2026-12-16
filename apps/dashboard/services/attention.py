@@ -141,13 +141,23 @@ class Attention:
             if (health := relay.group_health(group.port)) and health.all_down
         ]
 
+    def groups_refusing(self) -> list[ServerGroup]:
+        """Groups whose relay has lost the interface their clients connect to."""
+        return [
+            group
+            for relay in self.relays
+            if not relay.read_error
+            for group in relay.server.relayed_groups.all()
+            if (health := relay.group_health(group.port)) and health.refuses_clients
+        ]
+
     @cached_property
     def group_problems(self) -> int:
-        """Groups to look at: no member answers the relay, or a member lags or is stuck joining
-        or leaving."""
+        """Groups to look at: no member answers the relay or it takes no clients, or a member lags
+        or is stuck joining or leaving."""
         if not self._sees_every_server:
             return 0
-        troubled = {group.pk for group in self.groups_down()}
+        troubled = {group.pk for group in [*self.groups_down(), *self.groups_refusing()]}
         troubled.update(
             GroupMember.objects.filter(lagging_since__isnull=False).values_list(
                 "group_id", flat=True
@@ -269,6 +279,16 @@ class Attention:
                 f"group-down:{group.pk}",
             )
             for group in self.groups_down()
+        ]
+        notices += [
+            Notice(
+                "danger",
+                "server",
+                _("Group %(name)s: the relay takes no clients") % {"name": group.name},
+                reverse("groups:detail", args=[group.pk]),
+                f"group-clients:{group.pk}",
+            )
+            for group in self.groups_refusing()
         ]
         notices += [
             Notice(

@@ -407,6 +407,13 @@ The panel moves them right after the relay reading that shows the new member or 
 - **Relay card.** Next to the channel load the card shows the CPU load of the relay server, from
   the server monitoring. Each split group shows its mode, exit and uplink state as on the group
   page.
+- **Client interface.** While the agent keeps a group in split routing, the group page and the
+  relay card show whether it **takes clients**. When the interface they connect to is gone, the
+  status of the relay is red (**takes no clients**) and the dashboard has an item under **Needs
+  attention**. *Relay takes no clients* (`relay_clients_refused`) comes, and *Relay takes clients
+  again* (`relay_clients_accepted`) when the interface is back. When the agent brought it back
+  between two readings of the state, only the second comes. An agent of an older release tells
+  nothing of the interface: the page says **client interface unknown: update the relay**.
 - **Notifications.** *Emergency forwarding* (`split_emergency`) comes when the agent moves a split
   group to forwarding by itself, and *Split routing again* (`split_restored`) when it moves it
   back. *Network list not updated* (`split_list_stale`) comes once a day while a source of the

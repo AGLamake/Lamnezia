@@ -164,6 +164,10 @@ msgstr "Друзья"
 msgid "Group %(name)s: no member answers the relay"
 msgstr "Группа %(name)s: ни один участник не отвечает ретранслятору"
 
+#, python-format
+msgid "Group %(name)s: the relay takes no clients"
+msgstr "Группа %(name)s: ретранслятор не принимает клиентов"
+
 msgid "Hourly traffic"
 msgstr "Почасовой трафик"
 

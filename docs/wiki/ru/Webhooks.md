@@ -86,6 +86,8 @@
 | `split_list_stale` | Источник списка сетей группы в раздельном режиме не дал список, который панель принимает: не скачался, не разобрался или в нём меньше половины прежних сетей. Ретранслятор работает с прежним списком. Раз в сутки, пока источник не обновляется. | `group`, `source` — хост адреса источника, `days` — дней с последнего удачного списка, `error` |
 | `split_emergency` | Агент ретранслятора сам перевёл группу из раздельного режима на проброс: канал не работает ни через одного участника, а участник отвечает на обычную проверку. | `group`, `relay`, `server` — участник, на который идёт проброс, или `null` |
 | `split_restored` | Канал снова работает, и агент вернул группу в раздельный режим. | `group`, `relay` |
+| `relay_clients_refused` | У группы в раздельном режиме на ретрансляторе пропал интерфейс, к которому подключаются клиенты: связи у них нет. Один раз за сбой. | `group`, `relay` |
+| `relay_clients_accepted` | Ретранслятор снова принимает клиентов группы: после `relay_clients_refused` или когда агент восстановил интерфейс между двумя чтениями состояния. | `group`, `relay` |
 | `staff_report` | Отчёт по расписанию (**Настройки → Отчёт персоналу**) или **Прислать сейчас**. Вся панель. | `period` — `daily` или `weekly`, `since` — начало периода (местное `YYYY-MM-DD HH:MM`), `servers_down`, `relays_down`, `groups_down` — имена, `traffic` — байты, `top_keys` — до пяти `[имя ключа, байты]`, `access_ending` — `"user YYYY-MM-DD"`, `failed_operations`, `backups_oldest` и `archive_at` — местное время или `null`, если копии нет, `applications`, `new_requests`, `url` — главная панели |
 | `test` | **Отправить тест** на странице канала. | `channel` — название канала |
 
@@ -217,6 +219,10 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/split_emergency"}}}},
     {"if": {"properties": {"event": {"const": "split_restored"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/split_restored"}}}},
+    {"if": {"properties": {"event": {"const": "relay_clients_refused"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_clients_refused"}}}},
+    {"if": {"properties": {"event": {"const": "relay_clients_accepted"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/relay_clients_accepted"}}}},
     {"if": {"properties": {"event": {"const": "staff_report"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/staff_report"}}}},
     {"if": {"properties": {"event": {"const": "test"}}},
@@ -610,6 +616,16 @@
       "properties": {"group": {"type": "string"}, "relay": {"type": "string"}, "server": {"type": ["string", "null"]}}
     },
     "split_restored": {
+      "type": "object",
+      "required": ["group", "relay"],
+      "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}
+    },
+    "relay_clients_refused": {
+      "type": "object",
+      "required": ["group", "relay"],
+      "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}
+    },
+    "relay_clients_accepted": {
       "type": "object",
       "required": ["group", "relay"],
       "properties": {"group": {"type": "string"}, "relay": {"type": "string"}}

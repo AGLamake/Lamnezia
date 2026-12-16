@@ -4,7 +4,8 @@ docs/FALLBACK.md section 7. A reading matches the members the agent names by add
 group members and notifies of a switch, a member the relay cannot reach and a group with no
 member left; a member is told once per outage, which ends only when it answers steadily
 (services/health.py). A relay whose state the panel cannot read for two intervals is reported
-once per outage, as a server that is down. Members that lag behind their group too long are
+once per outage, as a server that is down. A split group whose client interface is gone is told
+as taking no clients, and again when it takes them. Members that lag behind their group too long are
 reported too. Each of these but a switch has a pair told once when it is over; an outage and
 a lag are remembered apart from notifications (notifications/services/trouble.py), so the pair
 comes even when nobody hears of the trouble itself. The agent moving a split group to the
@@ -48,6 +49,8 @@ from apps.relays.services.deployment import sync_relays
 from apps.relays.services.health import (
     AllDown,
     Change,
+    ClientsAccepted,
+    ClientsRefused,
     GroupUp,
     Member,
     MemberDown,
@@ -283,6 +286,18 @@ def _notify(change: Change, group: ServerGroup, relay: Relay, at: int) -> None:
                 Event.GROUP_REACHABLE,
                 {"group": group.name, "relay": relay_name},
                 key=f"group_reachable:{group.pk}:{at}",
+            )
+        case ClientsRefused():
+            emit(
+                Event.RELAY_CLIENTS_REFUSED,
+                {"group": group.name, "relay": relay_name},
+                key=f"relay_clients_refused:{group.pk}:{at}",
+            )
+        case ClientsAccepted(restored_at=restored_at):
+            emit(
+                Event.RELAY_CLIENTS_ACCEPTED,
+                {"group": group.name, "relay": relay_name},
+                key=f"relay_clients_accepted:{group.pk}:{restored_at or at}",
             )
         case ModeChanged(emergency=True, active=active, at=changed_at):
             emit(

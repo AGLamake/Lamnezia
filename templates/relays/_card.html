@@ -1,8 +1,8 @@
 {% load i18n ui relays %}
 {% with relay=server.relay_role groups=server.relayed_groups.all %}
-<details id="relay" class="disclosure"{% if groups and not relay.installed or relay.image_outdated %} open{% endif %}>
+<details id="relay" class="disclosure"{% if groups and not relay.installed or relay.image_outdated or relay.refuses_clients %} open{% endif %}>
   <summary>{% icon "switch" "icon-sm text-muted" %}<span>{% translate "Relay" %}</span>
-    <span class="disclosure-meta">{% if relay.image_outdated %}<span class="badge badge-warning">{% translate "needs reinstall" %}</span>{% elif relay.installed %}<span class="badge badge-success">{% translate "installed" %}</span>{% elif relay %}<span class="badge badge-warning">{% translate "not finished" %}</span>{% else %}<span class="badge badge-muted">{% translate "not installed" %}</span>{% endif %}</span>
+    <span class="disclosure-meta">{% if relay.image_outdated %}<span class="badge badge-warning">{% translate "needs reinstall" %}</span>{% elif relay.refuses_clients %}<span class="badge badge-danger">{% translate "takes no clients" %}</span>{% elif relay.installed %}<span class="badge badge-success">{% translate "installed" %}</span>{% elif relay %}<span class="badge badge-warning">{% translate "not finished" %}</span>{% else %}<span class="badge badge-muted">{% translate "not installed" %}</span>{% endif %}</span>
   </summary>
   <div class="disclosure-body">
     <p class="help-text">{% translate "The relay takes clients of the groups that name this server and forwards them to a live member. Its agent probes the members and switches by itself, even when the panel is down." %}</p>
@@ -55,7 +55,7 @@
         {% if relay.splits %}{% relay_split_traffic relay %}{% endif %}
         <ul class="space-y-1">
           {% for health in relay.groups_health %}
-            <li>UDP {{ health.port }}: {% if health.active %}{% blocktranslate with server=health.active.name %}traffic goes to {{ server }}{% endblocktranslate %}{% else %}{% translate "no server reachable" %}{% endif %}{% if health.down %} · {% translate "unreachable:" %} {% for member in health.down %}{{ member.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if health.unanswered %} · <span class="text-danger">{% translate "the clients get no answer from it" %}</span>{% endif %}{% if health.split %} · {% include "relays/_mode.html" %}{% endif %}</li>
+            <li>UDP {{ health.port }}: {% if health.active %}{% blocktranslate with server=health.active.name %}traffic goes to {{ server }}{% endblocktranslate %}{% else %}{% translate "no server reachable" %}{% endif %}{% if health.down %} · {% translate "unreachable:" %} {% for member in health.down %}{{ member.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if health.unanswered %} · <span class="text-danger">{% translate "the clients get no answer from it" %}</span>{% endif %}{% if health.by_interface %} · {% include "relays/_clients.html" %}{% endif %}{% if health.split %} · {% include "relays/_mode.html" %}{% endif %}</li>
           {% endfor %}
         </ul>
         {% if relay.splits %}<p id="relay-resolver">{% translate "DNS of the split groups:" %} {% include "relays/_resolver.html" with resolver=relay.resolver %}</p>{% endif %}

@@ -146,6 +146,12 @@ class Relay(models.Model):
         return next((group for group in self.groups_health if group.port == port), None)
 
     @property
+    def refuses_clients(self) -> bool:
+        """The last reading has a group whose clients cannot connect; a failed one is not
+        trusted."""
+        return not self.read_error and any(group.refuses_clients for group in self.groups_health)
+
+    @property
     def resolver(self) -> ResolverState:
         """The resolver of the split groups' clients as of the last reading; `unknown` before
         one."""
