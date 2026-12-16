@@ -54,7 +54,8 @@ REMOVE_KIND = "relays.remove"
 PEERS_KIND = "relays.peers"
 # Set by services/routing.py: the change of a group's routing runs an update of its own.
 ROUTING_KIND = "relays.routing"
-KINDS = (INSTALL_KIND, UPDATE_KIND, REMOVE_KIND, PEERS_KIND, ROUTING_KIND)
+RESTART_KIND = "relays.restart"
+KINDS = (INSTALL_KIND, UPDATE_KIND, REMOVE_KIND, PEERS_KIND, ROUTING_KIND, RESTART_KIND)
 
 
 class RelayDeployment:

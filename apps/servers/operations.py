@@ -17,6 +17,7 @@ from apps.servers.services import interface_watch, probe, stealth
 from apps.servers.services.addresses import CHECK_ADDRESS_KIND, AddressCheck
 from apps.servers.services.check import CHECK_KIND, ServerCheck
 from apps.servers.services.connection import connect
+from apps.servers.services.reboot import REBOOT_KIND, ServerReboot
 
 subjects.register("server_id", lambda pk: reverse("servers:detail", args=[pk]))
 
@@ -78,6 +79,11 @@ def restart_lost_interface(ctx: OperationContext) -> None:
             host = stack.enter_context(connect(server))
         lost_after = ctx.params.get("lost_after")
         LostInterfaceRestart(host, ctx.params["container"], ctx, lost_after).restart()
+
+
+@operations.register(REBOOT_KIND, gettext_lazy("Reboot the server"))
+def reboot_server(ctx: OperationContext) -> None:
+    ServerReboot(Server.objects.get(pk=ctx.params["server_id"]), ctx).run()
 
 
 @contextmanager

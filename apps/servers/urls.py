@@ -13,6 +13,7 @@ from apps.servers.views import (
     ServerHostKeyForgetView,
     ServerLeaveView,
     ServerListView,
+    ServerRebootView,
     ServerStealthView,
     ServerUpdateView,
 )
@@ -40,6 +41,7 @@ urlpatterns = [
         ServerAddressRemoveView.as_view(),
         name="address-remove",
     ),
+    path("<int:pk>/reboot/", ServerRebootView.as_view(), name="reboot"),
     path("<int:pk>/probe/", ProbeInstallView.as_view(), name="probe-install"),
     path("<int:pk>/probe/remove/", ProbeRemoveView.as_view(), name="probe-remove"),
 ]

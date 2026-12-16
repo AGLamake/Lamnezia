@@ -75,6 +75,7 @@ def relay_server(
             yield servers[server.host].host()
 
     monkeypatch.setattr("apps.relays.services.deployment.connect", connect)
+    monkeypatch.setattr("apps.relays.services.restart.connect", connect)
     return ServerFactory(host=RELAY_HOST)
 
 

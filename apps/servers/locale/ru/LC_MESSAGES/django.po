@@ -26,6 +26,9 @@ msgstr "Сервер, на 443 которого ничего нет, не пох
 msgid "A server with this host and port is already added."
 msgstr "Сервер с таким хостом и портом уже добавлен."
 
+msgid "All the containers run again."
+msgstr "Все контейнеры снова запущены."
+
 msgid "Amnezia containers"
 msgstr "контейнеры Amnezia"
 
@@ -67,6 +70,9 @@ msgstr "Проверка сервера"
 
 msgid "Check the address. A domain must point to one of the server's IPs."
 msgstr "Проверьте адрес. Домен должен указывать на один из IP сервера."
+
+msgid "Check the containers"
+msgstr "Проверить контейнеры"
 
 msgid "Check the operating system"
 msgstr "Проверить операционную систему"
@@ -150,11 +156,18 @@ msgstr "Списки Tor-нод и открытых прокси публичн�
 msgid "Little free disk space: a protocol may fail to install."
 msgstr "Мало свободного места на диске: протокол может не установиться."
 
+msgid "Look at the server in the control panel of the hosting provider."
+msgstr "Посмотрите на сервер в панели управления хостинга."
+
 msgid "MUX in XRay"
 msgstr "MUX в XRay"
 
 msgid "Memory"
 msgstr "Память"
+
+#, python-format
+msgid "Not running: %s"
+msgstr "Не запущены: %s"
 
 msgid "Nothing answers on TCP port 443."
 msgstr "На TCP-порту 443 никто не отвечает."
@@ -203,6 +216,9 @@ msgstr "Прочитать конфигурацию XRay"
 msgid "Read the addresses, ports and containers of the server"
 msgstr "Прочитать адреса, порты и контейнеры сервера"
 
+msgid "Reboot the server"
+msgstr "Перезагрузить сервер"
+
 msgid "Remove the probe container"
 msgstr "Удалить контейнер проверки"
 
@@ -215,6 +231,10 @@ msgstr "Удаление проверки доступности"
 msgid "Restart a container that lost its VPN interface"
 msgstr "Перезапуск контейнера без VPN-интерфейса"
 
+#, python-format
+msgid "Running containers: %s"
+msgstr "Запущенные контейнеры: %s"
+
 msgid "SSH key"
 msgstr "SSH-ключ"
 
@@ -226,6 +246,9 @@ msgstr "пользователь SSH"
 
 msgid "Search"
 msgstr "Поиск"
+
+msgid "See the step log and restart them on the server page."
+msgstr "Посмотрите журнал шага и перезапустите их на странице сервера."
 
 msgid "See the step log. Check that Docker works and the server has internet."
 msgstr "Смотрите журнал шага. Проверьте, что Docker работает и у сервера есть интернет."
@@ -261,12 +284,18 @@ msgstr "Адрес ведёт на сервер."
 msgid "The panel can install protocols only on Debian and Ubuntu."
 msgstr "Панель умеет устанавливать протоколы только на Debian и Ubuntu."
 
+msgid "The panel could not follow the reboot of its own machine. Reboot it over SSH or in the control panel of the hosting provider."
+msgstr "Панель не может проследить за перезагрузкой своей машины. Перезагрузите её по SSH или в панели управления хостинга."
+
 msgid "The panel has not saved the SSH key of the server yet."
 msgstr "Панель ещё не сохранила SSH-ключ сервера."
 
 #, python-format
 msgid "The panel is on the address of the server: %(facts)s."
 msgstr "Панель на адресе сервера: %(facts)s."
+
+msgid "The panel runs on this server."
+msgstr "Панель работает на этом сервере."
 
 #, python-format
 msgid "The probe answers on UDP port %(port)d."
@@ -285,12 +314,18 @@ msgstr "Те же параметры обфускации, что на %(facts)s
 msgid "The server already has this address."
 msgstr "У сервера уже есть этот адрес."
 
+msgid "The server did not come back after the reboot."
+msgstr "Сервер не вернулся после перезагрузки."
+
 msgid "The server has other owners: leave its list instead."
 msgstr "У сервера есть другие владельцы: вместо удаления выйдите из его списка."
 
 #, python-format
 msgid "The server has the IPv6 address %(facts)s, but no key uses it."
 msgstr "У сервера есть IPv6-адрес %(facts)s, но ни один ключ его не использует."
+
+msgid "The server is back, but some containers did not start."
+msgstr "Сервер вернулся, но часть контейнеров не запустилась."
 
 msgid "The server is deleted from the panel."
 msgstr "Сервер удалён из панели."
@@ -327,6 +362,9 @@ msgstr "VPS оплачен до"
 
 msgid "Wait for other operations on the server"
 msgstr "Дождаться других операций на сервере"
+
+msgid "Wait for the server to come back"
+msgstr "Дождаться возвращения сервера"
 
 msgid "Where to pay for the VPS: the hosting provider's site or its billing page."
 msgstr "Где платить за VPS: сайт хостера или его страница оплаты."

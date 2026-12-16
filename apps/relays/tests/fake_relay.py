@@ -3,6 +3,7 @@
 import json
 import re
 import shlex
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from apps.protocols.tests.fakes import FakeDebianServer
@@ -37,6 +38,8 @@ class FakeRelayServer(FakeDebianServer):
     docker_calls: list[str] = field(default_factory=list)
     ifb_loaded: bool = False
     inspect_fails: bool = False
+    clock: int = 1731580000
+    on_restart: Callable[[], None] | None = None
 
     def run(
         self, command: str, *, stdin: Stdin = b"", timeout: float | None = None
@@ -48,6 +51,8 @@ class FakeRelayServer(FakeDebianServer):
         if words and words[1] in _VERBS:
             self.docker_calls.append(words[1])
             return self._docker(words, stdin)
+        if script == "date +%s":
+            return result(stdout=f"{self.clock}\n".encode())
         if script.startswith("modprobe ifb"):
             self.ifb_loaded = True
             return result()
@@ -58,7 +63,7 @@ class FakeRelayServer(FakeDebianServer):
             return result()
         return super().run(command, stdin=stdin, timeout=timeout)
 
-    def _docker(self, words: list[str], stdin: bytes) -> CommandResult:  # noqa: PLR0911
+    def _docker(self, words: list[str], stdin: bytes) -> CommandResult:  # noqa: C901, PLR0911
         verb = words[1]
         if verb == "ps" and "--filter" in words:
             return result(stdout=f"{self.state}\n".encode() if self.state else b"")
@@ -76,6 +81,8 @@ class FakeRelayServer(FakeDebianServer):
             return self._remove(words)
         if verb == "restart":
             assert self.state
+            if self.on_restart:
+                self.on_restart()
             return result()
         if verb == "inspect" and self.inspect_fails:
             return result(exit_code=1, stderr=b"Cannot connect to the Docker daemon")

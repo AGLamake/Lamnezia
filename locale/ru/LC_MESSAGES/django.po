@@ -3140,6 +3140,15 @@ msgstr "Причина"
 msgid "Reason:"
 msgstr "Причина:"
 
+msgid "Reboot"
+msgstr "Перезагрузка"
+
+msgid "Reboot the server"
+msgstr "Перезагрузить сервер"
+
+msgid "Reboot the server? Every VPN on it goes down until it is back, usually a few minutes."
+msgstr "Перезагрузить сервер? Все VPN на нём не будут работать, пока он не вернётся, обычно это несколько минут."
+
 msgid "Rebuild"
 msgstr "Пересобрать"
 
@@ -3169,6 +3178,9 @@ msgstr "Регистрации"
 
 msgid "Reinstall"
 msgstr "Переустановить"
+
+msgid "Reinstall the relay on the server card; if that does not help, reboot the server."
+msgstr "Переустановите ретранслятор в карточке сервера; если не поможет, перезагрузите сервер."
 
 msgid "Reissue"
 msgstr "Перевыпустить"
@@ -3285,6 +3297,15 @@ msgstr "Перезапустить"
 
 msgid "Restart the container? Clients reconnect in a few seconds."
 msgstr "Перезапустить контейнер? Клиенты переподключатся через несколько секунд."
+
+msgid "Restart the relay"
+msgstr "Перезапустить ретранслятор"
+
+msgid "Restart the relay container"
+msgstr "Перезапустить контейнер ретранслятора"
+
+msgid "Restart the relay? Clients of its groups lose the connection for a few seconds."
+msgstr "Перезапустить ретранслятор? Клиенты его групп потеряют связь на несколько секунд."
 
 #, python-format
 msgid "Restarts of %(container)s did not bring its interface back (%(attempts)s): check the container log and the free memory of the server."
@@ -3992,6 +4013,9 @@ msgstr "Агент обновлён."
 msgid "The agent may be of an older release or stopped: update the relay on the server card, then switch again. The clients stay where they are."
 msgstr "Возможно, агент старой версии или остановлен: обновите ретранслятор в карточке сервера и переключите ещё раз. Клиенты остаются там, где были."
 
+msgid "The agent runs and the interfaces are up."
+msgstr "Агент работает, интерфейсы подняты."
+
 msgid "The archive made before the update is not on the panel."
 msgstr "Архива, сделанного перед обновлением, на панели нет."
 
@@ -4494,9 +4518,15 @@ msgstr "Эти порты нужны веб-серверу панели. Осв�
 msgid "The panel prepares the server and installs the container the same way the Amnezia app does, so the app keeps working with it."
 msgstr "Панель готовит сервер и устанавливает контейнер так же, как приложение Amnezia, поэтому приложение продолжает с ним работать."
 
+msgid "The panel reboots the server, waits for it to answer over SSH again and checks that the containers which ran are running."
+msgstr "Панель перезагружает сервер, ждёт, пока он снова ответит по SSH, и проверяет, что работавшие контейнеры запущены."
+
 #, python-format
 msgid "The panel restarts %(container)s to bring its interface back; restarts so far: %(attempts)s."
 msgstr "Панель перезапускает %(container)s, чтобы вернуть интерфейс; перезапусков: %(attempts)s."
+
+msgid "The panel runs on this server, so it cannot follow a reboot of it. Reboot it over SSH or in the control panel of the hosting provider."
+msgstr "Панель работает на этом сервере и не может проследить за его перезагрузкой. Перезагрузите его по SSH или в панели управления хостинга."
 
 msgid "The panel was moving to another machine: nothing was changed."
 msgstr "Панель переезжала на другую машину: ничего не изменено."
@@ -4608,6 +4638,9 @@ msgstr "Контейнер ретранслятора остановился; о
 
 msgid "The relay did not answer the switch request."
 msgstr "Ретранслятор не ответил на запрос переключения."
+
+msgid "The relay did not come back after the restart."
+msgstr "Ретранслятор не вернулся после перезапуска."
 
 msgid "The relay does not know this member of the group yet."
 msgstr "Ретранслятор ещё не знает этого участника группы."
@@ -5364,6 +5397,9 @@ msgstr "Дождитесь догона или выведите сервер и�
 
 msgid "Wait for the changes already under way"
 msgstr "Дождаться уже начатых изменений"
+
+msgid "Wait for the relay agent"
+msgstr "Дождаться агента ретранслятора"
 
 msgid "Wait until it ends; its log is on this page."
 msgstr "Дождитесь окончания; журнал — на этой странице."

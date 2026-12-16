@@ -213,6 +213,14 @@ that, the panel no longer updates the relay by itself and only shows the warning
 *Relay has other settings* notification (`relay_settings_differ`), once while it lasts, and
 *Relay settings match again* (`relay_settings_match`) once the settings match again.
 
+### Restart
+
+**Restart the relay** on the server card restarts the `lamnezia-relay` container as a background
+operation recorded in the audit log. It succeeds only when the agent has written its state anew and
+no group has lost its client interface; otherwise it fails and advises to reinstall the relay or to
+reboot the server (see [Reboot of a server](Servers-and-import.md#reboot-of-a-server)). Clients of
+the groups lose the connection for a few seconds. The rights are those of the installation.
+
 ### Split routing
 
 Split routing lets Russian sites see the relay's Russian address while other sites see the address

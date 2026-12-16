@@ -77,6 +77,9 @@
         <form method="post" action="{% url 'relays:update' server.pk %}">
           {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Update" %}</button>
         </form>
+        <form method="post" action="{% url 'relays:restart' server.pk %}" data-confirm="{% translate "Restart the relay? Clients of its groups lose the connection for a few seconds." %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Restart the relay" %}</button>
+        </form>
       {% endif %}
       <form method="post" action="{% url 'relays:install' server.pk %}">
         {% csrf_token %}<button type="submit" class="btn btn-secondary">{% if relay %}{% translate "Reinstall" %}{% else %}{% translate "Install" %}{% endif %}</button>

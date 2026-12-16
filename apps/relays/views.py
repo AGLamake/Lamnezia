@@ -1,4 +1,4 @@
-"""Buttons of the relay card on the server page: install, update, remove and the settings; and
+"""Buttons of the relay card on the server page: install, update, restart, remove, settings; and
 the network list of a split group on the group page: its mode, DNS, sources and own entries."""
 
 from typing import Any
@@ -23,7 +23,13 @@ from apps.relays.forms import (
     SplitSourceForm,
 )
 from apps.relays.models import Relay, SplitEntry, SplitSource
-from apps.relays.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
+from apps.relays.services.deployment import (
+    INSTALL_KIND,
+    REMOVE_KIND,
+    RESTART_KIND,
+    UPDATE_KIND,
+    start,
+)
 from apps.relays.services.split_lists import change_list_mode, update_soon
 
 # The block of the network list on the group page.
@@ -71,6 +77,10 @@ class RelayInstallView(RelayActionView):
 
 class RelayUpdateView(RelayActionView):
     kind = UPDATE_KIND
+
+
+class RelayRestartView(RelayActionView):
+    kind = RESTART_KIND
 
 
 class RelayRemoveView(RelayActionView):

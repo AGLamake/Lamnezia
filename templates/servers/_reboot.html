@@ -1,0 +1,14 @@
+{% load i18n ui %}
+<details id="reboot" class="disclosure">
+  <summary>{% icon "switch" "icon-sm text-muted" %}<span>{% translate "Reboot" %}</span></summary>
+  <div class="disclosure-body">
+    {% if panel_machine %}
+      <p id="reboot-panel-machine" class="help-text">{% translate "The panel runs on this server, so it cannot follow a reboot of it. Reboot it over SSH or in the control panel of the hosting provider." %}</p>
+    {% else %}
+      <p class="help-text">{% translate "The panel reboots the server, waits for it to answer over SSH again and checks that the containers which ran are running." %}</p>
+      <form method="post" action="{% url 'servers:reboot' server.pk %}" data-confirm="{% translate "Reboot the server? Every VPN on it goes down until it is back, usually a few minutes." %}">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Reboot the server" %}</button>
+      </form>
+    {% endif %}
+  </div>
+</details>

@@ -11,10 +11,12 @@ from apps.relays.services.deployment import (
     INSTALL_KIND,
     PEERS_KIND,
     REMOVE_KIND,
+    RESTART_KIND,
     ROUTING_KIND,
     UPDATE_KIND,
     RelayDeployment,
 )
+from apps.relays.services.restart import RelayRestart
 from apps.relays.services.routing import RoutingChange
 from apps.relays.services.switch import SWITCH_KIND, RelaySwitch
 
@@ -38,6 +40,17 @@ def remove_relay(ctx: OperationContext) -> None:
     deployment = _deployment(ctx)
     if deployment is not None:
         deployment.remove()
+
+
+@operations.register(RESTART_KIND, gettext_lazy("Restart the relay"))
+def restart_relay(ctx: OperationContext) -> None:
+    with ctx.step(_("Find the relay")):
+        relay = Relay.objects.select_related("server").filter(server_id=ctx.params["server_id"])
+        found = relay.first()
+        if found is None:
+            ctx.log(_("The server is no longer a relay: nothing to do."))
+    if found is not None:
+        RelayRestart(found, ctx).run()
 
 
 @operations.register(PEERS_KIND, gettext_lazy("Write the peers and lists of the clones"))

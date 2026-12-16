@@ -14,6 +14,7 @@ class RelayErrorCode(StrEnum):
     MEMBER_ON_RELAY = "member_on_relay"
     NOT_INSTALLED = "not_installed"
     NOT_REMOVED = "not_removed"
+    NOT_BACK = "not_back"
     LEADER_UNREACHABLE = "leader_unreachable"
     HOST_NOT_RESOLVED = "host_not_resolved"
     SWITCH_NOT_BACKEND = "switch_not_backend"
@@ -54,6 +55,10 @@ RELAY_ERRORS: dict[RelayErrorCode, ErrorDescription] = {
             "cannot share a machine. Pick a relay on another server for the group, or let the "
             "member on this server leave the group."
         ),
+    ),
+    RelayErrorCode.NOT_BACK: ErrorDescription(
+        _("The relay did not come back after the restart."),
+        _("Reinstall the relay on the server card; if that does not help, reboot the server."),
     ),
     RelayErrorCode.NOT_INSTALLED: ErrorDescription(
         _("The relay container is not on the server."),

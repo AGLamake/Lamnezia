@@ -1,3 +1,4 @@
+from functools import partial
 from typing import Any
 
 from django.conf import settings
@@ -39,6 +40,12 @@ from apps.servers.services.host_key import (
     trusted_host_key,
 )
 from apps.servers.services.monitor import daily_history
+from apps.servers.services.reboot import (
+    REBOOT_ERRORS,
+    RebootErrorCode,
+    on_panel_machine,
+    start_reboot,
+)
 from apps.servers.services.russia_reach import ReachCard
 from apps.servers.services.staff import ServerStaff, ServerStaffError
 
@@ -88,6 +95,8 @@ class ServerDetailView(SectionRequiredMixin, DetailView):  # type: ignore[type-a
             address_load=AddressLoad(server, timezone.now()),
             stealth=StealthReport.objects.filter(server=server).first(),
             russia=ReachCard.of(server),
+            # Asked by the template only where it shows: it may resolve host names.
+            panel_machine=partial(on_panel_machine, server, self.request.get_host()),
             **(progress_context(latest) if latest else {}),
             **kwargs,
         )
@@ -164,6 +173,22 @@ class ServerLeaveView(_StaffView):
     def act(self, staff: ServerStaff) -> None:
         staff.leave(self.client_ip)
         messages.success(self.request, _("You no longer answer for the server."))
+
+
+class ServerRebootView(SectionRequiredMixin, View):
+    """Reboot the server in the background; never the machine of the panel."""
+
+    section = Section.SERVERS
+    whole_zone_only = True
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        server = get_object_or_404(self.zone.servers(), pk=pk)
+        if on_panel_machine(server, request.get_host()):
+            refusal = REBOOT_ERRORS[RebootErrorCode.PANEL_MACHINE]
+            messages.error(request, f"{refusal.message} {refusal.hint}")
+            return redirect("servers:detail", pk=pk)
+        operation = start_reboot(server, user=self.member, ip=self.client_ip)
+        return redirect("operations:detail", pk=operation.pk)
 
 
 class ServerCheckView(SectionRequiredMixin, View):

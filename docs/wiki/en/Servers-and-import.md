@@ -301,6 +301,17 @@ last round with the points that counted, the latest blocks with their start and 
 times the server was blocked. The browser checks of the portal (above) are not used: by design
 their results never reach the panel.
 
+## Reboot of a server
+
+The **Reboot** section of the server page reboots the whole machine after a confirmation: every VPN
+on it goes down. A background operation remembers the running containers, reboots the server, waits
+until it answers over SSH again (up to 10 minutes) and checks that the same containers run (up to 3
+more minutes). The action is recorded in the audit log; the rights are those of the relay
+installation (the Servers section, the whole zone).
+
+The machine the panel itself runs on gets a hint instead of the button: the panel could not follow
+its own reboot. Reboot it over SSH or in the control panel of the hosting provider.
+
 ## Server groups
 
 Groups of AmneziaWG 3.1 servers that share one key, and the relay in front of them, have

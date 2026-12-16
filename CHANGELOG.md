@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Restart and reboot buttons**: **Restart the relay** on the server card waits for the agent and
+  its client interfaces to come back; **Reboot the server** waits for SSH and the containers which
+  ran. Both run in the background after a confirmation and are recorded in the audit log. The
+  machine of the panel gets a hint instead of the reboot button.
+
 - **Client interface of the relay in the panel**: the relay card and the group page show whether a
   group in split routing takes clients. A lost interface turns the status red, goes to **Needs
   attention** and notifies with `relay_clients_refused`, and `relay_clients_accepted` when it is
