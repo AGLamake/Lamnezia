@@ -1,12 +1,13 @@
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from django.template.defaultfilters import filesizeformat
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import Role, Status, User
 from apps.accounts.tests.factories import UserFactory
@@ -173,9 +174,9 @@ def test_batch_with_a_mistake_goes_back_to_the_filtered_list(admin_client: Clien
 
 
 def test_extend_and_change_plan_from_the_list(admin_client: Client) -> None:
-    limits: UserLimits = UserLimitsFactory(
-        plan__access_days=30, plan_assigned_at=datetime(2026, 11, 1, tzinfo=UTC)
-    )
+    # A plan still running: an ended one is extended from now, not from its end.
+    assigned = timezone.now()
+    limits: UserLimits = UserLimitsFactory(plan__access_days=30, plan_assigned_at=assigned)
     plan = PlanFactory()
 
     admin_client.post(
@@ -188,5 +189,5 @@ def test_extend_and_change_plan_from_the_list(admin_client: Client) -> None:
     )
 
     limits.refresh_from_db()
-    assert limits.access_until == datetime(2026, 12, 11, tzinfo=UTC)
+    assert limits.access_until == assigned + timedelta(days=40)
     assert limits.plan == plan
