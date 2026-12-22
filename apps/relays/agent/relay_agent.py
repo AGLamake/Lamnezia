@@ -1,7 +1,8 @@
 """Agent of the fallback relay: probes the members of each group and moves the port to a live one.
 
 docs/FALLBACK.md section 5. It runs in the relay container on its own and needs only the Python
-standard library: the panel writes `config.json` next to it, the agent re-reads it when it
+standard library and `agent_kit`, the modules shared with the other agents, which the panel packs
+with it into one file. The panel writes `config.json` next to it, the agent re-reads it when it
 changes and writes `state.json`, which the panel reads over SSH. For planned maintenance the
 panel may put `switch.json` next to them: the agent takes it once, moves the group to the asked
 member only if it answers a probe and writes the answer into the state. The file formats are
@@ -49,18 +50,24 @@ clone peers; the agent runs it on the clone after every change of the clone or o
 import functools
 import ipaddress
 import json
-import os
 import signal
-import socket
-import struct
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
+
+from agent_kit import awg, nft
+from agent_kit.awg import AwgChannel
+from agent_kit.commands import ok, run, write_secret
+from agent_kit.dns import DNS_PORT
+from agent_kit.domains import Domains
+from agent_kit.files import ChangedFiles, write_state
+from agent_kit.health import Health
+from agent_kit.nft import CounterTotals, network_set, parse_networks
+from agent_kit.resolver import Resolver
 
 FORMAT_VERSION = 1
 FOLDER = Path("/opt/amnezia/relay")
@@ -75,8 +82,6 @@ COUNTERS = (FROM_CLIENTS, TO_CLIENTS, DIRECT_FROM_CLIENTS, DIRECT_TO_CLIENTS)
 # A live member answers in 0.1-0.3 s, a blocked one not in 3 s (docs/research/relay-fallback.md).
 PROBE_TIMEOUT = 1.0
 _PROBE_POLL = 0.1
-# Seconds a ping through the uplink waits for its answer.
-UPLINK_TIMEOUT = 1
 # Seconds the uplink must go unanswered before it leaves its member: the way abroad may drop
 # everything for a few seconds now and then on every member alike.
 UPLINK_SILENCE = 30
@@ -103,45 +108,6 @@ LOCAL_NETWORKS = (
     "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/3",
 )  # fmt: skip
 
-# Seconds between lookups of the own domains of split groups, and lookups at a time.
-RESOLVE_INTERVAL = 600
-RESOLVE_WORKERS = 8
-
-# The resolver of the split groups' clients: unbound asking Cloudflare over DNS-over-TLS.
-RESOLVER_CONFIG = "resolver.conf"
-RESOLVER_UPSTREAMS = ("1.1.1.1@853#cloudflare-dns.com", "1.0.0.1@853#cloudflare-dns.com")
-RESOLVER_CERTIFICATES = "/etc/ssl/certs/ca-certificates.crt"
-# Seconds before a resolver that did not start or stopped is started again.
-RESOLVER_RETRY = 60
-RESOLVER_STOP_TIMEOUT = 5
-# Characters of a resolver failure kept in the state: unbound-checkconf may print a lot.
-RESOLVER_ERROR_LIMIT = 300
-# Status of the resolver (`amnezia_core.relay.ResolverStatus`).
-RESOLVER_OFF = "off"
-RESOLVER_RUNNING = "running"
-RESOLVER_FAILED = "failed"
-RESOLVER_MISSING = "missing"
-DNS_PORT = 53
-# The agent asks the same resolver for its own domains, on the loopback of the container.
-RESOLVER_ADDRESS = ("127.0.0.1", DNS_PORT)
-LOOKUP_TIMEOUT = 3.0
-# Seconds to wait for the port of a resolver just started before its first lookups.
-PORT_CHECK_TIMEOUT = 0.5
-# Seconds before a round of lookups the resolver failed is tried again.
-LOOKUP_RETRY = 60
-# DNS message layout (RFC 1035 4.1): the header, a question's type and class, a record's head.
-_HEADER_SIZE = 12
-_QUESTION_TAIL = 4
-_RECORD_HEAD = 10
-_IPV4_SIZE = 4
-_UDP_ANSWER_SIZE = 65535
-_RECURSION_DESIRED = 0x0100
-_TRUNCATED = 0x0200
-_RCODE = 0x000F
-_NXDOMAIN = 3
-_POINTER = 0xC0
-_TYPE_A = 1
-_CLASS_IN = 1
 # Directions of an own domain (`amnezia_core.split_lists.Direction`).
 LOCAL = "local"
 ABROAD = "abroad"
@@ -282,17 +248,6 @@ class Flow:
     client: str
     member: str
     answered: bool
-
-
-@dataclass
-class Health:
-    alive: bool = False
-    failures: int = 0
-    checked_at: int | None = None
-
-    def record(self, alive: bool, now: int) -> None:
-        self.alive, self.checked_at = alive, now
-        self.failures = 0 if alive else self.failures + 1
 
 
 class Watch:
@@ -513,14 +468,14 @@ def ruleset(routes: Mapping[int, Backend | None], splits: Sequence[SplitRoute] =
     """The whole nftables table for one `nft -f`: the active member of each forwarded port and
     the marks of each split group.
 
-    Declaring and deleting the table first replaces it atomically, with no moment without rules,
-    and a new network list with it. Masquerade keeps the relay in the path: without it the
-    member answers the client directly. A packet from a split group's clone to an address out of
-    the private networks and its local domains gets the group's mark, which routes it into the
-    uplink, when the address is out of its list in the blacklist mode, or in its list in the
-    whitelist mode; so does one to an address of its abroad domains, whatever the list says. A
-    DNS query from the clone to one of the group's DNS addresses is redirected to the relay's
-    resolver; the local routing table comes before the mark, so the query stays on the relay.
+    The table is replaced atomically, and a new network list with it. Masquerade keeps the relay
+    in the path: without it the member answers the client directly. A packet from a split
+    group's clone to an address out of the private networks and its local domains gets the
+    group's mark, which routes it into the uplink, when the address is out of its list in the
+    blacklist mode, or in its list in the whitelist mode; so does one to an address of its
+    abroad domains, whatever the list says. A DNS query from the clone to one of the group's DNS
+    addresses is redirected to the relay's resolver; the local routing table comes before the
+    mark, so the query stays on the relay.
     With `dns_all` every query from the clone to port 53 is redirected, whatever its address: a
     DNS server set on a device would answer from abroad. DoH and DoT use other ports and stay.
     In the whitelist mode any other DNS query is marked: plain DNS straight out of the relay
@@ -533,7 +488,7 @@ def ruleset(routes: Mapping[int, Backend | None], splits: Sequence[SplitRoute] =
         for port in ports
         for name in (COUNTERS if port in split_ports else (FROM_CLIENTS, TO_CLIENTS))
     ]
-    sets: list[str] = _set("local", LOCAL_NETWORKS) if splits else []
+    sets: list[str] = network_set("local", LOCAL_NETWORKS) if splits else []
     dnat: list[str] = []
     marks: list[str] = []
     masquerade: list[str] = []
@@ -556,9 +511,9 @@ def ruleset(routes: Mapping[int, Backend | None], splits: Sequence[SplitRoute] =
                 f'\t\tiifname "{clone}" {servers}{proto} dport {DNS_PORT} redirect to :{DNS_PORT}'
                 for proto in ("udp", "tcp")
             ]
-        sets += _set(f"ru_{port}", split.networks)
-        sets += _set(f"dl_{port}", split.local)
-        sets += _set(f"da_{port}", split.abroad)
+        sets += network_set(f"ru_{port}", split.networks)
+        sets += network_set(f"dl_{port}", split.local)
+        sets += network_set(f"da_{port}", split.abroad)
         mark = f"meta mark set {MARK_BASE + port}"
         listed = "" if split.list_mode == INCLUDE else "!= "
         marks.append(f'\t\tiifname "{clone}" ip daddr != @local ip daddr @da_{port} {mark}')
@@ -582,10 +537,7 @@ def ruleset(routes: Mapping[int, Backend | None], splits: Sequence[SplitRoute] =
             f'\t\tiifname != "{uplink}" oifname "{clone}" counter name "{DIRECT_TO_CLIENTS}_{port}"'
         )
         count.append(f'\t\toifname "{uplink}" tcp flags syn tcp option maxseg size set rt mtu')
-    lines = [
-        f"table ip {TABLE}",
-        f"delete table ip {TABLE}",
-        f"table ip {TABLE} {{",
+    body = [
         *counters,
         *sets,
         "\tchain prerouting {",
@@ -604,31 +556,8 @@ def ruleset(routes: Mapping[int, Backend | None], splits: Sequence[SplitRoute] =
         "\t\ttype filter hook forward priority filter; policy accept;",
         *count,
         "\t}",
-        "}",
     ]
-    return "\n".join(lines) + "\n"
-
-
-def _set(name: str, networks: Sequence[str]) -> list[str]:
-    lines = [f"\tset {name} {{", "\t\ttype ipv4_addr", "\t\tflags interval", "\t\tauto-merge"]
-    if networks:
-        lines.append("\t\telements = { " + ",\n\t\t\t".join(networks) + " }")
-    return [*lines, "\t}"]
-
-
-def parse_networks(text: str) -> tuple[str, ...]:
-    """The network list of a split group, merged; ValueError if it is empty or a line is bad.
-
-    One network per line, `#` starts a comment (`amnezia_core.relay.NetworkList`).
-    """
-    networks = []
-    for line in text.splitlines():
-        entry = line.split("#", 1)[0].strip()
-        if entry:
-            networks.append(ipaddress.IPv4Network(entry))
-    if not networks:
-        raise ValueError("the list is empty")
-    return tuple(str(network) for network in ipaddress.collapse_addresses(networks))
+    return nft.table(TABLE, body)
 
 
 class Network(Protocol):
@@ -681,17 +610,10 @@ class Network(Protocol):
         ...
 
 
-@dataclass
-class Traffic:
-    """Bytes of each named counter, kept across rule replacements, which reset the nft counters."""
+class Traffic(CounterTotals):
+    """Bytes of the clients of each port, from the named counters (`COUNTERS` and a port)."""
 
-    base: dict[str, int] = field(default_factory=dict)
-
-    def keep(self, current: Mapping[str, int]) -> None:
-        for name, counted in current.items():
-            self.base[name] = self.base.get(name, 0) + counted
-
-    def total(self, port: int, current: Mapping[str, int]) -> tuple[int, int]:
+    def clients(self, port: int, current: Mapping[str, int]) -> tuple[int, int]:
         """Bytes from and to the clients of the port."""
         return self._pair(FROM_CLIENTS, TO_CLIENTS, port, current)
 
@@ -702,11 +624,7 @@ class Traffic:
     def _pair(
         self, outgoing: str, incoming: str, port: int, current: Mapping[str, int]
     ) -> tuple[int, int]:
-        return self._bytes(outgoing, port, current), self._bytes(incoming, port, current)
-
-    def _bytes(self, counter: str, port: int, current: Mapping[str, int]) -> int:
-        name = f"{counter}_{port}"
-        return self.base.get(name, 0) + current.get(name, 0)
+        return self.total(f"{outgoing}_{port}", current), self.total(f"{incoming}_{port}", current)
 
 
 def parse_domains(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -723,375 +641,6 @@ def parse_domains(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
             raise ValueError(f"line {number} is not a direction and a domain")
         found[entry[0]].add(entry[1])
     return tuple(sorted(found[LOCAL])), tuple(sorted(found[ABROAD]))
-
-
-class ResolverError(Exception):
-    """The relay's resolver did not answer a lookup or failed it; never names the domain."""
-
-
-def dns_query(name: str, ident: int) -> bytes:
-    """A DNS query for the A records of a name, asking for recursion."""
-    labels = b"".join(
-        bytes([len(label)]) + label for label in name.rstrip(".").encode("idna").split(b".")
-    )
-    header = struct.pack("!6H", ident, _RECURSION_DESIRED, 1, 0, 0, 0)
-    return header + labels + b"\0" + struct.pack("!2H", _TYPE_A, _CLASS_IN)
-
-
-def dns_addresses(packet: bytes, ident: int) -> tuple[str, ...]:
-    """The A records of an answer to the query `ident`; none for a name that does not exist.
-
-    ResolverError for an answer to another query, a failure code or a broken packet.
-    """
-    try:
-        answer_id, flags, questions, answers = struct.unpack_from("!4H", packet)
-        if answer_id != ident:
-            raise ResolverError("the resolver answered another query")
-        code = flags & _RCODE
-        if code == _NXDOMAIN:
-            return ()
-        if code:
-            raise ResolverError(f"the resolver failed the lookup with code {code}")
-        offset = _HEADER_SIZE
-        for _ in range(questions):
-            offset = _skip_name(packet, offset) + _QUESTION_TAIL
-        found = set()
-        for _ in range(answers):
-            offset = _skip_name(packet, offset)
-            kind, klass, _ttl, length = struct.unpack_from("!2HIH", packet, offset)
-            offset += _RECORD_HEAD
-            if kind == _TYPE_A and klass == _CLASS_IN and length == _IPV4_SIZE:
-                found.add(socket.inet_ntoa(packet[offset : offset + length]))
-            offset += length
-    except (struct.error, IndexError, OSError) as error:
-        raise ResolverError("the resolver sent a broken answer") from error
-    return tuple(sorted(found))
-
-
-def _skip_name(packet: bytes, offset: int) -> int:
-    """The offset after a name: its labels up to the root or a compression pointer."""
-    while True:
-        length = packet[offset]
-        if length & _POINTER == _POINTER:
-            return offset + 2
-        if length == 0:
-            return offset + 1
-        offset += length + 1
-
-
-def resolve(
-    name: str, server: tuple[str, int] = RESOLVER_ADDRESS, timeout: float = LOOKUP_TIMEOUT
-) -> tuple[str, ...]:
-    """The IPv4 addresses of a name, by the relay's resolver, the one its clients ask: never
-    the DNS of Docker, whose answers may differ for a site with geo DNS. An answer cut short
-    over UDP is asked again over TCP. ResolverError when the resolver does not answer."""
-    ident = int.from_bytes(os.urandom(2), "big")
-    query = dns_query(name, ident)
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-            udp.settimeout(timeout)
-            udp.connect(server)
-            udp.send(query)
-            packet = udp.recv(_UDP_ANSWER_SIZE)
-        if len(packet) >= _HEADER_SIZE and struct.unpack_from("!H", packet, 2)[0] & _TRUNCATED:
-            packet = _ask_over_tcp(query, server, timeout)
-    except OSError as error:
-        raise ResolverError(f"the resolver does not answer: {error}") from error
-    return dns_addresses(packet, ident)
-
-
-def _ask_over_tcp(query: bytes, server: tuple[str, int], timeout: float) -> bytes:
-    with socket.create_connection(server, timeout) as tcp:
-        tcp.sendall(struct.pack("!H", len(query)) + query)
-        (length,) = struct.unpack("!H", _receive(tcp, 2))
-        return _receive(tcp, length)
-
-
-def _receive(connection: socket.socket, size: int) -> bytes:
-    data = b""
-    while len(data) < size:
-        chunk = connection.recv(size - len(data))
-        if not chunk:
-            raise ConnectionError("the resolver closed the connection")
-        data += chunk
-    return data
-
-
-class Pool(Protocol):
-    def submit(self, fn: Callable[[str], tuple[str, ...]], name: str, /) -> Future[Any]: ...
-
-    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None: ...
-
-
-class Domains:
-    """The own domains of the split groups and their addresses.
-
-    The names are looked up in the background through the relay's own resolver, the one the
-    clients ask, all at once every `interval` seconds and right after a group gets a new list,
-    so a slow resolver never holds up the probes. No round starts while the resolver is not
-    `ready`. A name that does not resolve keeps the addresses it had; when the resolver fails,
-    `failure` says so and the round is tried again a minute later. Nothing about the
-    names is logged or kept in the failure: they are resources the users visit.
-    """
-
-    def __init__(
-        self,
-        clock: Callable[[], float],
-        lookup: Callable[[str], tuple[str, ...]] = resolve,
-        pool: Pool | None = None,
-        interval: float = RESOLVE_INTERVAL,
-        ready: Callable[[], bool] = lambda: True,
-    ) -> None:
-        self._clock = clock
-        self._lookup = lookup
-        self._pool = pool if pool is not None else ThreadPoolExecutor(RESOLVE_WORKERS)
-        self._interval = interval
-        self._ready = ready
-        self.failure = ""
-        self._lists: dict[int, tuple[tuple[str, ...], tuple[str, ...]]] = {}
-        self._addresses: dict[str, tuple[str, ...]] = {}
-        self._round: dict[str, Future[Any]] = {}
-        self._due = 0.0
-
-    def set(self, port: int, local: tuple[str, ...], abroad: tuple[str, ...]) -> bool:
-        """Give the group its domains; True when its addresses change."""
-        before = self.addresses(port)
-        self._lists[port] = (local, abroad)
-        if not set(local + abroad) <= self._addresses.keys():
-            self._due = 0.0
-        return self.addresses(port) != before
-
-    def drop(self, port: int) -> None:
-        self._lists.pop(port, None)
-
-    def close(self) -> None:
-        """Drop the lookups not started yet; one under way ends by its own timeout."""
-        self._pool.shutdown(wait=False, cancel_futures=True)
-
-    def poll(self) -> bool:
-        """Take a finished round and start one that is due; True when addresses changed."""
-        changed = False
-        if self._round and all(future.done() for future in self._round.values()):
-            changed = self._take()
-        if not self._round and self._lists and self._clock() >= self._due and self._ready():
-            names = sorted(
-                {name for pair in self._lists.values() for part in pair for name in part}
-            )
-            self._round = {name: self._pool.submit(self._lookup, name) for name in names}
-            self._due = self._clock() + self._interval
-            if all(future.done() for future in self._round.values()):
-                changed = self._take() or changed
-        return changed
-
-    def addresses(self, port: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        """The addresses of the group's local and abroad domains."""
-        local, abroad = self._lists.get(port, ((), ()))
-        return self._of(local), self._of(abroad)
-
-    def _of(self, names: Iterable[str]) -> tuple[str, ...]:
-        return tuple(
-            sorted({address for name in names for address in self._addresses.get(name, ())})
-        )
-
-    def _take(self) -> bool:
-        before = {port: self.addresses(port) for port in self._lists}
-        failures = []
-        for name, future in self._round.items():
-            error = future.exception()
-            if isinstance(error, ResolverError):
-                failures.append(str(error))
-            elif error is None and (found := future.result()):
-                self._addresses[name] = found
-        self.failure = self._failure(failures, len(self._round))
-        if failures:
-            self._due = min(self._due, self._clock() + LOOKUP_RETRY)
-        self._round = {}
-        wanted = {name for pair in self._lists.values() for part in pair for name in part}
-        for name in set(self._addresses) - wanted:
-            del self._addresses[name]
-        return any(self.addresses(port) != addresses for port, addresses in before.items())
-
-    @staticmethod
-    def _failure(failures: list[str], total: int) -> str:
-        if not failures:
-            return ""
-        return f"{len(failures)} of {total} lookups failed: {failures[0]}"[:RESOLVER_ERROR_LIMIT]
-
-
-def resolver_config(subnets: Iterable[str]) -> str:
-    """The unbound config: answers the clients of these subnets only, asks the upstreams over
-    DNS-over-TLS and logs nothing of the queries and answers, not even to the standard output.
-    """
-    # The agent itself asks on the loopback for the own domains of the groups.
-    clients = ["127.0.0.0/8", *sorted(set(subnets))]
-    allowed = [f"\taccess-control: {subnet} allow" for subnet in clients]
-    upstreams = [f"\tforward-addr: {upstream}" for upstream in RESOLVER_UPSTREAMS]
-    lines = [
-        "server:",
-        "\tinterface-automatic: yes",
-        f"\tport: {DNS_PORT}",
-        "\tdo-ip6: no",
-        '\tusername: "unbound"',
-        '\tchroot: ""',
-        "\tdo-daemonize: no",
-        "\tuse-syslog: no",
-        '\tlogfile: "/dev/null"',
-        "\tverbosity: 0",
-        "\tlog-queries: no",
-        "\tlog-replies: no",
-        "\tlog-servfail: no",
-        "\tlog-local-actions: no",
-        "\tval-log-level: 0",
-        "\tstatistics-interval: 0",
-        "\thide-identity: yes",
-        "\thide-version: yes",
-        '\tmodule-config: "iterator"',
-        f'\ttls-cert-bundle: "{RESOLVER_CERTIFICATES}"',
-        "\taccess-control: 0.0.0.0/0 refuse",
-        *allowed,
-        "forward-zone:",
-        '\tname: "."',
-        "\tforward-tls-upstream: yes",
-        *upstreams,
-    ]
-    return "\n".join(lines) + "\n"
-
-
-class Process(Protocol):
-    def poll(self) -> int | None: ...
-
-    def terminate(self) -> None: ...
-
-    def kill(self) -> None: ...
-
-    def wait(self, timeout: float | None = None) -> int: ...
-
-
-def start_unbound(config: Path) -> Process:
-    """unbound in the foreground with no pid file and its output dropped; OSError if it is not
-    installed or the config is bad."""
-    check = subprocess.run(
-        ["unbound-checkconf", str(config)], capture_output=True, text=True, check=False
-    )
-    if check.returncode != 0:
-        raise OSError(f"bad config: {(check.stdout + check.stderr).strip()}")
-    return subprocess.Popen(
-        ["unbound", "-d", "-p", "-c", str(config)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )  # fmt: skip
-
-
-def dns_port_open(server: tuple[str, int] = RESOLVER_ADDRESS) -> bool:
-    """unbound accepts connections on its port: it has read its config and answers."""
-    try:
-        with socket.create_connection(server, PORT_CHECK_TIMEOUT):
-            return True
-    except OSError:
-        return False
-
-
-class Resolver:
-    """The DNS resolver of the split groups' clients, running while some group is split.
-
-    A resolver that did not start or stopped is started again after `RESOLVER_RETRY` seconds;
-    until then the queries are not redirected and go where the keys send them. An old relay
-    image has no unbound: the clients' DNS stays as it was, and the state says it is missing.
-    A resolver just started is `ready` for the agent's own lookups once its port is open, so
-    the first of them does not fail while unbound is still starting.
-    """
-
-    def __init__(
-        self,
-        folder: Path,
-        clock: Callable[[], float],
-        log: Callable[[str], None],
-        start: Callable[[Path], Process] = start_unbound,
-        listening: Callable[[], bool] = dns_port_open,
-    ) -> None:
-        self._config = folder / RESOLVER_CONFIG
-        self._clock = clock
-        self._log = log
-        self._start = start
-        self._listening = listening
-        self._listened = False
-        self._process: Process | None = None
-        self._text: str | None = None
-        self._wanted = False
-        self._retry_at = 0.0
-        self._failure: str | None = None
-        self._missing = False
-
-    def serve(self, subnets: Sequence[str]) -> bool:
-        """Answer the clients of these subnets, or stop for none; True while it runs."""
-        self._wanted = bool(subnets)
-        if not subnets:
-            self.stop()
-            return False
-        text = resolver_config(subnets)
-        if self._process is not None and text == self._text:
-            return True
-        self.stop()
-        if self._clock() < self._retry_at:
-            return False
-        _write_secret(self._config, text)
-        try:
-            self._process = self._start(self._config)
-        except FileNotFoundError:
-            self._missing = True
-            self._fail("resolver not started: unbound is not installed")
-            return False
-        except OSError as error:
-            self._missing = False
-            self._fail(f"resolver not started: {error}")
-            return False
-        self._text, self._failure, self._missing = text, None, False
-        return True
-
-    def stale(self) -> bool:
-        """True when it stopped by itself or is due to start again: the rules change."""
-        if self._process is not None and (code := self._process.poll()) is not None:
-            self._process = self._text = None
-            self._fail(f"resolver stopped with code {code}")
-            return True
-        return self._wanted and self._process is None and self._clock() >= self._retry_at
-
-    def running(self) -> bool:
-        return self._process is not None and self._process.poll() is None
-
-    def ready(self) -> bool:
-        """Running and its port open; once open, the port is not checked again until a restart."""
-        if not self.running():
-            return False
-        self._listened = self._listened or self._listening()
-        return self._listened
-
-    def state(self) -> dict[str, str]:
-        """The status for the state file and, when it failed, why; never what it answered."""
-        if not self._wanted:
-            return {"status": RESOLVER_OFF}
-        if self._process is not None:
-            return {"status": RESOLVER_RUNNING}
-        if self._missing:
-            return {"status": RESOLVER_MISSING}
-        return {"status": RESOLVER_FAILED, "error": (self._failure or "")[:RESOLVER_ERROR_LIMIT]}
-
-    def stop(self) -> None:
-        process, self._process, self._text = self._process, None, None
-        self._listened = False
-        if process is None or process.poll() is not None:
-            return
-        process.terminate()
-        try:
-            process.wait(RESOLVER_STOP_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait()
-
-    def _fail(self, message: str) -> None:
-        self._retry_at = self._clock() + RESOLVER_RETRY
-        if message != self._failure:
-            self._log(message)
-        self._failure = message
 
 
 class Agent:
@@ -1129,8 +678,7 @@ class Agent:
         self._domains = (
             domains if domains is not None else Domains(clock, ready=self._resolver.ready)
         )
-        # Modification times of the split groups' files as last taken.
-        self._seen: dict[str, float | None] = {}
+        self._files = ChangedFiles(folder)
         # Ports whose routing changed: their clients' conntrack entries go with the new rules.
         self._rerouted: set[int] = set()
         self._traffic = Traffic()
@@ -1239,11 +787,11 @@ class Agent:
             mode = self._modes.pop(port, SPLIT)
             self._lanes[port] = Lane(settings.failures, settings.recovery, mode)
             self._rerouted.add(port)
-            self._seen.pop(_networks_file(port), None)
-            self._seen.pop(_domains_file(port), None)
+            self._files.forget(_networks_file(port))
+            self._files.forget(_domains_file(port))
         else:
             lane.update(settings.failures, settings.recovery)
-        self._seen.pop(_peers_file(port), None)
+        self._files.forget(_peers_file(port))
 
     def _forget_split(self, port: int) -> None:
         self._lanes.pop(port, None)
@@ -1256,13 +804,13 @@ class Agent:
         """Apply a changed peers file, network list or domain list of each split group."""
         for port, lane in self._lanes.items():
             group = self._watches[port].group
-            cloned = self._changed(_peers_file(port)) and self._clone(group, lane)
+            cloned = self._files.changed(_peers_file(port)) and self._clone(group, lane)
             # A clone created anew has no tc rules: the limits go on again after every clone.
-            if self._changed(_speed_file(port)) or cloned:
+            if self._files.changed(_speed_file(port)) or cloned:
                 self._take_speed(port)
-            if self._changed(_networks_file(port)):
+            if self._files.changed(_networks_file(port)):
                 self._take_networks(port)
-            if self._changed(_domains_file(port)):
+            if self._files.changed(_domains_file(port)):
                 self._take_domains(port)
 
     def _clone(self, group: Group, lane: Lane) -> bool:
@@ -1310,16 +858,6 @@ class Agent:
         if lost:
             self._restored[port] = now
         self._log(f"group {port}: clone and uplink restored")
-
-    def _changed(self, name: str) -> bool:
-        try:
-            moment: float | None = (self._folder / name).stat().st_mtime
-        except FileNotFoundError:
-            moment = None
-        if name in self._seen and self._seen[name] == moment:
-            return False
-        self._seen[name] = moment
-        return True
 
     def _take_speed(self, port: int) -> None:
         script = self._folder / _speed_file(port)
@@ -1459,7 +997,10 @@ class Agent:
     def _write_state(self, now: int) -> None:
         current = self._network.counters()
         groups = [
-            {**watch.state(self._traffic.total(port, current)), **self._split_state(port, current)}
+            {
+                **watch.state(self._traffic.clients(port, current)),
+                **self._split_state(port, current),
+            }
             for port, watch in sorted(self._watches.items())
         ]
         data: dict[str, Any] = {
@@ -1470,10 +1011,7 @@ class Agent:
         }
         if self._answer is not None:
             data["switch"] = self._answer
-        text = json.dumps(data)
-        temporary = self._state.with_suffix(".tmp")
-        temporary.write_text(text + "\n", encoding="utf-8")
-        temporary.replace(self._state)
+        write_state(self._state, data)
 
     def _resolver_state(self) -> dict[str, str]:
         state = self._resolver.state()
@@ -1516,100 +1054,52 @@ def _domains_file(port: int) -> str:
     return f"domains-{port}.txt"
 
 
-class AwgUplink:
-    """The uplink as an AmneziaWG client of the group, with the group's parameters: filters on
-    the way pass it like any client (docs/SPLIT.md section 10). Another kind of uplink, such as
-    XRay Reality, would be a class with the same methods."""
-
-    def __init__(self, folder: Path) -> None:
-        self._folder = folder
-
-    def open(self, group: Group) -> None:
-        split, name = _split_of(group), group.uplink_interface
-        created = not _ok("ip", "link", "show", name)
-        if created:
-            _run("amneziawg-go", name)
-        uplink = split.uplink
-        lines = ["[Interface]", f"PrivateKey = {uplink['private_key']}"]
-        lines += [f"{key} = {value}" for key, value in uplink["awg_params"].items()]
-        changed = _write_secret(self._folder / f"{name}.conf", "\n".join(lines) + "\n")
-        _write_secret(self._folder / f"{name}.psk", f"{uplink['preshared_key']}\n")
-        if created or changed:
-            # setconf drops the peer: the agent points the uplink again right after.
-            _run("awg", "setconf", name, str(self._folder / f"{name}.conf"))
-        _run("ip", "address", "replace", str(uplink["address"]), "dev", name)
-        _run("ip", "link", "set", name, "up")
-
-    def point(self, group: Group, backend: Backend) -> None:
-        name, key = group.uplink_interface, str(_split_of(group).uplink["server_public_key"])
-        _run(
-            "awg", "set", name, "peer", key, "preshared-key", str(self._folder / f"{name}.psk"),
-            "endpoint", str(backend), "allowed-ips", "0.0.0.0/0", "persistent-keepalive", "25",
-        )  # fmt: skip
-
-    @staticmethod
-    def alive(group: Group, target: str) -> bool:
-        interface = group.uplink_interface
-        return _ok("ping", "-c", "1", "-W", str(UPLINK_TIMEOUT), "-I", interface, target)
-
-    @staticmethod
-    def close(port: int) -> None:
-        _ok("ip", "link", "del", f"lu{port}")
-
-
 class Shell:
     """The real container network: amneziawg-go, awg, ip, nft, conntrack and ping."""
 
     def __init__(self, folder: Path = FOLDER, timeout: float = PROBE_TIMEOUT) -> None:
         self._folder = folder
         self._timeout = timeout
-        self._uplinks = {"awg": AwgUplink(folder)}
+        self._uplinks = {"awg": AwgChannel(folder)}
 
     def prepare(self, group: Group) -> None:
-        name = group.interface
-        if not _ok("ip", "link", "show", name):
-            _run("amneziawg-go", name)
-        service = group.service
-        lines = ["[Interface]", f"PrivateKey = {service['private_key']}"]
-        lines += [f"{key} = {value}" for key, value in service["awg_params"].items()]
-        _write_secret(self._folder / f"{name}.conf", "\n".join(lines) + "\n")
-        _write_secret(self._folder / f"{name}.psk", f"{service['preshared_key']}\n")
-        _run("awg", "setconf", name, str(self._folder / f"{name}.conf"))
-        _run("ip", "link", "set", name, "up")
+        name, service = group.interface, group.service
+        awg.create(name)
+        text = awg.interface_config(service["private_key"], service["awg_params"])
+        write_secret(self._folder / f"{name}.conf", text)
+        write_secret(self._folder / f"{name}.psk", f"{service['preshared_key']}\n")
+        run("awg", "setconf", name, str(self._folder / f"{name}.conf"))
+        run("ip", "link", "set", name, "up")
 
     def running(self, interface: str, port: int | None = None) -> bool:
-        # `awg` asks the process of the interface: a dead or lost one gives an error.
-        found = subprocess.run(
-            ["awg", "show", interface, "listen-port"], capture_output=True, text=True, check=False
-        )
-        return found.returncode == 0 and (port is None or found.stdout.strip() == str(port))
+        return awg.running(interface, port)
 
     def drop(self, port: int) -> None:
-        _ok("ip", "link", "del", f"lr{port}")
+        awg.remove(f"lr{port}")
         self.unclone(port)
 
     def probe(self, group: Group, backend: Backend) -> bool:
         name, key = group.interface, str(group.service["server_public_key"])
-        _ok("awg", "set", name, "peer", key, "remove")
+        ok("awg", "set", name, "peer", key, "remove")
         psk = str(self._folder / f"{name}.psk")
         # Listen port 0 binds a new random port, so the handshake is a new flow.
-        _run(
+        run(
             "awg", "set", name, "listen-port", "0", "peer", key, "preshared-key", psk,
             "endpoint", str(backend), "persistent-keepalive", "25",
         )  # fmt: skip
         deadline = time.monotonic() + self._timeout
         while time.monotonic() < deadline:
-            if _handshaken(_run("awg", "show", name, "latest-handshakes")):
+            if awg.handshaken(run("awg", "show", name, "latest-handshakes")):
                 return True
             time.sleep(_PROBE_POLL)
         return False
 
     def forward(self, rules: str) -> None:
-        subprocess.run(["nft", "-f", "-"], input=rules, text=True, check=True)
+        nft.apply(rules)
 
     def forget(self, port: int) -> None:
         # conntrack exits 1 when there was nothing to delete.
-        _ok("conntrack", "-D", "-p", "udp", "--orig-port-dst", str(port))
+        ok("conntrack", "-D", "-p", "udp", "--orig-port-dst", str(port))
 
     def flows(self, port: int) -> list[Flow]:
         found = subprocess.run(
@@ -1619,82 +1109,52 @@ class Shell:
         return parse_flows(found.stdout)
 
     def counters(self) -> dict[str, int]:
-        found = subprocess.run(
-            ["nft", "-j", "list", "counters", "table", "ip", TABLE],
-            capture_output=True, text=True, check=False,
-        )  # fmt: skip
-        return parse_counters(found.stdout) if found.returncode == 0 else {}
+        return nft.read_counters(TABLE)
 
     def clone(self, group: Group) -> None:
         split, name = _split_of(group), group.clone_interface
-        if not _ok("ip", "link", "show", name):
-            _run("amneziawg-go", name)
-        lines = ["[Interface]", f"PrivateKey = {split.clone['private_key']}"]
-        lines += [f"ListenPort = {group.port}"]
-        lines += [f"{key} = {value}" for key, value in split.clone["awg_params"].items()]
+        awg.create(name)
+        text = awg.interface_config(
+            split.clone["private_key"], split.clone["awg_params"], listen_port=group.port
+        )
         try:
             peers = (self._folder / _peers_file(group.port)).read_text(encoding="utf-8")
         except FileNotFoundError:
             peers = ""
-        _write_secret(self._folder / f"{name}.conf", "\n".join(lines) + "\n\n" + peers)
+        write_secret(self._folder / f"{name}.conf", f"{text}\n{peers}")
         # syncconf keeps the sessions of the peers that stay.
-        _run("awg", "syncconf", name, str(self._folder / f"{name}.conf"))
-        _run("ip", "address", "replace", str(split.clone["address"]), "dev", name)
-        _run("ip", "link", "set", name, "up")
-        self._uplinks[split.kind].open(group)
+        run("awg", "syncconf", name, str(self._folder / f"{name}.conf"))
+        run("ip", "address", "replace", str(split.clone["address"]), "dev", name)
+        run("ip", "link", "set", name, "up")
+        self._uplinks[split.kind].open(group.uplink_interface, split.uplink)
         mark = str(group.mark)
-        _run("ip", "route", "replace", "default", "dev", group.uplink_interface, "table", mark)
-        if f"fwmark {hex(group.mark)} lookup {mark}" not in _run("ip", "rule", "show"):
-            _run("ip", "rule", "add", "fwmark", mark, "lookup", mark)
+        run("ip", "route", "replace", "default", "dev", group.uplink_interface, "table", mark)
+        if f"fwmark {hex(group.mark)} lookup {mark}" not in run("ip", "rule", "show"):
+            run("ip", "rule", "add", "fwmark", mark, "lookup", mark)
 
     def unclone(self, port: int) -> None:
-        _ok("ip", "link", "del", f"lg{port}")
-        _ok("ip", "link", "del", f"ifb_lg{port}")
+        awg.remove(f"lg{port}")
+        awg.remove(f"ifb_lg{port}")
         for uplink in self._uplinks.values():
-            uplink.close(port)
+            uplink.close(f"lu{port}")
         mark = str(MARK_BASE + port)
-        _ok("ip", "rule", "del", "fwmark", mark, "lookup", mark)
+        ok("ip", "rule", "del", "fwmark", mark, "lookup", mark)
 
     def limit(self, script: Path) -> None:
-        _run("sh", str(script))
+        run("sh", str(script))
 
     def point(self, group: Group, backend: Backend) -> None:
-        self._uplinks[_split_of(group).kind].point(group, backend)
+        split = _split_of(group)
+        self._uplinks[split.kind].point(group.uplink_interface, split.uplink, str(backend))
 
     def uplink_alive(self, group: Group, target: str) -> bool:
-        return self._uplinks[_split_of(group).kind].alive(group, target)
+        return self._uplinks[_split_of(group).kind].alive(group.uplink_interface, target)
 
 
 def _split_of(group: Group) -> Split:
     if group.split is None:
         raise ValueError(f"group {group.port} is not split")
     return group.split
-
-
-def _write_secret(path: Path, text: str) -> bool:
-    """Write a file readable by root only; True if its content changed."""
-    try:
-        if path.read_text(encoding="utf-8") == text:
-            return False
-    except FileNotFoundError:
-        pass
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-        file.write(text)
-    return True
-
-
-def _run(*command: str) -> str:
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
-
-
-def _ok(*command: str) -> bool:
-    return subprocess.run(command, capture_output=True, check=False).returncode == 0
-
-
-def _handshaken(output: str) -> bool:
-    """`awg show <if> latest-handshakes` has a peer with a handshake time other than 0."""
-    return any(line.split()[-1:] not in ([], ["0"]) for line in output.splitlines())
 
 
 def parse_flows(text: str) -> list[Flow]:
@@ -1714,21 +1174,6 @@ def parse_flows(text: str) -> list[Flow]:
         if sent_to != member:
             flows.append(Flow(client, member, "[UNREPLIED]" not in line))
     return flows
-
-
-def parse_counters(text: str) -> dict[str, int]:
-    """Bytes by counter name from `nft -j list counters` of the relay table."""
-    found: dict[str, int] = {}
-    for item in _counters(json.loads(text or "{}").get("nftables", ())):
-        name = str(item.get("name", ""))
-        direction, _, port = name.rpartition("_")
-        if port.isdigit() and direction in COUNTERS:
-            found[name] = int(item.get("bytes", 0))
-    return found
-
-
-def _counters(items: Iterable[Any]) -> Sequence[Mapping[str, Any]]:
-    return [item["counter"] for item in items if isinstance(item, dict) and "counter" in item]
 
 
 def _exit(_signal: int, _frame: object) -> None:

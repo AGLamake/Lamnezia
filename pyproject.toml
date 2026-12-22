@@ -92,7 +92,7 @@ django_settings_module = "config.settings_test"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings_test"
-testpaths = ["apps", "amnezia_core", "config", "scripts", "examples"]
+testpaths = ["apps", "agent_kit", "amnezia_core", "config", "scripts", "examples"]
 addopts = "--strict-markers"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["integration: needs a real sshd container (LAMNEZIA_TEST_SSH_* variables)"]

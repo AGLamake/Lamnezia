@@ -7,10 +7,12 @@ from typing import Any
 
 import pytest
 
+from agent_kit.resolver import Resolver
+from agent_kit.tests.fakes import Unbound
 from amnezia_core.relay import GroupState, RelayConfig, RelayGroup, RelayState
-from apps.relays.agent.relay_agent import Agent, Resolver, Shell
+from apps.relays.agent.relay_agent import Agent, Shell
 from apps.relays.tests.test_agent import PORT, A, B, C, Clock, FakeNetwork, core, service
-from apps.relays.tests.test_agent_split import Unbound, group, write_file
+from apps.relays.tests.test_agent_split import group, write_file
 
 LR, LG, LU = f"lr{PORT}", f"lg{PORT}", f"lu{PORT}"
 # A second, forwarded group next to the split one.

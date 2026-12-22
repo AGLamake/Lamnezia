@@ -39,6 +39,7 @@ PostgreSQL и Redis для разработки: `docker compose -f compose.dev.
 | Путь | Что там |
 |---|---|
 | `amnezia_core/` | Форматы Amnezia (`awg0.conf`, `clientsTable`, `vpn://`, XRay) на чистом Python, без Django и сети. |
+| `agent_kit/` | Общие модули агентов, которые панель ставит на серверы; только стандартная библиотека Python. |
 | `apps/ssh/` | SSH-подключения, закрепление ключей хостов, блокировка сервера. |
 | `apps/operations/` | Фоновые операции и их журнал; все изменения по SSH идут здесь. |
 | `apps/servers/`, `apps/protocols/`, `apps/keys/` | Серверы, экземпляры протоколов, ключи. |

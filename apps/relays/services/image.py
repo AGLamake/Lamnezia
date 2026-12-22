@@ -6,8 +6,11 @@ older image needs a reinstall. The panel keeps the image version a relay was ins
 the digest of the agent it last wrote, and compares them with these.
 """
 
+import functools
 import hashlib
 from pathlib import Path
+
+from apps.protocols.services.agent_bundle import agent_bundle
 
 # Raise it when the Dockerfile or the `docker run` arguments of the relay change.
 # 2: iproute2, unbound and the CA certificates in the image, rp_filter=2 on the container.
@@ -20,8 +23,10 @@ def dockerfile() -> str:
     return (_HERE / "container" / "Dockerfile").read_text(encoding="utf-8")
 
 
+@functools.cache
 def agent_source() -> bytes:
-    return (_HERE / "agent" / "relay_agent.py").read_bytes()
+    """The agent file of this release: the relay agent with the modules agents share."""
+    return agent_bundle(_HERE / "agent" / "relay_agent.py")
 
 
 def agent_digest() -> str:

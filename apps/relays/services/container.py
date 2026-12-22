@@ -15,19 +15,16 @@ from django.utils.translation import gettext as _
 from amnezia_core.containers import AWG2
 from amnezia_core.relay import clone_peers_file, domains_file, networks_file, speed_file
 from apps.operations.services.context import OperationContext
-from apps.protocols.services.container import ProtocolContainer, Transport, log_arguments
+from apps.protocols.services.agent_container import AgentContainer
+from apps.protocols.services.container import Transport
 from apps.relays.errors import RelayError, RelayErrorCode
 from apps.relays.services import image
-from apps.ssh.errors import RemoteFileNotFoundError
 from apps.ssh.services import RemoteHost
 from apps.traffic.services.shaper import LOAD_IFB
 from apps.traffic.services.shaping import tries_ifb
 
 NAME = "lamnezia-relay"
 FOLDER = "/opt/amnezia/relay"
-# The folder of the agent lives in a volume: a container started again on other ports keeps
-# the agent state, so it stays on the member it chose.
-VOLUME = f"{NAME}-data"
 # The panel's web server: HTTP, HTTPS and HTTP/3 (UDP 443) on the panel machine.
 RESERVED_PORTS = frozenset({80, 443})
 
@@ -48,19 +45,20 @@ class RelayContainer:
     def __init__(self, host: RemoteHost, ctx: OperationContext) -> None:
         self._host = host
         self._ctx = ctx
-        self._docker = ProtocolContainer(host, ctx, NAME)
+        # Its volume keeps the agent state: started again on other ports, it stays on its member.
+        self._docker = AgentContainer(host, ctx, NAME, FOLDER)
 
     @property
     def exists(self) -> bool:
-        return bool(self._docker.state())
+        return self._docker.exists
 
     @property
     def running(self) -> bool:
-        return self._docker.state() == "running"
+        return self._docker.running
 
     def start_again(self) -> None:
         """Start the stopped container with its ports, e.g. after Docker was reinstalled."""
-        self._host.docker("start", NAME)
+        self._docker.start_again()
 
     def published_ports(self) -> set[int]:
         """UDP ports the container publishes now; empty when there is no container."""
@@ -114,7 +112,7 @@ class RelayContainer:
             shell.write_file_atomic(f"{FOLDER}/config.json", config, mode=0o600)
             self._ctx.log(_("Groups forwarded: %(count)d.") % {"count": len(ports)})
         with self._ctx.step(_("Update the relay agent")):
-            self._put_agent()
+            self._docker.put_agent(image.agent_source())
 
     def write_split_files(self, files: Mapping[str, str], ports: Iterable[int] = ()) -> None:
         """Write the clone peers, network lists, own domains and speed limits of the split
@@ -146,45 +144,25 @@ class RelayContainer:
     def remove(self) -> None:
         """Drop the container, its image and the volume with the agent and its state."""
         with self._ctx.step(_("Remove the relay container")):
-            self._docker.remove()
-            self._host.sh(shlex.join(["docker", "rmi", "-f", NAME]))
-            self._host.sh(shlex.join(["docker", "volume", "rm", "-f", VOLUME]))
+            self._docker.remove_all()
             if self.exists:
                 raise RelayError(RelayErrorCode.NOT_REMOVED, NAME)
 
     def _start(self, ports: Iterable[int]) -> None:
-        self._docker.remove()
-        self._docker.run_container(self._run_arguments(ports))
+        self._docker.replace(self._options(ports))
         self._ctx.log(_("The relay container is running."))
 
     @staticmethod
-    def _run_arguments(ports: Iterable[int]) -> list[str]:
+    def _options(ports: Iterable[int]) -> list[str]:
         published = [
             argument for port in sorted(ports) for argument in ("-p", f"{port}:{port}/udp")
         ]
         return [
-            "docker", "run", "-d", "--name", NAME, "--restart", "always",
             "--cap-add=NET_ADMIN", "--device", "/dev/net/tun",
             "--sysctl", "net.ipv4.ip_forward=1",
             # Loose reverse path check: answers of a split group come back over its uplink.
-            "--sysctl", "net.ipv4.conf.all.rp_filter=2", "-v", f"{VOLUME}:{FOLDER}",
-            *log_arguments(logs=True), *published, NAME,
+            "--sysctl", "net.ipv4.conf.all.rp_filter=2", *published,
         ]  # fmt: skip
-
-    def _put_agent(self) -> None:
-        """Write the agent if it changed; a running one is restarted to load the new code."""
-        shell, path, source = self._docker.shell, f"{FOLDER}/agent.py", image.agent_source()
-        try:
-            current: bytes | None = shell.read_file(path)
-        except RemoteFileNotFoundError:
-            current = None
-        if current == source:
-            self._ctx.log(_("The agent is up to date."))
-            return
-        shell.write_file_atomic(path, source, mode=0o600)
-        if current is not None:
-            self._docker.restart()
-        self._ctx.log(_("The agent is updated."))
 
     def _published_by_others(self) -> dict[int, str]:
         """UDP ports other containers publish, with the line of `docker ps` naming them.

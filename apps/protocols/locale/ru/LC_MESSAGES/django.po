@@ -1111,6 +1111,12 @@ msgstr "Учётная запись прокси сохранена."
 msgid "The address is not on the external interface of the server. Nothing was changed."
 msgstr "Адреса нет на внешнем интерфейсе сервера. Ничего не изменено."
 
+msgid "The agent is up to date."
+msgstr "Агент актуален."
+
+msgid "The agent is updated."
+msgstr "Агент обновлён."
+
 msgid "The browser cannot measure a server at an IPv6 address: use iperf3."
 msgstr "Браузер не может замерить сервер по IPv6-адресу: используйте iperf3."
 

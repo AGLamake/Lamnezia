@@ -27,6 +27,7 @@
 !pyproject.toml
 !uv.lock
 
+!agent_kit
 !amnezia_core
 !apps
 !assets

@@ -4,13 +4,14 @@ import os
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Interface
 from pathlib import Path
 from typing import NoReturn
 
 import pytest
 
+from agent_kit.resolver import Resolver
+from agent_kit.tests.fakes import Unbound
 from amnezia_core.keys import KeyPair
 from amnezia_core.relay import (
     Clone,
@@ -28,54 +29,14 @@ from apps.relays.agent.relay_agent import (
     UPLINK_SILENCE,
     Agent,
     Backend,
-    Resolver,
     Settings,
     SplitRoute,
-    parse_networks,
     ruleset,
 )
 from apps.relays.tests.test_agent import PORT, A, B, C, Clock, FakeNetwork, core, service
 
 SUBNET = "10.8.1.0/24"
 DNS = ("1.1.1.1", "1.0.0.1")
-
-
-@dataclass
-class FakeProcess:
-    """A resolver process: runs until `code` is set."""
-
-    code: int | None = None
-
-    def poll(self) -> int | None:
-        return self.code
-
-    def terminate(self) -> None:
-        self.code = 0
-
-    def kill(self) -> None:
-        self.code = -9
-
-    def wait(self, timeout: float | None = None) -> int:
-        return self.code or 0
-
-
-@dataclass
-class Unbound:
-    """Starts fake resolver processes with the config they got; raises while `missing`."""
-
-    missing: bool = False
-    started: list[tuple[str, FakeProcess]] = field(default_factory=list)
-
-    def __call__(self, config: Path) -> FakeProcess:
-        if self.missing:
-            raise FileNotFoundError("unbound-checkconf")
-        process = FakeProcess()
-        self.started.append((config.read_text(), process))
-        return process
-
-    @property
-    def running(self) -> list[FakeProcess]:
-        return [process for _, process in self.started if process.code is None]
 
 
 def group(
@@ -574,13 +535,6 @@ def test_ruleset_passes_the_nft_syntax_check() -> None:
     if "Operation not permitted" in check.stderr:
         skip_without_nft("nft needs CAP_NET_ADMIN")
     assert check.returncode == 0, check.stderr
-
-
-def test_parse_networks_merges_and_skips_comments() -> None:
-    assert parse_networks("5.9.0.0/16\n5.8.0.0/16 # x\n\n10.0.0.0/8\n") == (
-        "5.8.0.0/15",
-        "10.0.0.0/8",
-    )
 
 
 def test_settings_refuse_an_unknown_routing() -> None:

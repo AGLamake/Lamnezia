@@ -39,6 +39,7 @@ The same with `make`: `make dev`, `make css`, `make css-watch`, `make services`.
 | Path | What lives there |
 |---|---|
 | `amnezia_core/` | Amnezia formats (`awg0.conf`, `clientsTable`, `vpn://`, XRay) in plain Python, without Django or network. |
+| `agent_kit/` | Modules shared by the agents the panel puts on servers; Python standard library only. |
 | `apps/ssh/` | SSH connections, host key pinning, the server lock. |
 | `apps/operations/` | Background operations and their journal; every SSH change runs here. |
 | `apps/servers/`, `apps/protocols/`, `apps/keys/` | Servers, protocol instances, keys. |

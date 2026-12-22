@@ -668,6 +668,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Development**: the modules a second agent on servers will need (nftables, AmneziaWG channels,
+  own domains, the resolver, the state file) moved out of the relay agent into `agent_kit/`. The
+  panel packs the agent and these modules into one file; relays take it by themselves after the
+  panel is updated, without a reinstall.
+
 - "Not in the clone" on the differences page comes from the clone file the monitor reads on the
   relay, not from the keys of the panel.
 - The load thresholds of an address count the keys and traffic of a group behind a running relay

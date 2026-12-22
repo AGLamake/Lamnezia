@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from apps.protocols.tests.fakes import FakeDebianServer
-from apps.relays.services.container import FOLDER, NAME, VOLUME
+from apps.relays.services.container import FOLDER, NAME
 from apps.ssh.services import CommandResult, Stdin
 from apps.ssh.tests.fakes import result, stdin_bytes
 
@@ -96,7 +96,7 @@ class FakeRelayServer(FakeDebianServer):
     def _run(self, words: list[str]) -> CommandResult:
         assert not self.state and self.has_image
         self.state, self.files, self.run_arguments = "running", {}, words
-        if f"{VOLUME}:{FOLDER}" in words:
+        if f"{NAME}-data:{FOLDER}" in words:
             self.volume = {} if self.volume is None else self.volume
             self.files = self.volume
         self.ports = {

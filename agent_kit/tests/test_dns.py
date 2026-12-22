@@ -1,4 +1,4 @@
-"""The relay agent's lookups of the own domains through the relay's resolver."""
+"""Lookups of an agent through its own resolver."""
 
 import socket
 import struct
@@ -7,7 +7,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from apps.relays.agent.relay_agent import ResolverError, dns_addresses, dns_query, resolve
+from agent_kit.dns import ResolverError, dns_addresses, dns_query, resolve
 
 IDENT = 0x1234
 QUERY = dns_query("example.ru", IDENT)

@@ -4004,12 +4004,6 @@ msgstr "Администратор не настроил приложение Di
 msgid "The administrator has not set up the Telegram bot."
 msgstr "Администратор не настроил Telegram-бота."
 
-msgid "The agent is up to date."
-msgstr "Агент актуален."
-
-msgid "The agent is updated."
-msgstr "Агент обновлён."
-
 msgid "The agent may be of an older release or stopped: update the relay on the server card, then switch again. The clients stay where they are."
 msgstr "Возможно, агент старой версии или остановлен: обновите ретранслятор в карточке сервера и переключите ещё раз. Клиенты остаются там, где были."
 

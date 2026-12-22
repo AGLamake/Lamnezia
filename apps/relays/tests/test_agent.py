@@ -24,7 +24,6 @@ from apps.relays.agent.relay_agent import (
     Flow,
     Group,
     Shell,
-    parse_counters,
     parse_flows,
     ruleset,
 )
@@ -560,24 +559,3 @@ def test_ruleset_replaces_the_table_in_one_transaction() -> None:
     assert "\tcounter from_clients_51820 { }" in lines
     assert "dport 51820 dnat" not in rules
     assert f'ip saddr {A.host} udp sport {A.port} counter name "to_clients_{PORT}"' in rules
-
-
-def test_parse_counters_reads_nft_json() -> None:
-    text = json.dumps(
-        {
-            "nftables": [
-                {"metainfo": {"version": "1.0.9"}},
-                {"counter": {"name": f"from_clients_{PORT}", "packets": 3, "bytes": 120}},
-                {"counter": {"name": f"to_clients_{PORT}", "packets": 2, "bytes": 80}},
-                {"counter": {"name": f"direct_from_clients_{PORT}", "bytes": 40}},
-                {"counter": {"name": "other", "bytes": 5}},
-                {"counter": {"name": "from_clients_x", "bytes": 5}},
-            ]
-        }
-    )
-
-    assert parse_counters(text) == {
-        f"from_clients_{PORT}": 120,
-        f"to_clients_{PORT}": 80,
-        f"direct_from_clients_{PORT}": 40,
-    }
