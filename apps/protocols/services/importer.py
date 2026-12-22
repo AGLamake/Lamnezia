@@ -62,6 +62,7 @@ from apps.protocols.models import (
     ProtocolInstance,
 )
 from apps.protocols.services.service_import import ServiceFiles
+from apps.protocols.services.xray_settings import xhttp_params
 from apps.servers.models import Server
 from apps.ssh.errors import RemoteFileNotFoundError
 from apps.ssh.services import DockerContainer, RemoteHost
@@ -155,6 +156,7 @@ class XrayFiles:
                 "flow": settings.flow,
                 "fingerprint": settings.fingerprint,
                 "short_id": self.config.short_id,
+                **xhttp_params(settings),
             },
             "private_key": self.config.private_key,
             "public_key": self.public_key,
@@ -383,7 +385,7 @@ class ServerImporter:
                 own_client_id,
                 public_key,
             )
-            files.config.settings()  # only Reality over TCP, which the app sets up
+            files.config.settings()  # only Reality over raw TCP or XHTTP
         self._ctx.log(
             _("Clients in the configuration: %(peers)d, named in clientsTable: %(named)d.")
             % {"peers": len(files.config.client_ids), "named": len(files.clients)}

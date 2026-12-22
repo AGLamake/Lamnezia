@@ -16,12 +16,13 @@ from amnezia_core.awg_params import MAX_PORT
 from amnezia_core.openvpn import is_ipv4
 from amnezia_core.proxies import DEFAULT_TLS_DOMAIN, FAKETLS, STANDARD
 from amnezia_core.proxy_options import TelegramProxyOptions, is_hex32, parse_secret_list
-from amnezia_core.xray import DEFAULT_SITE, is_valid_site
+from amnezia_core.xray import DEFAULT_SITE, RAW, is_valid_site
 from apps.protocols.catalog import ContainerGroup
 from apps.protocols.masking import masking_field
 from apps.protocols.services.installation import InstallChoice, InstallRequest, used_ports
 from apps.protocols.services.installer import InstallerClass, installers
 from apps.protocols.services.sni_choice import mass_snis
+from apps.protocols.xray_transport import transport_field
 from apps.servers.models import Server
 
 _TEXT = forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"})
@@ -62,6 +63,7 @@ class InstallForm(forms.Form):
             "site that works over HTTPS; leave empty for the one the Amnezia app uses."
         ),
     )
+    transport = transport_field(required=False)
     domain = forms.CharField(
         label=_("Proxy domain"),
         required=False,
@@ -201,6 +203,7 @@ class InstallForm(forms.Form):
             port,
             logs=data["logs"],
             site=(self._text("site") or DEFAULT_SITE) if "site" in asks else "",
+            transport=(self._text("transport") or RAW) if "transport" in asks else "",
             domain=self._text("domain").lower() if "domain" in asks else "",
             email=self._text("email") if "email" in asks else "",
             offload="offload" in asks and bool(data.get("offload")),

@@ -9,6 +9,7 @@
 <div>
   <h1 class="page-title">{% translate "Key" %}</h1>
 </div>
+{% if warning %}{% include "components/alert.html" with level="warning" text=warning %}{% endif %}
 
 <section class="card space-y-3" x-data="copy">
   <h2 class="text-lg font-semibold">{% translate "Link for the Amnezia app" %}</h2>

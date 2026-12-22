@@ -13,13 +13,15 @@ from django.utils.translation import gettext_lazy as _
 
 from amnezia_core.awg_params import MAX_PORT
 from amnezia_core.openvpn import CIPHERS, HASHES, TRANSPORTS
-from amnezia_core.xray import FINGERPRINTS, FLOWS, is_valid_site
+from amnezia_core.xray import FINGERPRINTS, FLOWS, RAW, is_valid_site
+from amnezia_core.xray_xhttp import XHTTP, XhttpSettings
 from apps.accounts.models import User
 from apps.operations.models import Operation
 from apps.protocols.models import ProtocolInstance
 from apps.protocols.services.openvpn_settings import SUBNET_PREFIX, OpenVpnPanelSettings
 from apps.protocols.services.settings_change import PanelSettings, start_settings_change
 from apps.protocols.services.xray_settings import XrayPanelSettings
+from apps.protocols.xray_transport import transport_field
 
 _PORT_RANGE = _("Port must be in the range of 1 to 65535")
 _PORT = _("Port")
@@ -112,11 +114,16 @@ class SettingsForm(forms.Form):
 
 
 class XraySettingsForm(SettingsForm):
-    """Port, masking site, SNI, flow and fingerprint of XRay Reality, as on the app's page."""
+    """Port, transport, masking site, SNI, flow and fingerprint of XRay Reality.
+
+    As on the app's page, but of the transport only the choice: the XHTTP settings of a server
+    set up elsewhere stay as they are, a new XHTTP one gets the defaults of the app.
+    """
 
     fields_template = "protocols/_settings_xray.html"
 
     port = port_field()
+    transport = transport_field()
     site = forms.CharField(label=_("Masking site"), max_length=253)
     sni = forms.CharField(
         label=_("SNI"),
@@ -128,6 +135,7 @@ class XraySettingsForm(SettingsForm):
         label=_("Flow"),
         required=False,
         choices=[(flow, flow or _("none")) for flow in FLOWS],
+        help_text=_("For RAW only: XHTTP works without it."),
     )
     fingerprint = forms.ChoiceField(
         label=_("Fingerprint"),
@@ -136,7 +144,8 @@ class XraySettingsForm(SettingsForm):
     )
 
     def initial_of(self, instance: ProtocolInstance) -> dict[str, Any]:
-        return XrayPanelSettings.of(instance).to_params()
+        settings = XrayPanelSettings.of(instance)
+        return {**settings.to_params(), "transport": XHTTP if settings.server.xhttp else RAW}
 
     def clean_site(self) -> str:
         site: str = self.cleaned_data["site"].strip()
@@ -165,12 +174,17 @@ class XraySettingsForm(SettingsForm):
             site=data["site"],
             sni=data.get("sni") or "",
             fingerprint=data["fingerprint"],
+            xhttp=self._xhttp if data["transport"] == XHTTP else None,
             logs=data["container_logs"],
         )
 
     @property
     def changes_server(self) -> bool:
         return self.settings.changes_server(XrayPanelSettings.of(self.instance))
+
+    @property
+    def _xhttp(self) -> XhttpSettings:
+        return XrayPanelSettings.of(self.instance).server.xhttp or XhttpSettings()
 
 
 class XraySniForm(forms.Form):

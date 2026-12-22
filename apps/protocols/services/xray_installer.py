@@ -1,4 +1,4 @@
-"""Installing XRay (VLESS over TCP with Reality) with the upstream server scripts.
+"""Installing XRay (VLESS with Reality over raw TCP or XHTTP) with the upstream server scripts.
 
 Follows upstream server_scripts/xray/ and XrayConfigurator::createConfig: configure_container.sh
 creates the client UUID of the installer, the shortId and the Reality key pair in the data
@@ -16,6 +16,8 @@ from amnezia_core.script_vars import container_variables
 from amnezia_core.xray import (
     DEFAULT_PORT,
     DEFAULT_SITE,
+    RAW,
+    TRANSPORTS,
     XRAY_CLIENTS_TABLE_PATH,
     XRAY_CONFIG_PATH,
     XRAY_CONTAINER,
@@ -28,6 +30,7 @@ from amnezia_core.xray import (
     XraySettings,
     is_valid_site,
 )
+from amnezia_core.xray_xhttp import XHTTP, XhttpSettings
 from apps.operations.services.context import OperationContext
 from apps.protocols.catalog import CATALOG
 from apps.protocols.errors import SetupError, SetupErrorCode
@@ -48,6 +51,8 @@ _STARTS_XRAY = "xray -config"
 class XrayInstaller(ContainerInstaller[XrayServerConfig]):
     """amnezia-xray: one VLESS inbound on TCP `port`, masked as `site` (the app's default site).
 
+    `transport` is what carries VLESS: `raw`, the default of the app, or `xhttp`.
+
     Keys and server.json already in the data volume are kept, so a retry or a server set up in
     the Amnezia app keeps its clients. The secrets are never written to the step log.
     """
@@ -58,22 +63,26 @@ class XrayInstaller(ContainerInstaller[XrayServerConfig]):
     transport = Transport.TCP
     default_port = DEFAULT_PORT
     data_volume = True
-    install_fields = ("site",)
+    install_fields = ("site", "transport")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the fields of the install form
         self,
         host: RemoteHost,
         ctx: OperationContext,
         *,
         port: int,
         site: str = DEFAULT_SITE,
+        transport: str = RAW,
         logs: bool = False,
     ) -> None:
         if not is_valid_site(site):
             raise ValueError(f"invalid masking site {site!r}")
+        if transport not in TRANSPORTS:
+            raise ValueError(f"unknown XRay transport {transport!r}")
         self._xray = XrayDocker(host, ctx)
         super().__init__(host, ctx, self._xray, port=port, logs=logs)
         self.site = site.strip()
+        self._xhttp = XhttpSettings() if transport == XHTTP else None
 
     @classmethod
     def published_ports(cls, port: int) -> set[tuple[int, str]]:
@@ -84,8 +93,14 @@ class XrayInstaller(ContainerInstaller[XrayServerConfig]):
     def from_params(
         cls, host: RemoteHost, ctx: OperationContext, params: Mapping[str, Any]
     ) -> Self:
-        site = str(params.get("site") or DEFAULT_SITE)
-        return cls(host, ctx, port=int(params["port"]), site=site, logs=bool(params["logs"]))
+        return cls(
+            host,
+            ctx,
+            port=int(params["port"]),
+            site=str(params.get("site") or DEFAULT_SITE),
+            transport=str(params.get("transport") or RAW),
+            logs=bool(params["logs"]),
+        )
 
     def script_variables(self) -> dict[str, str]:
         return {
@@ -116,7 +131,9 @@ class XrayInstaller(ContainerInstaller[XrayServerConfig]):
             raise SetupError(SetupErrorCode.XRAY_KEYGEN_FAILED)
         config = self._existing_config()
         if config is None:
-            settings = XraySettings(port=self.port, site=self.site, sni=self.site)
+            settings = XraySettings(
+                port=self.port, site=self.site, sni=self.site, xhttp=self._xhttp
+            )
             config = XrayServerConfig.for_setup(
                 settings,
                 own_client_id=self._key(XRAY_OWN_CLIENT_PATH),

@@ -9,6 +9,7 @@
 
 {% block content %}
 <h1 class="page-title">{% translate "Your key" %}</h1>
+{% if warning %}{% include "components/alert.html" with level="warning" text=warning %}{% endif %}
 
 {# The QR first on a computer (scanned with the phone); on the phone itself the link is what works. #}
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">

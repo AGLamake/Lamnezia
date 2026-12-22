@@ -233,6 +233,7 @@ class KeyRevealView(_ExportView):
                 "key": self.key,
                 "vpn_link": export.vpn_link,
                 "vless_link": export.vless_link,
+                "warning": export.warning,
                 "files": export.files,
                 "qr_codes": export.qr_codes(),
             },

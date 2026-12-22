@@ -6,6 +6,8 @@ import pytest
 
 from amnezia_core.xray import XrayClientProfile, XraySettings
 from amnezia_core.xray_formats import XrayProxyList
+from amnezia_core.xray_xhttp import XhttpSettings
+from amnezia_core.xray_xhttp_blocks import XmuxSettings
 
 PUBLIC_KEY = "Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw"
 HOME = XrayClientProfile(
@@ -54,3 +56,29 @@ def test_without_keys_clash_rejects_and_singbox_blocks() -> None:
     route = json.loads(proxies.singbox())["route"]
     assert "final" not in route
     assert route["rules"][-1] == {"action": "reject"}
+
+
+def test_clash_profile_of_an_xhttp_key() -> None:
+    xmux = XmuxSettings(max_concurrency=("16", "32"), keep_alive_period="45")
+    server = replace(HOME.server, xhttp=XhttpSettings(uplink_chunk_size="4096", xmux=xmux))
+
+    clash = XrayProxyList.of("VPN", [("Home", replace(HOME, server=server))]).clash()
+
+    assert '  network: "xhttp"\n' in clash
+    assert '  alpn: ["h2"]\n  xhttp-opts:\n    path: "/"\n' in clash
+    assert "flow:" not in clash
+    assert '    uplink-chunk-size: "4096"\n' in clash
+    assert "    x-padding-obfs-mode: true\n" in clash
+    assert (
+        '    reuse-settings:\n      max-concurrency: "16-32"\n      h-keep-alive-period: 45\n'
+    ) in clash
+
+
+def test_singbox_profile_leaves_xhttp_keys_out() -> None:
+    xhttp = replace(HOME, server=replace(HOME.server, xhttp=XhttpSettings()))
+
+    config = json.loads(XrayProxyList.of("VPN", [("Home", HOME), ("X", xhttp)]).singbox())
+
+    selector, *rest = config["outbounds"]
+    assert selector["outbounds"] == ["Home"]
+    assert [outbound["tag"] for outbound in rest] == ["Home", "direct"]

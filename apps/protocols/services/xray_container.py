@@ -1,6 +1,7 @@
 """The amnezia-xray container and the xray process in it (upstream server_scripts/xray/)."""
 
 from amnezia_core.xray import XRAY_CONTAINER
+from amnezia_core.xray_xhttp import runs_xhttp
 from apps.operations.services.context import OperationContext
 from apps.protocols.errors import SetupError, SetupErrorCode
 from apps.protocols.services.container import ProtocolContainer
@@ -20,6 +21,12 @@ class XrayDocker(ProtocolContainer):
 
     def xray_is_up(self) -> bool:
         return self.shell.sh(_XRAY_IS_UP).ok
+
+    def require_xhttp(self) -> None:
+        """The container may be years old, and its xray with it."""
+        version = self.shell.run("xray version")
+        if not runs_xhttp(version):
+            raise SetupError(SetupErrorCode.XRAY_TOO_OLD, version.partition("(")[0].strip())
 
     def wait_for_xray(self) -> None:
         wait = (

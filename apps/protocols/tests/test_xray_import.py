@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from amnezia_core.xray import (
     XrayServerConfig,
     client_fingerprint,
 )
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
 from apps.keys.models import AccessKey, KeyStatus
@@ -33,6 +35,7 @@ from apps.operations.models import Operation, OperationStatus
 from apps.protocols.models import InstanceOrigin, ProtocolInstance
 from apps.protocols.services.importer import start_import
 from apps.protocols.services.inventory import server_containers
+from apps.protocols.services.xray_settings import XrayPanelSettings
 from apps.protocols.tests.fake_metadata_host import amnezia_writes, without_metadata_block
 from apps.servers.models import Server
 from apps.servers.tests.factories import ServerFactory
@@ -277,6 +280,23 @@ def test_server_without_the_reality_public_key_fails_with_a_reason(
 
     assert operation.status == OperationStatus.FAILED
     assert not AccessKey.objects.exists()
+
+
+def test_xray_over_xhttp_is_imported_with_its_settings(
+    app_server: XrayAppServer, django_capture_on_commit_callbacks: OnCommit
+) -> None:
+    config = XrayServerConfig.parse(app_server.files[XRAY_CONFIG_PATH])
+    xhttp = XhttpSettings(mode="Packet-up", path="/secret")
+    config.apply_settings(replace(config.settings(), xhttp=xhttp))
+    app_server.files[XRAY_CONFIG_PATH] = config.serialize()
+
+    operation = run_import(ServerFactory(), django_capture_on_commit_callbacks)
+
+    assert operation.status == OperationStatus.SUCCEEDED, operation.error_message
+    server = XrayPanelSettings.of(ProtocolInstance.objects.get()).server
+    assert server.xhttp is not None
+    assert server.xhttp.server_json() == xhttp.server_json()
+    assert AccessKey.objects.count() == 3
 
 
 def test_xray_over_another_transport_is_not_imported(

@@ -2,6 +2,8 @@ import json
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from typing import Any
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
@@ -9,6 +11,7 @@ from amnezia_core.clients_table import ClientRecord, ClientsTable
 from amnezia_core.errors import ConfigFormatError, ProtectedClientError, UnsupportedSetupError
 from amnezia_core.vpn_link import decode_vpn_link, encode_vpn_link
 from amnezia_core.xray import (
+    DEFAULT_FLOW,
     XrayClientProfile,
     XrayServerConfig,
     XraySettings,
@@ -16,6 +19,7 @@ from amnezia_core.xray import (
     is_valid_site,
 )
 from amnezia_core.xray_clients import XrayClientRegistry
+from amnezia_core.xray_xhttp import XhttpSettings
 
 OWN_CLIENT = "6f0c3e52-1b7a-4c8e-9d2f-0a1b2c3d4e5f"
 NEW_CLIENT = "0d4f7a2b-8c3e-4f1a-9b6d-5e2c1a0f9d8e"
@@ -126,7 +130,6 @@ def test_site_without_port_and_legacy_fingerprint() -> None:
 @pytest.mark.parametrize(
     "stream",
     [
-        {"network": "xhttp", "security": "reality"},
         {"network": "tcp", "security": "tls"},
         {"network": "kcp", "security": "none"},
     ],
@@ -489,3 +492,101 @@ def test_empty_flow_is_taken_off_every_client(server_text: str) -> None:
 
     clients = json.loads(config.serialize())["inbounds"][0]["settings"]["clients"]
     assert all("flow" not in client for client in clients)
+
+
+XHTTP = XraySettings(xhttp=XhttpSettings())
+
+
+def xhttp_server() -> XrayServerConfig:
+    return XrayServerConfig.for_setup(
+        XHTTP, own_client_id=OWN_CLIENT, private_key=PRIVATE_KEY, short_id=SHORT_ID
+    )
+
+
+def stream_of(config: XrayServerConfig) -> dict[str, Any]:
+    stream: dict[str, Any] = json.loads(config.serialize())["inbounds"][0]["streamSettings"]
+    return stream
+
+
+def clients_of(config: XrayServerConfig) -> list[dict[str, Any]]:
+    clients: list[dict[str, Any]] = json.loads(config.serialize())["inbounds"][0]["settings"][
+        "clients"
+    ]
+    return clients
+
+
+def test_setup_over_xhttp_has_its_settings_and_no_flow() -> None:
+    config = xhttp_server()
+
+    stream = stream_of(config)
+    assert stream["network"] == "xhttp"
+    assert stream["xhttpSettings"] == XhttpSettings().server_json()
+    assert stream["realitySettings"]["shortIds"] == [SHORT_ID]
+    assert ["flow" in client for client in clients_of(config)] == [False]
+
+
+def test_xhttp_server_is_read_and_gives_clients_no_flow() -> None:
+    settings = xhttp_server().settings()
+
+    assert settings.xhttp is not None
+    assert settings.xhttp.server_json() == XhttpSettings().server_json()
+    # Kept for a later switch to raw TCP, where the app needs vision.
+    assert (settings.flow, settings.client_flow, settings.server_flow) == (DEFAULT_FLOW, "", "")
+
+
+def test_xhttp_client_config_and_app_settings(profile: XrayClientProfile) -> None:
+    config = replace(profile, server=XHTTP).vpn_config("Home")
+
+    container = config["containers"][0]["xray"]
+    assert container["xray_transport"] == "xhttp"
+    assert container["xhttp"] == XhttpSettings().to_json()
+    outbound = json.loads(container["last_config"])["outbounds"][0]
+    assert outbound["settings"]["vnext"][0]["users"] == [{"id": NEW_CLIENT, "encryption": "none"}]
+    assert outbound["streamSettings"]["network"] == "xhttp"
+    assert outbound["streamSettings"]["xhttpSettings"] == XhttpSettings().client_json()
+
+
+def test_xhttp_vless_link_carries_the_transport(profile: XrayClientProfile) -> None:
+    link = replace(profile, server=XHTTP).vless_link()
+
+    query = dict(parse_qsl(urlsplit(link).query))
+    extra = json.loads(query.pop("extra"))
+    assert query == {
+        "encryption": "none",
+        "security": "reality",
+        "sni": XHTTP.sni,
+        "fp": "chrome",
+        "pbk": PUBLIC_KEY,
+        "sid": SHORT_ID,
+        "type": "xhttp",
+        "host": "www.googletagmanager.com",
+        "path": "/",
+        "mode": "stream-one",
+    }
+    rest = {key: query[key] for key in ("host", "path", "mode")}
+    assert extra | rest == XhttpSettings().client_json()
+
+
+def test_transport_is_switched_both_ways(server_text: str) -> None:
+    config = XrayServerConfig.parse(server_text)
+    raw = config.settings()
+    before = json.loads(config.serialize())
+
+    config.apply_settings(replace(raw, xhttp=XhttpSettings()))
+    assert stream_of(config)["xhttpSettings"] == XhttpSettings().server_json()
+    assert all("flow" not in client for client in clients_of(config))
+
+    config.apply_settings(replace(config.settings(), xhttp=None))
+    assert json.loads(config.serialize()) == before
+
+
+def test_another_change_keeps_xhttp_settings_as_written() -> None:
+    data = json.loads(xhttp_server().serialize())
+    written = {"path": "/secret", "headers": {"X-Custom": "1"}, "scMaxBufferedPosts": 40}
+    data["inbounds"][0]["streamSettings"]["xhttpSettings"] = written
+    config = XrayServerConfig(data)
+
+    config.apply_settings(replace(config.settings(), port=8443))
+
+    assert stream_of(config)["xhttpSettings"] == written
+    assert config.settings().port == 8443

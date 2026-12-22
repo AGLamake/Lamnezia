@@ -455,6 +455,9 @@ msgstr "Исправьте /opt/amnezia/xray/server.json в amnezia-xray или 
 msgid "Flow"
 msgstr "Flow"
 
+msgid "For RAW only: XHTTP works without it."
+msgstr "Только для RAW: XHTTP работает без него."
+
 msgid "For a server behind NAT: its address in the local network."
 msgstr "Для сервера за NAT: его адрес в локальной сети."
 
@@ -741,6 +744,9 @@ msgstr "Вернуть прежний выходной адрес"
 msgid "QUIC: an HTTP/3 connection"
 msgstr "QUIC: соединение HTTP/3"
 
+msgid "RAW (TCP), the default of the Amnezia app"
+msgstr "RAW (TCP), по умолчанию в приложении Amnezia"
+
 msgid "Random template"
 msgstr "Случайный шаблон"
 
@@ -815,6 +821,9 @@ msgstr "Удаление старого контейнера"
 
 msgid "Remove the old image"
 msgstr "Удаление старого образа"
+
+msgid "Remove the protocol keeping its backup, then restore it on this server: the container is built with a current XRay and the keys stay."
+msgstr "Удалите протокол, сохранив копию, и восстановите его на этом сервере: контейнер соберётся с новым XRay, ключи останутся."
 
 msgid "Remove the service"
 msgstr "Удаление сервиса"
@@ -1427,11 +1436,17 @@ msgstr "Обход: включён."
 msgid "Write the protocol configuration"
 msgstr "Записать конфигурацию протокола"
 
+msgid "XHTTP sends the traffic as ordinary HTTP/2 requests: one more option where RAW is blocked. Its keys need Amnezia 5.0 or newer, and sing-box clients do not support it."
+msgstr "XHTTP передаёт трафик обычными запросами HTTP/2: ещё один вариант там, где RAW блокируется. Его ключам нужна Amnezia 5.0 или новее, а клиенты sing-box его не поддерживают."
+
 msgid "XRay could not generate the Reality keys in the container."
 msgstr "XRay не смог сгенерировать ключи Reality в контейнере."
 
 msgid "XRay did not start in the container."
 msgstr "XRay не запустился в контейнере."
+
+msgid "XRay in the container is too old for XHTTP: 26.3.27 or newer is needed."
+msgstr "XRay в контейнере слишком старый для XHTTP: нужен 26.3.27 или новее."
 
 msgid "XRay is already running."
 msgstr "XRay уже запущен."
@@ -1442,6 +1457,9 @@ msgstr "XRay слушает TCP %(port)s и маскируется под %(site
 
 msgid "XRay only: the site the server pretends to be for an observer. Choose a large site that works over HTTPS; leave empty for the one the Amnezia app uses."
 msgstr "Только для XRay: сайт, которым сервер притворяется для наблюдателя. Выберите крупный сайт, работающий по HTTPS; оставьте пустым для сайта приложения Amnezia."
+
+msgid "XRay transport"
+msgstr "Транспорт XRay"
 
 msgid "XRay with REALITY masks VPN traffic as web traffic and protects against active probing. It is highly resistant to detection and offers high speed."
 msgstr "XRay с REALITY маскирует VPN-трафик под веб-трафик и защищает от активного зондирования. Обладает высокой устойчивостью к обнаружению и обеспечивает высокую скорость соединения."

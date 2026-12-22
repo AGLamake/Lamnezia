@@ -27,7 +27,7 @@ class PeerConflictError(AmneziaFormatError):
 
 
 class UnsupportedSetupError(AmneziaFormatError):
-    """The server uses a protocol setup the panel does not support, e.g. XRay over xhttp."""
+    """The server uses a protocol setup the panel does not support, e.g. XRay over mKCP."""
 
 
 class ProtectedClientError(AmneziaFormatError):

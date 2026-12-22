@@ -56,6 +56,7 @@ class FakeXrayHost(FakeDebianServer):
     # The container set aside under PREVIOUS: (state, start.sh, `docker run` arguments).
     previous: tuple[str, bytes, list[str]] | None = None
     restarts: int = 0
+    version: str = "26.7.28"
 
     def run(  # noqa: PLR0911
         self, command: str, *, stdin: Stdin = b"", timeout: float | None = None
@@ -166,6 +167,8 @@ class FakeXrayHost(FakeDebianServer):
         if "mknod /dev/net/tun" in script:
             self.tun = True
             return result()
+        if script == "xray version":
+            return result(stdout=f"Xray {self.version} (Xray, Penetrates Everything.)\n".encode())
         if "pgrep xray" in script:
             return result(0 if self.xray_up else 1)
         raise AssertionError(f"unexpected container script: {script}")

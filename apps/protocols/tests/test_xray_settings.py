@@ -9,6 +9,7 @@ import pytest
 from django.test import Client
 
 from amnezia_core.xray import XRAY_CONFIG_PATH, XrayServerConfig, client_fingerprint
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.keys.models import AccessKey
@@ -18,6 +19,7 @@ from apps.operations.models import Operation, OperationStatus
 from apps.protocols.models import InstanceOrigin, ProtocolInstance
 from apps.protocols.services.settings_change import start_settings_change
 from apps.protocols.services.xray_settings import XrayPanelSettings
+from apps.protocols.settings_forms import XraySettingsForm
 from apps.protocols.tests.fake_xray_host import (
     GENERATED,
     OWN_CLIENT,
@@ -232,11 +234,84 @@ def test_fingerprint_only_changes_the_profiles(
     assert XrayKeyProfile.from_json(AccessKey.objects.get(pk=key.pk).profile).fingerprint == "qq"
 
 
+def test_transport_is_switched_to_xhttp_and_back(
+    xray: FakeXrayHost,
+    instance: ProtocolInstance,
+    key: AccessKey,
+    django_capture_on_commit_callbacks: OnCommit,
+) -> None:
+    before = server_config(xray).settings()
+
+    change(instance, key.user, django_capture_on_commit_callbacks, xhttp=XhttpSettings())
+
+    config = server_config(xray)
+    assert config.settings().xhttp is not None
+    assert "flow" not in xray.volume[XRAY_CONFIG_PATH].decode()
+    assert config.client_ids == [OWN_CLIENT, CLIENT] and config.stats_enabled
+    instance.refresh_from_db()
+    assert XrayPanelSettings.of(instance).server.xhttp == XhttpSettings()
+    profile = XrayKeyProfile.from_json(AccessKey.objects.get(pk=key.pk).profile)
+    assert profile.client(CLIENT).server.xhttp == XhttpSettings()
+
+    change(instance, key.user, django_capture_on_commit_callbacks, xhttp=None)
+
+    assert server_config(xray).settings() == before
+    instance.refresh_from_db()
+    assert "xhttp" not in instance.params
+    assert XrayKeyProfile.from_json(AccessKey.objects.get(pk=key.pk).profile).xhttp is None
+
+
+@pytest.mark.parametrize("port", [443, 8443])
+def test_an_old_xray_is_not_switched_to_xhttp(
+    xray: FakeXrayHost,
+    instance: ProtocolInstance,
+    key: AccessKey,
+    django_capture_on_commit_callbacks: OnCommit,
+    port: int,
+) -> None:
+    xray.version = "25.7.26"
+    before = dict(xray.volume)
+    current = XrayPanelSettings.of(instance).to_params()
+    settings = XrayPanelSettings.build(**{**current, "port": port, "xhttp": XhttpSettings()})
+    assert key.user is not None
+
+    with django_capture_on_commit_callbacks(execute=True):
+        operation = start_settings_change(instance, settings, key.user, reissue=False)
+
+    operation.refresh_from_db()
+    assert operation.status == OperationStatus.FAILED
+    assert "26.3.27" in operation.error_message
+    assert xray.volume == before and xray.restarts == 0
+    assert XrayKeyProfile.from_json(AccessKey.objects.get(pk=key.pk).profile).xhttp is None
+
+
+def form_for(instance: ProtocolInstance, **fields: object) -> XraySettingsForm:
+    data = {**XraySettingsForm(instance=instance).initial, **fields}
+    form = XraySettingsForm(data, instance=instance)
+    assert form.is_valid() or set(form.errors) == {"confirm"}, form.errors
+    return form
+
+
+def test_form_keeps_the_xhttp_settings_of_an_imported_server(instance: ProtocolInstance) -> None:
+    own = XhttpSettings(mode="Packet-up", path="/secret")
+
+    chosen = form_for(instance, transport="xhttp")
+    assert chosen.settings.server.xhttp == XhttpSettings()
+    assert chosen.changes_server
+
+    instance.params["xhttp"] = own.to_json()
+    kept = form_for(instance)
+    assert kept.initial["transport"] == "xhttp"
+    assert kept.settings.server.xhttp == own
+    assert not kept.changes_server
+    assert form_for(instance, transport="raw").settings.server.xhttp is None
+
+
 def test_settings_page_of_xray_offers_the_fields_of_the_app(
     admin_client: Client, instance: ProtocolInstance
 ) -> None:
     response = admin_client.get(f"/protocols/{instance.pk}/settings/")
 
     form = response.context["form"]
-    assert {"port", "site", "sni", "flow", "fingerprint"} <= set(form.fields)
+    assert {"port", "transport", "site", "sni", "flow", "fingerprint"} <= set(form.fields)
     assert form.initial["site"] == "www.googletagmanager.com"

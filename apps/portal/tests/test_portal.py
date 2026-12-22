@@ -18,7 +18,7 @@ from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.instances import Instance, instances
 from apps.keys.tests.conftest import SOURCE
 from apps.keys.tests.fake_server import FakeAwgServer
-from apps.keys.tests.test_views import imported_key, issued_key
+from apps.keys.tests.test_views import imported_key, issued_key, xhttp_key
 from apps.operations.models import Operation, OperationStatus
 from apps.plans.models import Protocol
 from apps.plans.tests.factories import PlanFactory, UserLimitsFactory
@@ -205,6 +205,12 @@ def test_expired_access_gives_no_new_keys(client: Client, awg_server: FakeAwgSer
 
     assert "access has ended" in page
     assert client.get("/portal/keys/new/").status_code == 302
+
+
+def test_xhttp_key_warns_about_old_versions_of_the_app(user_client: Client, user: User) -> None:
+    page = user_client.post(f"/portal/keys/{xhttp_key(user=user).pk}/show/").content.decode()
+
+    assert "vpn://" in page and "Amnezia 5.0" in page
 
 
 def test_always_policy_shows_the_key_every_time(user_client: Client, user: User) -> None:

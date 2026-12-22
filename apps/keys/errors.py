@@ -53,7 +53,7 @@ ERROR_CATALOG: dict[PeerErrorCode, ErrorDescription] = {
     ),
     PeerErrorCode.UNSUPPORTED_SETUP: ErrorDescription(
         _("The panel does not support this protocol setup."),
-        _("For XRay the panel supports VLESS Reality over TCP, the Amnezia app default."),
+        _("For XRay the panel supports VLESS Reality over RAW (TCP) or XHTTP."),
     ),
     PeerErrorCode.PROTECTED_CLIENT: ErrorDescription(
         _("This client belongs to the Amnezia app that installed the server."),

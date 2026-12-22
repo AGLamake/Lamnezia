@@ -171,7 +171,7 @@ On the server page press **Import from the server**. The panel:
 2. for **amnezia-awg2** (AmneziaWG 2.0) reads `awg0.conf`, `clientsTable` (both the current and the
    old format) and the preshared key, and saves the protocol with its port, subnet and parameters;
    **amnezia-awg** (AmneziaWG legacy) and **amnezia-wireguard** are read the same way from `wg0.conf`;
-   for **amnezia-xray** (VLESS Reality over TCP) it reads `server.json`, `clientsTable` and the
+   for **amnezia-xray** (VLESS Reality over RAW or XHTTP) it reads `server.json`, `clientsTable` and the
    Reality public key; the client the app made for itself while installing becomes a key too,
    named «Installer's client»; the panel never revokes or disables it, since the app needs it;
    for **amnezia-openvpn** it reads `server.conf`, the certificates in force in `pki/index.txt`,
@@ -188,7 +188,7 @@ server lock, so the Amnezia app keeps seeing the same clients. Imported keys hav
 revoked — see [Keys](Keys.md). Imported XRay keys can be shown: the panel builds their profile
 from `server.json`.
 
-Other containers (XRay with another transport and so on) are listed as «found, not
+Other containers (XRay over mKCP and so on) are listed as «found, not
 supported».
 What can be done with an imported protocol: [Protocols](Protocols.md).
 

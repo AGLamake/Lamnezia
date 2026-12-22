@@ -1,8 +1,9 @@
 """XRay keys as Clash/Mihomo (YAML) and sing-box (JSON) client profiles for a subscription.
 
-The same VLESS Reality over raw TCP the app's `vless://` link carries, written in the formats of
-clients that take a whole profile rather than a list of links. Every profile has one selector
-named after the panel with all keys in it; everything not private goes through it.
+The same VLESS Reality the app's `vless://` link carries, written in the formats of clients that
+take a whole profile rather than a list of links. Every profile has one selector named after the
+panel with all keys in it; everything not private goes through it. sing-box has no XHTTP: its
+profile leaves such keys out.
 """
 
 import json
@@ -11,11 +12,42 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from amnezia_core.xray import DEFAULT_FLOW, XrayClientProfile
+from amnezia_core.xray_xhttp import XHTTP, XhttpSettings
 
 # Names the clients reserve for their own outbounds.
 _RESERVED_NAMES = frozenset({"DIRECT", "REJECT", "direct"})
 _DIRECT = "direct"
 _CLASH_PORT = 7890
+# XHTTPOptions of Mihomo -> `xhttpSettings` of xray; no other setting of the app is known to it.
+_CLASH_XHTTP = {
+    "path": "path",
+    "host": "host",
+    "mode": "mode",
+    "no-grpc-header": "noGRPCHeader",
+    "x-padding-bytes": "xPaddingBytes",
+    "x-padding-obfs-mode": "xPaddingObfsMode",
+    "x-padding-key": "xPaddingKey",
+    "x-padding-header": "xPaddingHeader",
+    "x-padding-placement": "xPaddingPlacement",
+    "x-padding-method": "xPaddingMethod",
+    "uplink-http-method": "uplinkHTTPMethod",
+    "session-placement": "sessionIDPlacement",
+    "session-key": "sessionIDKey",
+    "seq-placement": "seqPlacement",
+    "seq-key": "seqKey",
+    "uplink-data-placement": "uplinkDataPlacement",
+    "uplink-data-key": "uplinkDataKey",
+    "uplink-chunk-size": "uplinkChunkSize",
+    "sc-max-each-post-bytes": "scMaxEachPostBytes",
+    "sc-min-posts-interval-ms": "scMinPostsIntervalMs",
+}
+_CLASH_XMUX = {
+    "max-concurrency": "maxConcurrency",
+    "max-connections": "maxConnections",
+    "c-max-reuse-times": "cMaxReuseTimes",
+    "h-max-request-times": "hMaxRequestTimes",
+    "h-max-reusable-secs": "hMaxReusableSecs",
+}
 _SINGBOX_TUN = ["172.19.0.1/30", "fdfe:dcba:9876::1/126"]
 
 
@@ -61,7 +93,9 @@ class XrayProxyList:
     def singbox(self) -> str:
         """A sing-box 1.11+ profile: TUN in, a selector over the VLESS outbounds, direct for LAN."""
         outbounds: list[dict[str, Any]] = [
-            _singbox_outbound(name, profile) for name, profile in self.proxies
+            _singbox_outbound(name, profile)
+            for name, profile in self.proxies
+            if not profile.server.xhttp
         ]
         rules: list[dict[str, Any]] = [
             {"action": "sniff"},
@@ -70,7 +104,8 @@ class XrayProxyList:
         ]
         route: dict[str, Any] = {"rules": rules, "auto_detect_interface": True}
         if outbounds:
-            selector = {"type": "selector", "tag": self.title, "outbounds": self.names}
+            names = [outbound["tag"] for outbound in outbounds]
+            selector = {"type": "selector", "tag": self.title, "outbounds": names}
             outbounds.insert(0, selector)
             route["final"] = self.title
         else:
@@ -106,19 +141,39 @@ def _flow(profile: XrayClientProfile) -> str:
 
 
 def _clash_proxy(name: str, profile: XrayClientProfile) -> dict[str, Any]:
+    xhttp = profile.server.xhttp
     return {
         "name": name,
         "type": "vless",
         "server": profile.host,
         "port": profile.server.port,
         "uuid": profile.client_id,
-        "network": "tcp",
+        "network": XHTTP if xhttp else "tcp",
         "udp": True,
         "tls": True,
-        "flow": _flow(profile),
+        **(_clash_xhttp(xhttp) if xhttp else {"flow": _flow(profile)}),
         "servername": profile.server.sni,
         "client-fingerprint": profile.server.fingerprint,
         "reality-opts": {"public-key": profile.public_key, "short-id": profile.short_id},
+    }
+
+
+def _clash_xhttp(xhttp: XhttpSettings) -> dict[str, Any]:
+    client = xhttp.client_json()
+    options = _clash_options(client, _CLASH_XHTTP)
+    if xmux := client.get("xmux"):
+        reuse = _clash_options(xmux, _CLASH_XMUX)
+        if "hKeepAlivePeriod" in xmux:
+            reuse["h-keep-alive-period"] = xmux["hKeepAlivePeriod"]
+        options["reuse-settings"] = reuse
+    return {"alpn": ["h2"], "xhttp-opts": options}
+
+
+def _clash_options(source: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
+    """`source` under the names of Mihomo, which takes numbers as text."""
+    values = {name: source[key] for name, key in names.items() if key in source}
+    return {
+        name: value if isinstance(value, bool) else str(value) for name, value in values.items()
     }
 
 

@@ -128,8 +128,8 @@ msgstr "Включение ключа в пределах лимитов"
 msgid "End the sessions of the client"
 msgstr "Завершить сеансы клиента"
 
-msgid "For XRay the panel supports VLESS Reality over TCP, the Amnezia app default."
-msgstr "Для XRay панель поддерживает VLESS Reality поверх TCP — так его ставит приложение Amnezia."
+msgid "For XRay the panel supports VLESS Reality over RAW (TCP) or XHTTP."
+msgstr "Для XRay панель поддерживает VLESS Reality поверх RAW (TCP) и XHTTP."
 
 msgid "Give a key to a user"
 msgstr "Передача ключа пользователю"
@@ -349,6 +349,9 @@ msgstr "Это приложение не передаёт ID устройств�
 
 msgid "This client belongs to the Amnezia app that installed the server."
 msgstr "Этот клиент принадлежит приложению Amnezia, которое установило сервер."
+
+msgid "This key uses XHTTP: it works in Amnezia 5.0 or newer. Update the app before adding the key; other clients need XRay 26.3.27 or newer."
+msgstr "Ключ использует XHTTP: он работает в Amnezia 5.0 и новее. Обновите приложение, прежде чем добавлять ключ; другим клиентам нужен XRay 26.3.27 или новее."
 
 msgid "Tick the keys and choose what to do with them."
 msgstr "Отметьте ключи и выберите, что с ними сделать."

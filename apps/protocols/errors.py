@@ -27,6 +27,7 @@ class SetupErrorCode(StrEnum):
     XRAY_KEYGEN_FAILED = "xray_keygen_failed"
     XRAY_CONFIG_INVALID = "xray_config_invalid"
     XRAY_NOT_RUNNING = "xray_not_running"
+    XRAY_TOO_OLD = "xray_too_old"
     HOST_NOT_RESOLVED = "host_not_resolved"
     OPENVPN_PKI_FAILED = "openvpn_pki_failed"
     OPENVPN_CONFIG_INVALID = "openvpn_config_invalid"
@@ -156,6 +157,13 @@ SETUP_ERRORS: dict[SetupErrorCode, ErrorDescription] = {
     SetupErrorCode.XRAY_NOT_RUNNING: ErrorDescription(
         _("XRay did not start in the container."),
         _("Check server.json and the container log: docker logs amnezia-xray."),
+    ),
+    SetupErrorCode.XRAY_TOO_OLD: ErrorDescription(
+        _("XRay in the container is too old for XHTTP: 26.3.27 or newer is needed."),
+        _(
+            "Remove the protocol keeping its backup, then restore it on this server: the "
+            "container is built with a current XRay and the keys stay."
+        ),
     ),
     SetupErrorCode.HOST_NOT_RESOLVED: ErrorDescription(
         _("The IP address of the server cannot be found from its name."),

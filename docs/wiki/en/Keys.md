@@ -31,7 +31,8 @@ keys, see [Subscription link](Portal.md#subscription-link).
 
 **Show key** gives the `vpn://` link for the Amnezia app, the QR code (a series of codes for
 large configs) and a `.conf` file for the AmneziaWG app; an XRay key has a `vless://` link for
-other XRay clients instead of the `.conf`, an OpenVPN key has an `.ovpn` file, and an IPsec key has a `.sswan` file for strongSwan on
+other XRay clients instead of the `.conf` (with XHTTP, a warning that the key needs Amnezia 5.0 or
+newer), an OpenVPN key has an `.ovpn` file, and an IPsec key has a `.sswan` file for strongSwan on
 Android and a `.mobileconfig` profile for iPhone, iPad and Mac. Every look at a key by an administrator
 is written to the audit log. **Allow the owner to open it again** resets the first view of the key
 for the "show once" policy.
@@ -52,7 +53,7 @@ keep the old shortId and no longer connect: their owners get the **XRay keys mus
 again** notification (`short_id_changed`). A subscription link picks the change up by itself.
 
 The subscription link gives the XRay keys as `vless://` links or, for Clash/Mihomo and sing-box
-clients, as a profile of their own format; see [Subscription link](Portal.md#subscription-link). The plan may limit the devices that
+clients, as a profile of their own format (sing-box gets no XHTTP keys); see [Subscription link](Portal.md#subscription-link). The plan may limit the devices that
 fetch the link, see [Devices](Portal.md#devices).
 
 ## Other actions

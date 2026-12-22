@@ -115,6 +115,8 @@ class InstallRequest:
     logs: bool = False
     # The masking site of an installer that asks for one.
     site: str = ""
+    # What carries VLESS in XRay; empty for the others.
+    transport: str = ""
     # The domain and the certificate e-mail of an installer that asks for them.
     domain: str = ""
     email: str = ""
@@ -140,6 +142,8 @@ def start_install(
     }
     if request.site:
         params["site"] = request.site
+    if request.transport:
+        params["transport"] = request.transport
     if request.offload:
         params["offload"] = True
     if request.masking:

@@ -180,10 +180,19 @@ as for AmneziaWG 2.0. Keys are issued, imported and counted for traffic the same
 ### Installing XRay (VLESS Reality)
 
 XRay is installed with the scripts of the app (`server_scripts/xray`): the `amnezia-xray` image,
-VLESS over TCP with Reality, TCP port `443` by default. The form asks for the **masking site**, the
+VLESS with Reality, TCP port `443` by default. The form asks for the **masking site**, the
 site the server pretends to be for an observer (`www.googletagmanager.com` by default, as in the
 app). Choose a large site that works over HTTPS; the field takes a domain name or an IPv4 address,
 as the app does.
+
+**XRay transport** is what carries VLESS:
+
+- **RAW (TCP)**, the default of the app, works in every version of it and in all the subscription
+  formats.
+- **XHTTP** sends the traffic as HTTP requests, with the settings the app uses by default. It is one
+  more option for networks where RAW does not get through, not a better RAW. Its keys need
+  **Amnezia 5.0 or newer** (other clients: XRay 26.3.27 or newer), and the panel says so where a key
+  is shown. sing-box has no XHTTP, so its profile leaves such keys out.
 
 `configure_container.sh` generates the Reality key pair, the shortId and the client UUID of the
 installer in the data volume `amnezia-xray-data`; the panel writes `server.json` the way the app
@@ -453,7 +462,11 @@ reconnect or must import their key again.
 - **AmneziaWG (old), WireGuard**: the form above, with the parameters of their version (WireGuard
   has the port and the DNS only).
 - **XRay (VLESS Reality)**: port, masking site, SNI (empty: the site; no `*`), flow and fingerprint.
-  The panel offers only Reality over RAW, as the app installs it. The fingerprint and the
+  **XRay transport** switches between RAW and XHTTP; the keys then have to be imported again, and
+  over XHTTP the flow is not used. The XHTTP settings the app made on the server are kept as they
+  are; the panel does not edit them one by one. A container with XRay older than 26.3.27 is not
+  switched to XHTTP: remove the protocol keeping its backup and restore it on this server, which
+  builds the container with a current XRay and keeps the keys. The fingerprint and the
   `-udp443` flow go into the client profiles only. Any other change rewrites `server.json` the way
   the app does, keeping the clients, the traffic statistics and the speed limits. XRay has no live
   reload, so the panel reads the traffic counters first, then restarts the container. A new port

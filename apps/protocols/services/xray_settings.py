@@ -1,4 +1,4 @@
-"""Changing the port, masking site, SNI, flow and fingerprint of XRay (VLESS Reality over RAW).
+"""Changing the port, transport, masking site, SNI, flow and fingerprint of XRay (VLESS Reality).
 
 As in the Amnezia app, the fingerprint and the `-udp443` flow belong to the client profiles
 only, the rest goes to server.json, which is rewritten by the client protocol of
@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 from django.utils.translation import gettext as _
 
 from amnezia_core.xray import XRAY_CONFIG_PATH, XrayServerConfig, XraySettings
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.keys.errors import explained_format_errors
 from apps.keys.services.profile import XrayKeyProfile
 from apps.keys.services.xray_clients import XrayClientManager
@@ -51,21 +52,35 @@ class XrayPanelSettings:
             site=str(params.get("site") or defaults.site),
             sni=str(params.get("sni") or params.get("site") or defaults.sni),
             fingerprint=str(params.get("fingerprint") or defaults.fingerprint),
+            xhttp=_xhttp_of(params),
         )
         return cls(server, instance.container_logs)
 
     @classmethod
     def build(  # noqa: PLR0913 - the fields of the form
-        cls, *, port: int, flow: str, site: str, sni: str, fingerprint: str, logs: bool = False
+        cls,
+        *,
+        port: int,
+        flow: str,
+        site: str,
+        sni: str,
+        fingerprint: str,
+        xhttp: XhttpSettings | None = None,
+        logs: bool = False,
     ) -> "XrayPanelSettings":
         site = site.strip()
-        server = XraySettings(port, flow, site, sni.strip() or site, fingerprint)
+        server = XraySettings(port, flow, site, sni.strip() or site, fingerprint, xhttp)
         return cls(server, logs)
 
     @classmethod
     def from_params(cls, data: Mapping[str, Any]) -> "XrayPanelSettings":
         server = XraySettings(
-            data["port"], data["flow"], data["site"], data["sni"], data["fingerprint"]
+            data["port"],
+            data["flow"],
+            data["site"],
+            data["sni"],
+            data["fingerprint"],
+            _xhttp_of(data),
         )
         return cls(server, bool(data.get("logs", False)))
 
@@ -78,6 +93,7 @@ class XrayPanelSettings:
             "sni": server.sni,
             "fingerprint": server.fingerprint,
             "logs": self.logs,
+            **xhttp_params(server),
         }
 
     def store(self, instance: ProtocolInstance) -> None:
@@ -90,6 +106,7 @@ class XrayPanelSettings:
             "sni": server.sni,
             "flow": server.flow,
             "fingerprint": server.fingerprint,
+            **xhttp_params(server),
         }
         instance.container_logs = self.logs
         instance.save(update_fields=["port", "params", "container_logs"])
@@ -119,11 +136,23 @@ class XrayPanelSettings:
             site=server.site,
             sni=server.sni,
             fingerprint=server.fingerprint,
+            xhttp=server.xhttp.to_json() if server.xhttp else None,
         ).to_json()
 
-    def _server_side(self) -> tuple[int, str, str, str]:
+    def _server_side(self) -> tuple[int, str, str, str, dict[str, Any] | None]:
         server = self.server
-        return server.port, server.server_flow, server.site, server.sni
+        xhttp = server.xhttp.server_json() if server.xhttp else None
+        return server.port, server.server_flow, server.site, server.sni, xhttp
+
+
+def xhttp_params(server: XraySettings) -> dict[str, Any]:
+    """The XHTTP settings as `params` keep them; raw TCP has none."""
+    return {"xhttp": server.xhttp.to_json()} if server.xhttp else {}
+
+
+def _xhttp_of(params: Mapping[str, Any]) -> XhttpSettings | None:
+    xhttp = params.get("xhttp")
+    return XhttpSettings.from_json(xhttp) if xhttp else None
 
 
 class XrayReconfiguration:
@@ -143,6 +172,8 @@ class XrayReconfiguration:
             current = self._read_config().settings()
             moves = current.port != settings.server.port
             moves = moves or self._docker.keeps_log() != settings.logs
+            if settings.server.xhttp and not current.xhttp:
+                self._docker.require_xhttp()
         if moves:
             self._move(settings, check_port=current.port != settings.server.port)
             return

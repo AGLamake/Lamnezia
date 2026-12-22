@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **XHTTP transport for XRay**: chosen when installing and on the settings page, with the defaults of
+  the Amnezia app; servers which already use it are imported instead of being refused. Keys,
+  `vless://` links and the Clash/Mihomo profile carry its settings; sing-box has no XHTTP, so its
+  profile leaves these keys out. An XHTTP key needs Amnezia 5.0 or newer, and the panel, the user
+  portal and the bots say so when they show it.
+
 - **Restart and reboot buttons**: **Restart the relay** on the server card waits for the agent and
   its client interfaces to come back; **Reboot the server** waits for SSH and the containers which
   ran. Both run in the background after a confirmation and are recorded in the audit log. The

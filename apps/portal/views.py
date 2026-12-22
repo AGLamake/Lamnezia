@@ -297,6 +297,7 @@ class KeyRevealView(_KeyView, View):
                 "device": self.device(),
                 "vpn_link": export.vpn_link,
                 "vless_link": export.vless_link,
+                "warning": export.warning,
                 "qr_codes": export.qr_codes(),
                 "files": files,
             },

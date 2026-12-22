@@ -2,7 +2,7 @@
 
 Mirrors upstream XrayServerConfig and XrayProtocolConfig (xrayProtocolConfig.cpp),
 XrayConfigurator and ExportController::generateXrayConfig. Supported is what the app installs
-by default: VLESS over raw TCP with Reality. Other transports and TLS are refused.
+with Reality: VLESS over raw TCP, the default, or over XHTTP. mKCP and TLS are refused.
 """
 
 import hashlib
@@ -19,6 +19,7 @@ from amnezia_core.errors import ConfigFormatError, UnsupportedSetupError
 from amnezia_core.qt_json import to_qt_compact_json, to_qt_json
 from amnezia_core.vpn_link import DEFAULT_DNS, connection_config
 from amnezia_core.xray_stats import STATS_BLOCKS, STATS_LEVEL, STATS_POLICY
+from amnezia_core.xray_xhttp import XHTTP, XhttpSettings
 
 XRAY_CONTAINER = "amnezia-xray"
 XRAY_PROTOCOL = "xray"
@@ -38,13 +39,16 @@ DEFAULT_FINGERPRINT = "chrome"
 # XrayConfigModel::flowOptions and fingerprintOptions of the settings page of the app.
 FLOWS = ("", "xtls-rprx-vision", "xtls-rprx-vision-udp443")
 FINGERPRINTS = ("chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random")
+# Transports of the app the panel supports, as `xray_transport` names them.
+RAW = "raw"
+TRANSPORTS = (RAW, XHTTP)
 # APPLICATION_NAME: the name the app puts after `#` in the vless:// links it exports.
 VLESS_ALIAS = "AmneziaVPN"
 
 _SETTINGS_VERSION = 2
 _DEFAULT_ALPN = "h2"
 _TRANSPORT_PROTO = "tcp"
-_RAW_NETWORKS = ("tcp", "raw")
+_RAW_NETWORKS = ("tcp", RAW)
 _REALITY = "reality"
 _UDP443_SUFFIX = "-udp443"
 _LEGACY_FINGERPRINT = "mozilla/5.0"
@@ -85,7 +89,8 @@ def client_fingerprint(client_id: str) -> str:
 def mux_enabled(config_text: str) -> bool:
     """server.json turns on multiplexing: a `mux` block with `enabled` or an XHTTP `xmux` one.
 
-    The app never sets either; the multiplexed stream looks unlike one browser connection.
+    The app writes neither to a server: its `xmux` is in client configs only. The multiplexed
+    stream looks unlike one browser connection.
     """
     try:
         config = json.loads(config_text)
@@ -121,21 +126,31 @@ def is_valid_site(site: str) -> bool:
 
 @dataclass(frozen=True)
 class XraySettings:
-    """Server half of a profile: upstream XrayServerConfig after applyDefaults()."""
+    """Server half of a profile: upstream XrayServerConfig after applyDefaults().
+
+    `xhttp` is set when the transport is XHTTP. `flow` is kept then too, for a later switch to
+    raw TCP, but is not used: vision works over raw TCP only.
+    """
 
     port: int = DEFAULT_PORT
     flow: str = DEFAULT_FLOW
     site: str = DEFAULT_SITE
     sni: str = DEFAULT_SITE
     fingerprint: str = DEFAULT_FINGERPRINT
+    xhttp: XhttpSettings | None = None
+
+    @property
+    def client_flow(self) -> str:
+        """Flow of client configs: xrayEffective::clientFlow has none over XHTTP."""
+        return "" if self.xhttp else self.flow
 
     @property
     def server_flow(self) -> str:
         """Flow of server.json clients: xrayEffective::serverFlow drops the `-udp443` suffix."""
-        return self.flow.removesuffix(_UDP443_SUFFIX)
+        return self.client_flow.removesuffix(_UDP443_SUFFIX)
 
     def to_json(self) -> dict[str, Any]:
-        """XrayServerConfig::toJson for VLESS Reality over raw TCP."""
+        """XrayServerConfig::toJson for VLESS Reality."""
         data: dict[str, Any] = {
             "port": str(self.port),
             "transport_proto": _TRANSPORT_PROTO,
@@ -146,8 +161,10 @@ class XraySettings:
             "xray_sni": self.sni,
             "xray_alpn": _DEFAULT_ALPN,
             "xray_fingerprint": self.fingerprint,
-            "xray_transport": "raw",
+            "xray_transport": XHTTP if self.xhttp else RAW,
         }
+        if self.xhttp:
+            data[XHTTP] = self.xhttp.to_json()
         return {key: value for key, value in data.items() if value != ""}
 
 
@@ -181,16 +198,13 @@ class XrayServerConfig:
             "serverNames": [settings.sni or settings.site],
             "shortIds": [short_id],
         }
-        inbound = {
+        inbound: dict[str, Any] = {
             "port": settings.port,
             "protocol": "vless",
             "settings": {"clients": [], "decryption": "none"},
-            "streamSettings": {
-                "network": _TRANSPORT_PROTO,
-                "security": _REALITY,
-                "realitySettings": reality,
-            },
+            "streamSettings": {"security": _REALITY, "realitySettings": reality},
         }
+        _set_transport(inbound["streamSettings"], settings.xhttp)
         config = cls(
             {
                 "log": {"loglevel": "error", "access": _NO_ACCESS_LOG},
@@ -285,14 +299,14 @@ class XrayServerConfig:
                 del self._data["routing"]
 
     def settings(self) -> XraySettings:
-        """Settings as XrayServerConfig::fromServerInboundJson reads them; Reality over TCP only."""
+        """Settings as XrayServerConfig::fromServerInboundJson reads them; Reality only."""
         inbound = self._inbound
         stream = inbound.get("streamSettings")
         if not isinstance(stream, dict):
             raise ConfigFormatError("server.json has no streamSettings in the first inbound.")
         network = stream.get("network", "tcp")
         security = stream.get("security", "none")
-        if network not in _RAW_NETWORKS or security != _REALITY:
+        if network not in (*_RAW_NETWORKS, XHTTP) or security != _REALITY:
             raise UnsupportedSetupError(f"XRay {network} with {security} is not supported.")
         reality = stream.get("realitySettings")
         reality = reality if isinstance(reality, dict) else {}
@@ -301,23 +315,32 @@ class XrayServerConfig:
         sni = names[0] if isinstance(names, list) and names else reality.get("serverName", "")
         # The flow lives in the client entries; upstream takes it from the first one.
         flow = str(self._clients[0].get("flow", "")) if self._clients else DEFAULT_FLOW
+        xhttp = None
+        if network == XHTTP:
+            xhttp = XhttpSettings.from_server(stream.get("xhttpSettings"))
+            # XHTTP clients have no flow: it says nothing about the one raw TCP would use.
+            flow = flow or DEFAULT_FLOW
         return XraySettings(
             port=int(inbound.get("port", DEFAULT_PORT)),
             flow=flow,
             site=site or sni or DEFAULT_SITE,
             sni=sni or site or DEFAULT_SITE,
             fingerprint=_normalized_fingerprint(str(reality.get("fingerprint", ""))),
+            xhttp=xhttp,
         )
 
     def apply_settings(self, settings: XraySettings) -> None:
-        """The port, the masking site, the SNI and the flow of `settings`.
+        """The port, the transport, the masking site, the SNI and the flow of `settings`.
 
         As the app's change of the server settings writes them (serverView,
         applyFlowToClients), but the clients keep their emails and the statistics blocks and
         the speed routes stay. The fingerprint is the clients' alone: server.json does not
-        have it. Reality over TCP only, as `settings()` reads it.
+        have it. `xhttpSettings` stays as written unless its settings change. Reality only, as
+        `settings()` reads it.
         """
-        self.settings()
+        current = self.settings().xhttp
+        if _server_side(current) != _server_side(settings.xhttp):
+            _set_transport(self._inbound["streamSettings"], settings.xhttp)
         self._inbound["port"] = settings.port
         reality = self._reality
         reality["dest"] = f"{settings.site}:{_REALITY_DEST_PORT}"
@@ -376,8 +399,8 @@ class XrayClientProfile:
     def native_config(self) -> dict[str, Any]:
         """XrayProtocolConfig::toClientOutboundJson: local SOCKS inbound, VLESS Reality outbound."""
         user = {"id": self.client_id, "encryption": "none"}
-        if self.server.flow:
-            user["flow"] = self.server.flow
+        if self.server.client_flow:
+            user["flow"] = self.server.client_flow
         reality = {
             "fingerprint": self.server.fingerprint,
             "serverName": self.server.sni,
@@ -385,12 +408,17 @@ class XrayClientProfile:
             "shortId": self.short_id,
             "spiderX": "",
         }
+        stream: dict[str, Any] = {"security": _REALITY, "realitySettings": reality}
+        if self.server.xhttp:
+            stream |= {"network": XHTTP, "xhttpSettings": self.server.xhttp.client_json()}
+        else:
+            stream["network"] = _TRANSPORT_PROTO
         outbound = {
             "protocol": "vless",
             "settings": {
                 "vnext": [{"address": self.host, "port": self.server.port, "users": [user]}]
             },
-            "streamSettings": {"network": "tcp", "security": _REALITY, "realitySettings": reality},
+            "streamSettings": stream,
         }
         inbound = {
             "listen": _LOCAL_LISTEN,
@@ -414,20 +442,40 @@ class XrayClientProfile:
         return connection_config(self.host, container, description, dns)
 
     def vless_link(self, alias: str = VLESS_ALIAS) -> str:
-        """`vless://` as ExportController::generateXrayConfig and vless::Serialize build it."""
+        """`vless://` as ExportController::generateXrayConfig and vless::Serialize build it.
+
+        The app leaves the XHTTP settings out of its links; here they are added the way other
+        xray clients read them: `host`, `path`, `mode` and the rest as JSON in `extra`.
+        """
         query = {
             "encryption": "none",
             "security": _REALITY,
             # The export falls back to the default flow when the client has none.
-            "flow": self.server.flow or DEFAULT_FLOW,
+            "flow": "" if self.server.xhttp else self.server.flow or DEFAULT_FLOW,
             "sni": self.server.sni,
             "fp": self.server.fingerprint,
             "pbk": self.public_key,
             "sid": self.short_id,
         }
+        if self.server.xhttp:
+            extra = self.server.xhttp.client_json()
+            query |= {"type": XHTTP, **{key: extra.pop(key) for key in ("host", "path", "mode")}}
+            query["extra"] = to_qt_compact_json(extra)
         params = "&".join(f"{key}={_encode(value)}" for key, value in query.items() if value)
         address = f"{_encode(self.client_id)}@{_uri_host(self.host)}:{self.server.port}"
         return f"vless://{address}?{params}#{_encode(alias)}"
+
+
+def _server_side(xhttp: XhttpSettings | None) -> dict[str, Any] | None:
+    return xhttp.server_json() if xhttp else None
+
+
+def _set_transport(stream: dict[str, Any], xhttp: XhttpSettings | None) -> None:
+    """The transport of the server's `streamSettings`; `None` is raw TCP."""
+    stream.pop("xhttpSettings", None)
+    stream["network"] = XHTTP if xhttp else _TRANSPORT_PROTO
+    if xhttp:
+        stream["xhttpSettings"] = xhttp.server_json()
 
 
 def _uri_host(host: str) -> str:

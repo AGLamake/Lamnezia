@@ -9,7 +9,8 @@ from django.utils import timezone
 from amnezia_core.keys import KeyPair
 from amnezia_core.openvpn import ClientKey, OpenVpnSettings, new_client_id
 from amnezia_core.tests.pki import FakeCa
-from amnezia_core.xray import XRAY, client_fingerprint
+from amnezia_core.xray import XRAY, XraySettings, client_fingerprint
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.audit.models import AuditEvent
@@ -154,6 +155,27 @@ def test_xray_key_shows_vless_and_has_no_conf(admin_client: Client) -> None:
     assert f"vless://{client_id}@{HOST}:443?" in html
     assert f"/keys/{key.pk}/file/" not in html
     assert admin_client.get(f"/keys/{key.pk}/file/conf/").status_code == 404
+
+
+def xhttp_key(**fields: object) -> AccessKey:
+    client_id = "0d4f7a2b-8c3e-4f1a-9b6d-5e2c1a0f9d8e"
+    server = XraySettings(xhttp=XhttpSettings())
+    return issued_key(
+        source="xray:1",
+        public_key=client_fingerprint(client_id),
+        private_key=client_id,
+        profile=XrayKeyProfile.build(HOST, server, "pbk", "ab").to_json(),
+        client_ip=None,
+        **fields,
+    )
+
+
+def test_xhttp_key_warns_about_old_versions_of_the_app(admin_client: Client) -> None:
+    html = admin_client.get(f"/keys/{xhttp_key().pk}/show/").content.decode()
+
+    assert "type=xhttp" in html
+    assert "Amnezia 5.0" in html
+    assert "Amnezia 5.0" not in admin_client.get(f"/keys/{issued_key().pk}/show/").content.decode()
 
 
 def test_openvpn_key_downloads_an_ovpn(admin_client: Client) -> None:

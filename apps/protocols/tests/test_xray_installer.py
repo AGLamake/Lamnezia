@@ -13,6 +13,7 @@ from amnezia_core.xray import (
     XrayServerConfig,
     XraySettings,
 )
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.core.models import SiteSettings
 from apps.operations.models import Operation
 from apps.operations.services.context import OperationContext
@@ -99,6 +100,26 @@ def test_custom_port_and_masking_site() -> None:
     assert "8443:8443/tcp" in server.run_arguments
     assert "json-file" in server.run_arguments
     assert "--dport 8443" in server.start_script.decode()
+
+
+def test_xhttp_install_writes_the_settings_of_the_app() -> None:
+    server = FakeXrayHost()
+
+    config, _ = install(server, transport="xhttp")
+
+    stream = json.loads(server.volume[XRAY_CONFIG_PATH])["inbounds"][0]["streamSettings"]
+    assert stream["network"] == "xhttp"
+    assert stream["xhttpSettings"] == XhttpSettings().server_json()
+    assert config.settings().xhttp is not None
+
+
+def test_unknown_transport_is_refused_before_anything_runs() -> None:
+    server = FakeXrayHost()
+
+    with pytest.raises(ValueError, match="transport"):
+        install(server, transport="mkcp")
+
+    assert not server.container_state
 
 
 def test_invalid_site_is_refused_before_anything_runs() -> None:
@@ -202,8 +223,19 @@ def test_install_page_passes_the_masking_site(admin_client: Client) -> None:
     assert response.status_code == 302
     assert Operation.objects.get().params == {
         "server_id": server.pk, "container": "amnezia-xray", "port": 443, "logs": False,
-        "server_host": server.host, "site": "www.example.com",
+        "server_host": server.host, "site": "www.example.com", "transport": "raw",
     }  # fmt: skip
+
+
+def test_install_page_passes_the_transport(admin_client: Client) -> None:
+    server = ServerFactory()
+    url = f"/protocols/install/{server.pk}/"
+
+    admin_client.post(url, {"container": "amnezia-xray", "transport": "xhttp"})
+    refused = admin_client.post(url, {"container": "amnezia-xray", "transport": "mkcp"})
+
+    assert refused.status_code == 200
+    assert Operation.objects.get().params["transport"] == "xhttp"
 
 
 def test_install_page_uses_the_app_site_and_ignores_it_for_awg(admin_client: Client) -> None:

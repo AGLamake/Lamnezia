@@ -11,7 +11,7 @@ from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.subscription import MySubscription
 from apps.keys.tests.conftest import SOURCE
 from apps.keys.tests.fake_server import FakeAwgServer
-from apps.keys.tests.test_views import issued_key
+from apps.keys.tests.test_views import issued_key, xhttp_key
 from apps.operations.models import Operation
 from apps.portal.services.keys import MyKeys
 from apps.portal.tests.test_app_versions import AWG2_PARAMS, AWG3_PARAMS, key_on
@@ -124,6 +124,11 @@ def test_link_only_sends_a_link_and_leaves_the_key_unshown(
     assert not reply.code and not reply.files and not reply.pictures
     assert reply.buttons[0].url == f"{SITE}/portal/keys/{key.pk}/"
     assert AccessKey.objects.get(pk=key.pk).first_viewed_at is None
+
+
+def test_xhttp_key_warns_about_old_versions_of_the_app(bot: FakeAdapter, user: User) -> None:
+    assert "Amnezia 5.0" in bot.press(f"show {xhttp_key(user=user).pk}").text
+    assert "Amnezia 5.0" not in bot.press(f"show {issued_key(user=user).pk}").text
 
 
 def test_the_once_policy_holds_in_the_chat(

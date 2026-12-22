@@ -144,7 +144,7 @@ def test_own_client_of_the_app_is_protected(server: FakeXrayServer, change: str)
 
 def test_unsupported_transport_is_explained(server: FakeXrayServer) -> None:
     data = json.loads(server.files[XRAY_CONFIG_PATH])
-    data["inbounds"][0]["streamSettings"]["network"] = "xhttp"
+    data["inbounds"][0]["streamSettings"]["network"] = "kcp"
     server.files[XRAY_CONFIG_PATH] = json.dumps(data)
 
     with pytest.raises(PeerError) as error:

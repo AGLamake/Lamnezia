@@ -17,9 +17,14 @@ from amnezia_core.openvpn import OPENVPN_CONTAINER, OpenVpnClientProfile, OpenVp
 from amnezia_core.qr import qr_png, qr_svg
 from amnezia_core.vpn_link import DEFAULT_DNS, encode_vpn_link, qr_payloads
 from amnezia_core.xray import XRAY_CONTAINER, XrayClientProfile, XraySettings
+from amnezia_core.xray_xhttp import XhttpSettings
 from apps.keys.models import AccessKey
 
 _TEXT = "text/plain"
+_XHTTP_WARNING = _(
+    "This key uses XHTTP: it works in Amnezia 5.0 or newer. Update the app before adding the key; "
+    "other clients need XRay 26.3.27 or newer."
+)
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,8 @@ class XrayKeyProfile:
     short_id: str
     dns: tuple[str, str] = DEFAULT_DNS
     container: str = XRAY_CONTAINER
+    # XhttpSettings.to_json(); None is raw TCP, as in all profiles saved before XHTTP.
+    xhttp: dict[str, Any] | None = None
 
     @classmethod
     def build(
@@ -101,10 +108,12 @@ class XrayKeyProfile:
             server.fingerprint,
             server_public_key,
             short_id,
+            xhttp=server.xhttp.to_json() if server.xhttp else None,
         )
 
     def client(self, client_id: str) -> XrayClientProfile:
-        server = XraySettings(self.port, self.flow, self.site, self.sni, self.fingerprint)
+        xhttp = XhttpSettings.from_json(self.xhttp) if self.xhttp else None
+        server = XraySettings(self.port, self.flow, self.site, self.sni, self.fingerprint, xhttp)
         return XrayClientProfile(
             self.host, server, client_id, self.server_public_key, self.short_id
         )
@@ -228,12 +237,13 @@ class KeyExport:
 
     `files` are the .conf of WireGuard-family keys, the .ovpn of OpenVPN ones or the
     strongSwan and Apple profiles of IPsec ones; `vless_link` is for XRay keys. All of them
-    hold secrets.
+    hold secrets. `warning` is for the owner: which versions of the app do not take the key.
     """
 
     vpn_link: str
     files: tuple[ExportFile, ...] = ()
     vless_link: str | None = None
+    warning: str | Promise = ""
 
     def file(self, extension: str) -> ExportFile | None:
         return next((file for file in self.files if file.extension == extension), None)
@@ -247,7 +257,11 @@ class KeyExport:
             xray = XrayKeyProfile.from_json(key.profile)
             client = xray.client(key.private_key)
             vpn_config = client.vpn_config(key.name, xray.dns)
-            return cls(encode_vpn_link(vpn_config), vless_link=client.vless_link())
+            return cls(
+                encode_vpn_link(vpn_config),
+                vless_link=client.vless_link(),
+                warning=_XHTTP_WARNING if xray.xhttp else "",
+            )
         if container == OPENVPN_CONTAINER:
             openvpn = OpenVpnKeyProfile.from_json(key.profile)
             vpn = openvpn.client(key.public_key, key.private_key)

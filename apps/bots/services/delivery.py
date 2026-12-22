@@ -62,6 +62,8 @@ class KeyDelivery:
                 "QR codes in order."
             )
         )
+        if export.warning:
+            text = f"{text}\n\n{export.warning}"
         names = ", ".join(f".{file.extension}" for file in export.files)
         return Reply(
             text % {"name": key.name, "files": names},
