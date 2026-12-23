@@ -202,10 +202,31 @@ class TestNoLeak:
             "ct state established,related accept",
         ]
 
+    def test_nobody_connects_to_the_agent_itself(self) -> None:
+        text = ruleset(cascade_config(), {}, ())
+
+        assert block(text, "chain own") == [
+            "type filter hook input priority filter; policy drop;",
+            'iifname "lo" accept',
+            "ct state established,related accept",
+        ]
+
+    def test_answers_match_their_entry_before_a_local_address(self) -> None:
+        """An exit may give the agent the address a client of an entry has."""
+        lines = policy_rules(cascade_config())
+        order = [int(line.split()[3]) for line in lines if line.startswith("rule add")]
+        local = int(lines[0].split()[3])
+
+        assert lines[:2] == ("rule add pref 350 lookup local", "rule del pref 0")
+        assert {"lcx" in line for line in lines if f"pref {max(order)} " in line} == {True}
+        assert min(order) < local < max(order)
+
     def test_unreachable_comes_first_and_ends_every_table(self) -> None:
         lines = policy_rules(cascade_config(exits=(Exit(A, awg()),)))
 
         assert lines == (
+            "rule add pref 350 lookup local",
+            "rule del pref 0",
             "rule add pref 400 iif lcx1 unreachable",
             "rule add pref 400 iif lcx2 unreachable",
             "rule add pref 300 fwmark 0xfffff00/0xfffff00 lookup main",

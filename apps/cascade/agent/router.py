@@ -1,0 +1,58 @@
+"""The agent's own network namespace: policy routing, nftables, connections, traffic."""
+
+from collections.abc import Collection, Iterable, Mapping
+
+from amnezia_core.cascade import CascadeConfig
+from amnezia_core.cascade_nft import EXIT_MASK, RuleData, exit_mark, policy_rules, ruleset
+from apps.cascade.agent.netns import Namespace
+
+
+class Router:
+    """Applies the rules of the cascade. It starts in a clean namespace: that of a container that
+    has just started."""
+
+    def __init__(self, own: Namespace | None = None) -> None:
+        self._own = own or Namespace()
+        # The lines of `policy_rules` in place, in their order.
+        self._lines: list[str] = []
+
+    @staticmethod
+    def check(config: CascadeConfig, data: Mapping[int, RuleData]) -> None:
+        """CascadeFormatError when a rule has not all of its files."""
+        ruleset(config, data, ())
+
+    def apply(
+        self, config: CascadeConfig, data: Mapping[int, RuleData], working: Collection[int]
+    ) -> None:
+        """Put the rules in place: the routes that hold the traffic first, what is no longer
+        needed goes last. After an error the next call goes on from the same line."""
+        table = ruleset(config, data, working)
+        lines = policy_rules(config)
+        for line in lines:
+            if line not in self._lines:
+                self._own.run("ip", *line.split())
+                self._lines.append(line)
+        self._own.load(table)
+        for line in [line for line in self._lines if line not in lines]:
+            self._own.run("ip", *_undo(line))
+            self._lines.remove(line)
+
+    def forget(self, exits: Iterable[int]) -> None:
+        """Drop the connections through these exits: they start again by the rules."""
+        for number in sorted(exits):
+            # It fails when there are none.
+            self._own.ok("conntrack", "-D", "-m", f"{exit_mark(number)}/{EXIT_MASK}")
+
+    def traffic(self) -> dict[str, tuple[int, int]]:
+        """Bytes out and in of each interface since it came up."""
+        links = self._own.read("ip", "-j", "-s", "link", "show")
+        return {
+            link["ifname"]: (link["stats64"]["tx"]["bytes"], link["stats64"]["rx"]["bytes"])
+            for link in links
+            if "stats64" in link
+        }
+
+
+def _undo(line: str) -> list[str]:
+    """The command that takes a line of `policy_rules` back."""
+    return line.replace(" add ", " del ", 1).replace(" replace ", " del ", 1).split()

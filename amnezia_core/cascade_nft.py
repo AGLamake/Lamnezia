@@ -40,6 +40,9 @@ _EXIT_TABLES = 10000
 # Rules of one kind share a preference; all come before the main table (32766).
 _ENTRY_PREFERENCE = 200
 _EXIT_PREFERENCE = 300
+# An exit may give the agent the address some client of an entry has: the answers to that client
+# take the way of their entry before they can match a local address.
+_LOCAL_PREFERENCE = 350
 _UNREACHABLE_PREFERENCE = 400
 
 _LINK_LOCAL = "169.254.0.0/16"
@@ -85,6 +88,7 @@ def ruleset(config: CascadeConfig, data: Mapping[int, RuleData], working: Collec
         *_chain("zones", _zones(config.entries), "filter hook prerouting priority raw"),
         *_chain("steer", _steer(config.entries, parts), "filter hook prerouting priority mangle"),
         *_chain("pass", _FORWARD, "filter hook forward priority filter", policy="drop"),
+        *_chain("own", _INPUT, "filter hook input priority filter", policy="drop"),
         *_chain(
             "leave",
             [f"oifname {{ {', '.join(_quoted([UPLINK, *links]))} }} masquerade"],
@@ -100,7 +104,8 @@ def policy_rules(config: CascadeConfig) -> tuple[str, ...]:
     Every table gets a last-resort unreachable route, so an exit without its interface, or one
     not up yet, holds its traffic. They go to a clean namespace: `ip rule add` adds duplicates.
     """
-    lines = [
+    lines = [f"rule add pref {_LOCAL_PREFERENCE} lookup local", "rule del pref 0"]
+    lines += [
         f"rule add pref {_UNREACHABLE_PREFERENCE} iif {entry.link} unreachable"
         for entry in config.entries
     ]
@@ -153,6 +158,10 @@ _FORWARD = (
     'iifname "lcx*" accept',
     "ct state established,related accept",
 )
+
+
+# Nothing opens a connection to the agent itself: neither a client nor a foreign exit.
+_INPUT = ('iifname "lo" accept', "ct state established,related accept")
 
 
 def _zones(entries: Iterable[Entry]) -> list[str]:

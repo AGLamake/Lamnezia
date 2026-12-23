@@ -64,3 +64,13 @@ def test_the_bundle_has_the_whole_kit_without_its_tests(tmp_path: Path) -> None:
 
     kit = Path(agent_kit.__file__).parent
     assert set(names) == {"__main__.py", *(f"agent_kit/{path.name}" for path in kit.glob("*.py"))}
+
+
+def test_other_modules_keep_their_names_in_the_repository(tmp_path: Path) -> None:
+    main = tmp_path / "some_agent.py"
+    main.write_text("from amnezia_core import errors\nprint(errors.__file__)\n", encoding="utf-8")
+    core = Path(agent_kit.__file__).parent.parent / "amnezia_core"
+    agent = tmp_path / "agent.py"
+    agent.write_bytes(agent_bundle(main, [core / "__init__.py", core / "errors.py"]))
+
+    assert Path(python(agent, cwd=tmp_path).strip()) == agent / "amnezia_core" / "errors.py"

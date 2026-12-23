@@ -26,6 +26,8 @@ ALLOWED = {
     "apps/backups/services/archive_remote.py",
     # The Telegram bot: the aiohttp server of its webhook.
     "apps/bots/adapters/telegram.py",
+    # The Docker socket of the server the cascade agent runs on.
+    "apps/cascade/agent/docker.py",
     # GitHub releases and the weekly check of the staff's material links.
     "apps/guides/services/materials.py",
     "apps/guides/services/releases.py",
