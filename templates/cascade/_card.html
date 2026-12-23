@@ -1,0 +1,72 @@
+{% load i18n ui %}
+{% with agent=server.cascade_agent %}{% with state=agent.state mismatch=agent.settings_mismatch %}
+<details id="cascade" class="disclosure"{% if agent.foreign or agent.image_outdated or agent.sync_error %} open{% endif %}>
+  <summary>{% icon "switch" "icon-sm text-muted" %}<span>{% translate "Cascade" %}</span>
+    <span class="disclosure-meta">{% if not agent %}<span class="badge badge-muted">{% translate "not installed" %}</span>{% elif not agent.installed %}<span class="badge badge-warning">{% translate "not finished" %}</span>{% elif agent.image_outdated %}<span class="badge badge-warning">{% translate "needs reinstall" %}</span>{% elif agent.read_error %}<span class="badge badge-danger">{% translate "does not answer" %}</span>{% elif not state %}<span class="badge badge-muted">{% translate "not checked yet" %}</span>{% elif state.works %}<span class="badge badge-success">{% translate "works" %}</span>{% else %}<span class="badge badge-danger">{% translate "has errors" %}</span>{% endif %}</span>
+  </summary>
+  <div class="disclosure-body">
+    <p class="help-text">{% translate "The cascade agent takes the traffic of the AmneziaWG and WireGuard clients of this server and sends it on by the rules of the panel. While there are no rules, the clients go straight out as before." %}</p>
+    {% if agent.foreign %}
+      <div id="cascade-foreign" class="text-sm text-warning-soft-fg space-y-1">
+        <p>{% translate "Other containers share the Docker networks the cascade closes against leaks. While the agent is down, they cannot open new connections to the outside:" %} <span class="font-mono">{{ agent.foreign|join:", " }}</span></p>
+        <form method="post" action="{% url 'cascade:install' server.pk %}">
+          {% csrf_token %}{% for name in agent.foreign %}<input type="hidden" name="confirmed" value="{{ name }}">{% endfor %}
+          <button type="submit" class="btn btn-secondary">{% translate "Install anyway" %}</button>
+        </form>
+      </div>
+    {% endif %}
+    {% if agent.installed %}
+      {% if agent.image_outdated %}
+        <p class="text-sm text-warning-soft-fg">{% translate "The agent runs in an older image: press Reinstall. The clients have no connection until it is attached again, usually a few seconds." %}</p>
+      {% elif agent.agent_outdated %}
+        <p class="text-sm text-warning-soft-fg">{% translate "The agent is from an older release of the panel; it is updated within a minute." %}</p>
+      {% endif %}
+      <p>{% blocktranslate with when=agent.synced_at|date:"SHORT_DATETIME_FORMAT" %}Settings written {{ when }}.{% endblocktranslate %}</p>
+      {% if agent.sync_error %}
+        <p class="text-sm text-danger-soft-fg">{% translate "Changes are not written to the server, the agent keeps the previous settings:" %} <span class="font-mono">{{ agent.sync_error }}</span></p>
+      {% endif %}
+      {% if agent.read_error %}
+        <p class="text-sm text-danger-soft-fg">{% translate "The panel cannot read the state of the agent. The clients of the server may have no way out." %}{% if agent.read_at %} {% blocktranslate with when=agent.read_at|date:"SHORT_DATETIME_FORMAT" %}Last reading {{ when }}.{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
+      {% if mismatch %}
+        <div id="cascade-mismatch" class="text-sm text-warning-soft-fg space-y-1">
+          <p>{% translate "The files of the agent differ from those the panel wrote:" %}</p>
+          <ul class="space-y-1">
+            {% if mismatch.changed %}<li>{% translate "changed:" %} <span class="font-mono">{{ mismatch.changed|join:", " }}</span></li>{% endif %}
+            {% if mismatch.missing %}<li>{% translate "missing:" %} <span class="font-mono">{{ mismatch.missing|join:", " }}</span></li>{% endif %}
+            {% if mismatch.foreign %}<li>{% translate "not from the panel:" %} <span class="font-mono">{{ mismatch.foreign|join:", " }}</span></li>{% endif %}
+          </ul>
+          <p>{% translate "The panel writes its settings again at once. If this warning stays, press Update or Reinstall." %}</p>
+        </div>
+      {% endif %}
+      {% if state %}
+        {% if not state.guard %}<p class="text-sm text-danger-soft-fg">{% translate "The leak guard is not in place: clients may go out with the address of the server." %}</p>{% endif %}
+        {% if state.error %}<p class="text-sm text-danger-soft-fg">{% translate "The agent could not apply the settings:" %} <span class="font-mono">{{ state.error }}</span></p>{% endif %}
+        <ul id="cascade-entries" class="space-y-1">
+          {% for entry in state.entries %}<li>{{ entry.title }}: {% if entry.attached %}{% translate "clients go through the cascade" %}{% else %}<span class="text-danger">{% translate "not attached, its clients have no way out" %}</span>{% endif %}{% if entry.error %} · <span class="font-mono">{{ entry.error }}</span>{% endif %}</li>
+          {% empty %}<li class="help-text">{% translate "The server has no AmneziaWG or WireGuard for the cascade to serve." %}</li>{% endfor %}
+        </ul>
+        {% if state.exits %}<ul id="cascade-exits" class="space-y-1">
+          {% for exit in state.exits %}<li>{% translate "Exit" %} {{ exit.name }}: {% if exit.alive %}{% translate "works" %}{% else %}<span class="text-danger">{% translate "does not work" %}</span>{% endif %}</li>{% endfor %}
+        </ul>{% endif %}
+      {% endif %}
+    {% endif %}
+    <div class="flex flex-wrap items-end gap-2">
+      {% if agent.installed %}
+        <form method="post" action="{% url 'cascade:update' server.pk %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Update" %}</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'cascade:install' server.pk %}" data-confirm="{% translate "Install the cascade agent? Clients of the server lose the connection for a few seconds." %}">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary">{% if agent %}{% translate "Reinstall" %}{% else %}{% translate "Install" %}{% endif %}</button>
+      </form>
+      {% if agent %}
+        <form method="post" action="{% url 'cascade:remove' server.pk %}" data-confirm="{% translate "Remove the cascade? The clients go out with the address of the server again." %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Remove" %}</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="help-text">{% translate "Needs Linux 5.10 or newer, systemd and /dev/net/tun." %}</p>
+  </div>
+</details>
+{% endwith %}{% endwith %}

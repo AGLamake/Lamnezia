@@ -8,6 +8,7 @@ from django.db.models.signals import post_delete
 from django.http import HttpRequest
 
 from apps.accounts.models import User
+from apps.cascade.models import CascadeAgent
 from apps.notifications.events import Event
 from apps.notifications.services.browser import BrowserSubscriptions
 from apps.notifications.services.delivery import emit
@@ -52,6 +53,12 @@ def on_relay_deleted(sender: object, instance: Relay, **kwargs: Any) -> None:
         forget_troubles(f"{event}:{instance.server_id}:")
 
 
+def on_cascade_deleted(sender: object, instance: CascadeAgent, **kwargs: Any) -> None:
+    """The troubles of a cascade agent are keyed by its server."""
+    for event in (Event.CASCADE_DOWN, Event.CASCADE_SETTINGS_DIFFER):
+        forget_troubles(f"{event}:{instance.server_id}:")
+
+
 def on_logged_out(sender: object, request: HttpRequest, user: User | None, **kwargs: Any) -> None:
     """The browser signs out: it stops getting the user's notifications."""
     endpoint = request.session.get(BrowserSubscriptions.SESSION_KEY)
@@ -76,6 +83,9 @@ def connect() -> None:
     user_logged_out.connect(on_logged_out, dispatch_uid="notifications.logged_out")
     post_delete.connect(on_server_deleted, sender=Server, dispatch_uid="notifications.server")
     post_delete.connect(on_relay_deleted, sender=Relay, dispatch_uid="notifications.relay")
+    post_delete.connect(
+        on_cascade_deleted, sender=CascadeAgent, dispatch_uid="notifications.cascade"
+    )
     limit_reached.connect(on_limit_reached, dispatch_uid="notifications.limit_reached")
     keys_changed.connect(on_keys_changed, dispatch_uid="notifications.keys_changed")
     keys_revoked.connect(on_keys_revoked, dispatch_uid="notifications.keys_revoked")

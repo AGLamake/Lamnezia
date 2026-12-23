@@ -82,6 +82,10 @@ channels hear each event.
 | Group server caught up | `member_caught_up` | `group`, `server`, `since` |
 | Relay has other settings | `relay_settings_differ` | `relay`, `host` |
 | Relay settings match again | `relay_settings_match` | `relay`, `host` |
+| Cascade does not answer | `cascade_down` | `server`, `host`, `last_seen` |
+| Cascade answers again | `cascade_up` | `server`, `host`, `last_seen` |
+| Cascade has other settings | `cascade_settings_differ` | `server`, `host` |
+| Cascade settings match again | `cascade_settings_match` | `server`, `host` |
 | Relay resolver does not work | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Relay resolver works again | `relay_resolver_works` | `relay`, `host`, `since` |
 | Peers outside the panel | `copy_lacks_peers` | `server`, `peers`, `copies` |
@@ -95,11 +99,12 @@ channels hear each event.
 | Relay takes clients again | `relay_clients_accepted` | `group`, `relay` |
 | Report to the staff | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
-`server_up` and the last four come once when the matching trouble is over (`server_down`,
-`member_unreachable`, `group_unreachable`, `relay_down`, `member_lagging`). The panel remembers
-the trouble apart from notifications, so the pair comes even when no channel is subscribed to the
-trouble event. Deleting a server or a relay forgets its outage without a recovery notification,
-and so does a server that leaves its group while it lags: it no longer has a group to catch up
+`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up` and `cascade_up`
+come once when the matching trouble is over (`server_down`, `member_unreachable`,
+`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`). The panel remembers the
+trouble apart from notifications, so the pair comes even when no channel is subscribed to the
+trouble event. Deleting a server, a relay or a cascade forgets its outage without a recovery
+notification, and so does a server that leaves its group while it lags: it no longer has a group to catch up
 with.
 
 **Keys reissued** (`keys_reissued`) comes to the owner once per reissue of their keys on one

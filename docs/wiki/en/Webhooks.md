@@ -77,6 +77,10 @@ zone), `data` depends on the event.
 | `member_caught_up` | A lagging member (`member_lagging`) has the files of its group again. Once per lag, even when no channel heard of `member_lagging`. | `group`, `server`, `since` — when it started to lag |
 | `relay_settings_differ` | A relay forwards or publishes other groups than the panel wrote (the relay card lists the differences). Once per mismatch; the panel writes its settings again at once. | `relay`, `host` |
 | `relay_settings_match` | The relay forwards and publishes the groups the panel wrote again after `relay_settings_differ`. Once per mismatch, even when no channel heard of `relay_settings_differ`. | `relay`, `host` |
+| `cascade_down` | The panel has not read the state of the cascade agent of a server for two monitoring intervals: its clients may have no way out. Once until a reading succeeds. | `server`, `host`, `last_seen` — time of the last reading or an empty string |
+| `cascade_up` | The panel reads the state of the cascade agent again after an outage (`cascade_down`). Once per outage, even when no channel heard of `cascade_down`. | `server`, `host`, `last_seen` — time of the last reading before the outage or an empty string |
+| `cascade_settings_differ` | The files of the cascade agent differ from those the panel wrote (the server page lists them). Once per mismatch; the panel writes its settings again at once. | `server`, `host` |
+| `cascade_settings_match` | The files of the cascade agent match the panel again after `cascade_settings_differ`. Once per mismatch, even when no channel heard of `cascade_settings_differ`. | `server`, `host` |
 | `relay_resolver_failed` | The resolver of a relay with split groups has not worked (an error, or no unbound in the image) for 10 minutes. Once per failure. | `relay`, `host`, `since` — when it stopped working, `error` — the reason |
 | `relay_resolver_works` | The resolver of `relay_resolver_failed` works again. Once per failure. | `relay`, `host`, `since` |
 | `copy_lacks_peers` | A server has peers the panel does not hold as active keys, and a copy of its keys (the clone of a split group on a relay) lacks them: their clients do not work through it. Once per new set of such peers. | `server`, `peers` — names or public keys, `copies` — names of the copies |
@@ -201,6 +205,14 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "relay_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_down"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_down"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_up"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_up"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_settings_differ"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_differ"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_settings_match"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_match"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_failed"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_works"}}},
@@ -574,6 +586,26 @@ may be added: ignore what you do not know.
       "type": "object",
       "required": ["relay", "host"],
       "properties": {"relay": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_down": {
+      "type": "object",
+      "required": ["server", "host", "last_seen"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "last_seen": {"anyOf": [{"type": "string", "format": "date-time"}, {"const": ""}]}}
+    },
+    "cascade_up": {
+      "type": "object",
+      "required": ["server", "host", "last_seen"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "last_seen": {"anyOf": [{"type": "string", "format": "date-time"}, {"const": ""}]}}
+    },
+    "cascade_settings_differ": {
+      "type": "object",
+      "required": ["server", "host"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_settings_match": {
+      "type": "object",
+      "required": ["server", "host"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
     },
     "relay_resolver_failed": {
       "type": "object",

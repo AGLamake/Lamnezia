@@ -82,6 +82,10 @@ class Event(StrEnum):
     RELAY_SETTINGS_MATCH = "relay_settings_match"
     RELAY_RESOLVER_FAILED = "relay_resolver_failed"
     RELAY_RESOLVER_WORKS = "relay_resolver_works"
+    CASCADE_DOWN = "cascade_down"
+    CASCADE_UP = "cascade_up"
+    CASCADE_SETTINGS_DIFFER = "cascade_settings_differ"
+    CASCADE_SETTINGS_MATCH = "cascade_settings_match"
     COPY_LACKS_PEERS = "copy_lacks_peers"
     SPLIT_LIST_STALE = "split_list_stale"
     SPLIT_EMERGENCY = "split_emergency"
@@ -644,6 +648,37 @@ EVENTS: dict[Event, EventType] = {
         _("Relay settings match again"),
         _("Relay {relay} settings match again"),
         _("The relay {relay} ({host}) forwards and publishes the groups the panel wrote again."),
+    ),
+    Event.CASCADE_DOWN: EventType(
+        _("Cascade agent does not answer"),
+        _("{server}: the cascade agent does not answer"),
+        _(
+            "The panel cannot read the state of the cascade on the server {server} ({host}). Last "
+            "reading: {last_seen}. The clients of the server may have no way out."
+        ),
+    ),
+    Event.CASCADE_UP: EventType(
+        _("Cascade agent answers again"),
+        _("{server}: the cascade agent answers again"),
+        _(
+            "The panel reads the state of the cascade on the server {server} ({host}) again. "
+            "Reading before the outage: {last_seen}."
+        ),
+    ),
+    # Once per mismatch (apps/cascade/services/mismatch.py), with its pair once it is over.
+    Event.CASCADE_SETTINGS_DIFFER: EventType(
+        _("Cascade has other settings"),
+        _("{server}: the cascade has other settings"),
+        _(
+            "The cascade on the server {server} ({host}) has other settings than the panel wrote: "
+            "clients may go out through another exit. The panel writes its settings again at "
+            "once; the server card lists the files that differ."
+        ),
+    ),
+    Event.CASCADE_SETTINGS_MATCH: EventType(
+        _("Cascade settings match again"),
+        _("{server}: the cascade settings match again"),
+        _("The cascade on the server {server} ({host}) has the settings the panel wrote again."),
     ),
     # Once per failure that lasts (apps/relays/services/resolver_alarm.py): `since` is the first
     # reading that told it, `error` why it failed; the pair comes once it works again.

@@ -260,7 +260,7 @@
 
   {% include "servers/_russia.html" %}
 
-  {% whole_zone as whole %}{% if whole %}{% include "relays/_card.html" %}{% include "servers/_reboot.html" %}{% endif %}
+  {% whole_zone as whole %}{% if whole %}{% include "relays/_card.html" %}{% include "cascade/_card.html" %}{% include "servers/_reboot.html" %}{% endif %}
 </div>{% endif %}
 {% if staff_block %}{% include "accounts/staff/_block.html" with block=staff_block %}{% endif %}
 {% endblock %}

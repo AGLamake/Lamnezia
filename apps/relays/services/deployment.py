@@ -27,9 +27,10 @@ from apps.groups.models import GroupRouting
 from apps.groups.services.addressing import GroupKeyAddress
 from apps.notifications.events import Event
 from apps.notifications.services.trouble import forget_troubles
-from apps.operations.models import Operation, OperationStatus
+from apps.operations.models import Operation
 from apps.operations.services.context import OperationContext
 from apps.operations.services.launcher import launch
+from apps.operations.services.server_work import ServerOperations
 from apps.protocols.services.host_setup import HostSetup
 from apps.relays.errors import RelayError, RelayErrorCode
 from apps.relays.models import SKIP_DETAIL_LENGTH, PeerRole, Relay, ServicePeer, SyncSkip
@@ -45,7 +46,7 @@ from apps.relays.services.service_peers import (
 from apps.relays.services.traffic import leaving_clone, read_clones, reset_clone
 from apps.servers.models import Server
 from apps.servers.services.connection import connect
-from apps.ssh.errors import CatalogError, ErrorCode, SshError
+from apps.ssh.errors import CatalogError, SshError
 from apps.ssh.services import RemoteHost
 
 INSTALL_KIND = "relays.install"
@@ -56,6 +57,7 @@ PEERS_KIND = "relays.peers"
 ROUTING_KIND = "relays.routing"
 RESTART_KIND = "relays.restart"
 KINDS = (INSTALL_KIND, UPDATE_KIND, REMOVE_KIND, PEERS_KIND, ROUTING_KIND, RESTART_KIND)
+_OPERATIONS = ServerOperations(KINDS)
 
 
 class RelayDeployment:
@@ -296,7 +298,7 @@ def sync_relays(servers: Iterable[int] | None = None) -> None:
     if servers is not None:
         relays = relays.filter(server_id__in=servers)
     for relay in relays:
-        if not _busy(relay):
+        if not _OPERATIONS.busy(relay.server_id):
             _sync(relay)
 
 
@@ -324,7 +326,7 @@ def _sync(relay: Relay) -> None:
     with transaction.atomic():
         # A sync by the minute and one by a change must not start two updates.
         Relay.objects.select_for_update().filter(pk=relay.pk).first()
-        if not _busy(relay):
+        if not _OPERATIONS.busy(relay.server_id):
             launch(kind, {"server_id": relay.server_id}, subject=str(relay.server))
 
 
@@ -338,33 +340,5 @@ def _skip(relay: Relay, reason: SyncSkip, detail: str) -> None:
 
 
 def blocked_by(operation: Operation) -> set[int]:
-    """The relay servers whose last relay operation found a server busy while `operation` ran.
-
-    That operation may have held the lock; now that it is over, a sync of these relays need
-    not wait for the next minute. A relay operation never answers for itself: an update that
-    finds a server busy again waits for the next operation to finish, so it is not repeated
-    in a loop, and one finished operation gives each relay one more try at most.
-    """
-    if operation.kind in KINDS or operation.started_at is None:
-        return set()
-    relay_operations = Operation.objects.filter(kind__in=KINDS)
-    failed = relay_operations.filter(
-        status=OperationStatus.FAILED,
-        error_code=ErrorCode.SERVER_BUSY,
-        finished_at__gte=operation.started_at,
-    )
-    servers = set()
-    for server_id in {params["server_id"] for params in failed.values_list("params", flat=True)}:
-        last = relay_operations.filter(params__server_id=server_id).latest("created_at", "pk")
-        if last.status == OperationStatus.FAILED and last.error_code == ErrorCode.SERVER_BUSY:
-            servers.add(server_id)
-    return servers
-
-
-def _busy(relay: Relay) -> bool:
-    """An operation on the relay runs or waits: a sync would race with it."""
-    return Operation.objects.filter(
-        kind__in=KINDS,
-        status__in=(OperationStatus.PENDING, OperationStatus.RUNNING),
-        params__server_id=relay.server_id,
-    ).exists()
+    """The relay servers whose last relay operation found a server busy while `operation` ran."""
+    return _OPERATIONS.blocked_by(operation)

@@ -18,7 +18,6 @@ there as on its server.
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from django.db import transaction
 from django.db.models import Model, QuerySet
 from django.db.models.signals import post_delete, post_save, pre_save
 
@@ -26,6 +25,7 @@ from apps.groups.models import GroupMember, GroupRouting, ServerGroup
 from apps.keys.models import AccessKey
 from apps.keys.signals import clients_adding, keys_written
 from apps.operations.models import Operation
+from apps.operations.services.server_work import ServerSyncBatch
 from apps.protocols.models import ProtocolInstance
 from apps.relays.models import Relay, ServicePeer, SplitEntry, SplitSource
 from apps.relays.services.traffic import expect_new_keys
@@ -40,35 +40,13 @@ _INSTANCE_FIELDS = frozenset(
 _KEY_FIELDS = frozenset({"status", "client_ip", "public_key", "profile"})
 
 
-class SyncBatch:
-    """The relay servers one transaction changed; on commit it sends one sync for all of them.
+class SyncBatch(ServerSyncBatch):
+    """The relay servers one transaction changed."""
 
-    The batch waits among the commit callbacks of the transaction, so a rolled back transaction
-    or savepoint drops it with its other callbacks.
-    """
-
-    def __init__(self) -> None:
-        self.servers: set[int] = set()
-        self.sent = False
-
-    def __call__(self) -> None:
+    def send(self, servers: list[int]) -> None:
         from apps.relays.tasks import sync  # noqa: PLC0415  the tasks module imports the services
 
-        self.sent = True
-        sync.delay(sorted(self.servers))
-
-    @classmethod
-    def add(cls, servers: set[int]) -> None:
-        """Add the servers to the batch of the current transaction, queueing one if it has none."""
-        connection = transaction.get_connection()
-        waiting = (func for _, func, _ in connection.run_on_commit if isinstance(func, cls))
-        batch = next((func for func in waiting if not func.sent), None)
-        if batch is not None:
-            batch.servers |= servers
-            return
-        batch = cls()
-        batch.servers |= servers
-        transaction.on_commit(batch)
+        sync.delay(servers)
 
 
 def request_sync(relays: Iterable[int | None]) -> None:

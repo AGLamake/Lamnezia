@@ -32,6 +32,7 @@ urlpatterns = [
     path("plans/", include("apps.plans.urls")),
     path("servers/groups/", include("apps.groups.urls")),
     path("servers/relays/", include("apps.relays.urls")),
+    path("servers/cascade/", include("apps.cascade.urls")),
     path("servers/", include("apps.servers.urls")),
     path("settings/bots/", include("apps.bots.urls")),
     path("settings/api/", include("apps.api.urls_admin")),

@@ -1,0 +1,91 @@
+"""Changes the cascade agents should learn at once: protocols, exits and rules of their servers.
+
+One sync goes out per transaction, after it commits. An operation that is over also lets the
+cascade operations that found its server busy go again.
+"""
+
+from collections.abc import Iterable
+from typing import Any
+
+from django.db.models.signals import post_delete, post_save, pre_save
+
+from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleExit
+from apps.cascade.services.deployment import blocked_by
+from apps.operations.models import Operation
+from apps.operations.services.server_work import ServerSyncBatch
+from apps.protocols.models import ProtocolInstance
+
+# The fields of a protocol that an entry of the agent is made of.
+_INSTANCE_FIELDS = frozenset({"container", "subnet", "container_removed_at"})
+
+
+class SyncBatch(ServerSyncBatch):
+    """The servers with a cascade agent one transaction changed."""
+
+    def send(self, servers: list[int]) -> None:
+        from apps.cascade.tasks import sync  # noqa: PLC0415  the tasks module imports the services
+
+        sync.delay(servers)
+
+
+def request_sync(servers: Iterable[int]) -> None:
+    """Queue a sync of the installed agents on these servers after the current transaction."""
+    installed = CascadeAgent.objects.filter(server_id__in=servers, installed_at__isnull=False)
+    found = set(installed.values_list("server_id", flat=True))
+    if found:
+        SyncBatch.add(found)
+
+
+def on_instance_changed(
+    sender: type[ProtocolInstance],
+    instance: ProtocolInstance,
+    update_fields: Iterable[str] | None = None,
+    **kwargs: Any,
+) -> None:
+    if update_fields is None or not _INSTANCE_FIELDS.isdisjoint(update_fields):
+        request_sync([instance.server_id])
+
+
+def on_exit_saved(sender: type[Exit], instance: Exit, **kwargs: Any) -> None:
+    """An exit a rule uses cannot be deleted, so only saving one matters."""
+    rules = CascadeRule.objects.filter(exits=instance)
+    request_sync(rules.values_list("server_id", flat=True))
+
+
+def on_rule_saving(sender: type[CascadeRule], instance: CascadeRule, **kwargs: Any) -> None:
+    """A rule moving to another server leaves the old one: that server is synced too."""
+    if instance.pk:
+        old = CascadeRule.objects.filter(pk=instance.pk)
+        request_sync(old.values_list("server_id", flat=True))
+
+
+def on_rule_changed(sender: type[CascadeRule], instance: CascadeRule, **kwargs: Any) -> None:
+    request_sync([instance.server_id])
+
+
+def on_rule_exit_changed(sender: type[RuleExit], instance: RuleExit, **kwargs: Any) -> None:
+    rules = CascadeRule.objects.filter(pk=instance.rule_id)
+    request_sync(rules.values_list("server_id", flat=True))
+
+
+def on_operation_saved(
+    sender: type[Operation],
+    instance: Operation,
+    update_fields: Iterable[str] | None = None,
+    **kwargs: Any,
+) -> None:
+    if update_fields is not None and "finished_at" in update_fields:
+        request_sync(blocked_by(instance))
+
+
+def connect() -> None:
+    uid = "cascade.sync"
+    for signal, name in ((post_save, "save"), (post_delete, "delete")):
+        signal.connect(
+            on_instance_changed, sender=ProtocolInstance, dispatch_uid=f"{uid}.instance.{name}"
+        )
+        signal.connect(on_rule_changed, sender=CascadeRule, dispatch_uid=f"{uid}.rule.{name}")
+        signal.connect(on_rule_exit_changed, sender=RuleExit, dispatch_uid=f"{uid}.step.{name}")
+    pre_save.connect(on_rule_saving, sender=CascadeRule, dispatch_uid=f"{uid}.rule.saving")
+    post_save.connect(on_exit_saved, sender=Exit, dispatch_uid=f"{uid}.exit")
+    post_save.connect(on_operation_saved, sender=Operation, dispatch_uid=f"{uid}.operation")

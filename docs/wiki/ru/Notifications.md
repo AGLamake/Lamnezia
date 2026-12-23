@@ -83,6 +83,10 @@
 | Сервер группы догнал группу | `member_caught_up` | `group`, `server`, `since` |
 | На ретрансляторе другие настройки | `relay_settings_differ` | `relay`, `host` |
 | Настройки ретранслятора снова совпали | `relay_settings_match` | `relay`, `host` |
+| Каскад не отвечает | `cascade_down` | `server`, `host`, `last_seen` |
+| Каскад снова отвечает | `cascade_up` | `server`, `host`, `last_seen` |
+| В каскаде другие настройки | `cascade_settings_differ` | `server`, `host` |
+| Настройки каскада снова совпали | `cascade_settings_match` | `server`, `host` |
 | Резолвер ретранслятора не работает | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Резолвер ретранслятора снова работает | `relay_resolver_works` | `relay`, `host`, `since` |
 | Пиры вне панели | `copy_lacks_peers` | `server`, `peers`, `copies` |
@@ -96,10 +100,11 @@
 | Ретранслятор снова принимает клиентов | `relay_clients_accepted` | `group`, `relay` |
 | Отчёт персоналу | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
-`server_up` и последние четыре приходят один раз, когда закончился соответствующий сбой
-(`server_down`, `member_unreachable`, `group_unreachable`, `relay_down`, `member_lagging`). Панель
-помнит сбой отдельно от уведомлений, поэтому пара приходит, даже если на событие сбоя не
-подписан ни один канал. Удаление сервера или ретранслятора забывает его сбой без уведомления о
+`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up` и `cascade_up`
+приходят один раз, когда закончился соответствующий сбой (`server_down`, `member_unreachable`,
+`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`). Панель помнит сбой отдельно
+от уведомлений, поэтому пара приходит, даже если на событие сбоя не подписан ни один канал.
+Удаление сервера, ретранслятора или каскада забывает его сбой без уведомления о
 восстановлении; так же забывается отставание сервера, который вышел из группы: догонять ему
 больше некого.
 

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Cascade agent on a server**: the **Cascade** section of the server page installs, updates and
+  removes an agent which takes the traffic of the AmneziaWG and WireGuard clients and sends it on by
+  the rules of the panel. A guard on the server keeps the clients from going out with its address
+  while the agent is down. The panel shows the state of the agent, writes its files again when they
+  differ and notifies with `cascade_down`, `cascade_up`, `cascade_settings_differ` and
+  `cascade_settings_match`. Screens for exits and rules are not there yet: without rules the
+  clients go straight out.
+
 - **XHTTP transport for XRay**: chosen when installing and on the settings page, with the defaults of
   the Amnezia app; servers which already use it are imported instead of being refused. Keys,
   `vless://` links and the Clash/Mihomo profile carry its settings; sing-box has no XHTTP, so its

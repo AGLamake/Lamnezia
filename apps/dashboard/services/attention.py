@@ -21,6 +21,7 @@ from apps.accounts.models import User
 from apps.accounts.services.access import Access, Section
 from apps.accounts.services.applications import Applications
 from apps.accounts.services.zone import Zone
+from apps.cascade.services.problems import CascadeProblem, cascade_problems
 from apps.groups.models import GroupMember, MemberState, ServerGroup
 from apps.groups.services.membership import join_failed, leave_failed
 from apps.guides.models import Suggestion, UsefulMaterial
@@ -126,6 +127,10 @@ class Attention:
 
     def unread_relays(self) -> list[Relay]:
         return [relay for relay in self.relays if relay.read_error]
+
+    def cascade_problems(self) -> list[CascadeProblem]:
+        """The cascade is set up by those who see every server, as the relays are."""
+        return cascade_problems() if self._sees_every_server else []
 
     def mismatched_relays(self) -> list[Relay]:
         """Relays that keep other settings after the panel wrote them again."""
@@ -310,6 +315,16 @@ class Attention:
                 f"relay-mismatch:{relay.pk}",
             )
             for relay in self.mismatched_relays()
+        ]
+        notices += [
+            Notice(
+                problem.level,
+                "server",
+                problem.text,
+                reverse("servers:detail", args=[problem.server_id]),
+                problem.key,
+            )
+            for problem in self.cascade_problems()
         ]
         notices += [
             Notice(

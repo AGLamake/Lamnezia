@@ -305,6 +305,9 @@ msgstr "Новый пользователь ждёт подтверждения"
 msgid "A plan sets the servers, protocols and limits of its users."
 msgstr "Тариф задаёт серверы, протоколы и лимиты своих пользователей."
 
+msgid "A protocol, an exit or a rule of the server has a value the agent does not take."
+msgstr "У протокола, выхода или правила сервера есть значение, которое агент не принимает."
+
 #, python-format
 msgid "A records: %(found)s. Checked at %(checked)s; the panel checks once a minute."
 msgstr "A-записи: %(found)s. Проверено в %(checked)s; панель проверяет раз в минуту."
@@ -521,6 +524,9 @@ msgstr "AmneziaWG 3.1 всех серверов группы, UDP-порт %(por
 #, python-format
 msgid "AmneziaWG 3.1, UDP port %(port)s."
 msgstr "AmneziaWG 3.1, UDP-порт %(port)s."
+
+msgid "AmneziaWG by a client config"
+msgstr "AmneziaWG по клиентскому конфигу"
 
 msgid "AmneziaWG runs without the 3.1 settings: the kernel module of the server is older and dropped them."
 msgstr "AmneziaWG работает без настроек 3.1: модуль ядра на сервере старше и отбросил их."
@@ -786,6 +792,9 @@ msgstr "Браузеры, в которых выполнен вход в ваш 
 msgid "Browsers with notifications on: <span data-push-count>%(count)s</span>."
 msgstr "Браузеров с уведомлениями: <span data-push-count>%(count)s</span>."
 
+msgid "Build the image of the cascade agent"
+msgstr "Сборка образа агента каскада"
+
 msgid "Build the relay image"
 msgstr "Собрать образ ретранслятора"
 
@@ -829,6 +838,25 @@ msgstr "Отменить без новой машины"
 msgid "Careful"
 msgstr "Осторожно"
 
+msgid "Cascade"
+msgstr "Каскад"
+
+#, python-format
+msgid "Cascade on %(name)s has errors: clients may have no way out"
+msgstr "Каскад на %(name)s работает с ошибками: клиенты могут остаться без выхода"
+
+#, python-format
+msgid "Cascade on %(name)s: its state cannot be read"
+msgstr "Каскад на %(name)s: состояние не читается"
+
+#, python-format
+msgid "Cascade on %(name)s: other settings stay after the panel wrote them again"
+msgstr "Каскад на %(name)s: после повторной записи настройки по-прежнему другие"
+
+#, python-format
+msgid "Cascade on %(name)s: the changed settings cannot be written"
+msgstr "Каскад на %(name)s: изменённые настройки не удаётся записать"
+
 msgid "Catch up with the server group"
 msgstr "Догон группы серверов"
 
@@ -861,6 +889,9 @@ msgstr "Смена маршрутизации группы"
 
 msgid "Changes apply within five minutes."
 msgstr "Изменения применятся в течение пяти минут."
+
+msgid "Changes are not written to the server, the agent keeps the previous settings:"
+msgstr "Изменения не записаны на сервер, агент работает с прежними настройками:"
 
 #, python-format
 msgid "Changes of the groups are not written to the relay: %(reason)s."
@@ -923,6 +954,9 @@ msgstr "Проверьте, что ведущий сервер на связи; 
 msgid "Check that the server is a clone"
 msgstr "Проверить, что сервер — клон"
 
+msgid "Check the container of the cascade agent"
+msgstr "Проверка контейнера агента каскада"
+
 msgid "Check the copy on the new machine"
 msgstr "Проверить копию на новой машине"
 
@@ -940,6 +974,9 @@ msgstr "Проверить новую машину"
 
 msgid "Check the ports of the groups"
 msgstr "Проверить порты групп"
+
+msgid "Check what the cascade needs"
+msgstr "Проверка требований каскада"
 
 msgid "Check your email"
 msgstr "Проверьте почту"
@@ -1250,6 +1287,9 @@ msgstr "Журнал доставки"
 msgid "Describe the material in at least one language."
 msgstr "Опишите материал хотя бы на одном языке."
 
+msgid "Detach the containers from the cascade"
+msgstr "Отключение контейнеров от каскада"
+
 msgid "Details"
 msgstr "Подробнее"
 
@@ -1435,11 +1475,17 @@ msgstr "На всех серверах уже есть AmneziaWG или рабо
 msgid "Every server matches the panel"
 msgstr "Все серверы совпадают с панелью"
 
+msgid "Everything is already installed."
+msgstr "Всё уже установлено."
+
 msgid "Everything the panel can install is already on this server."
 msgstr "Всё, что панель умеет устанавливать, на этом сервере уже есть."
 
 msgid "Everything the panel does on the servers in the background: progress, log and errors."
 msgstr "Всё, что панель делает на серверах в фоне: ход, журнал и ошибки."
+
+msgid "Exit"
+msgstr "Выход"
 
 msgid "Exit address"
 msgstr "Выходной адрес"
@@ -1491,6 +1537,9 @@ msgstr "Найти сервер для клиентов ретранслятор
 
 msgid "Find the address of the server"
 msgstr "Найти адрес сервера"
+
+msgid "Find the cascade"
+msgstr "Поиск каскада"
 
 msgid "Find the group"
 msgstr "Поиск группы"
@@ -1830,8 +1879,23 @@ msgstr "Установите приложение-аутентификатор: 
 msgid "Install and join"
 msgstr "Установить и вступить"
 
+msgid "Install anyway"
+msgstr "Всё равно установить"
+
+msgid "Install nftables"
+msgstr "Установка nftables"
+
 msgid "Install the app"
 msgstr "Установите приложение"
+
+msgid "Install the cascade"
+msgstr "Установка каскада"
+
+msgid "Install the cascade agent? Clients of the server lose the connection for a few seconds."
+msgstr "Установить агента каскада? Клиенты сервера потеряют связь на несколько секунд."
+
+msgid "Install the cascade on the server card again."
+msgstr "Установите каскад заново на странице сервера."
 
 msgid "Install the panel there and restore the archive"
 msgstr "Установить там панель и восстановить архив"
@@ -2129,6 +2193,9 @@ msgstr "Привязанные аккаунты"
 msgid "Linked."
 msgstr "Привязано."
 
+msgid "Linux 5.10 or newer is needed. Update the system and reboot the server."
+msgstr "Нужен Linux 5.10 или новее. Обновите систему и перезагрузите сервер."
+
 #, python-format
 msgid "Lists last taken %(when)s."
 msgstr "Списки последний раз получены %(when)s."
@@ -2179,6 +2246,9 @@ msgstr "Вход"
 
 msgid "Look at its logs there: cd /opt/lamnezia && docker compose logs web."
 msgstr "Посмотрите её журнал там: cd /opt/lamnezia && docker compose logs web."
+
+msgid "Look for other containers"
+msgstr "Поиск других контейнеров"
 
 msgid "Looks for what lets a censor tell the server is a VPN: open ports, IPv6, proxies and the panel on its address, shared AmneziaWG parameters, MUX in XRay. Nothing is changed on the server."
 msgstr "Ищет то, по чему цензор поймёт, что сервер — VPN: открытые порты, IPv6, прокси и панель на его адресе, общие параметры AmneziaWG, MUX в XRay. На сервере ничего не меняется."
@@ -2334,6 +2404,9 @@ msgstr "Название"
 
 msgid "Name in the messenger"
 msgstr "Имя в мессенджере"
+
+msgid "Needs Linux 5.10 or newer, systemd and /dev/net/tun."
+msgstr "Нужны Linux 5.10 или новее, systemd и /dev/net/tun."
 
 msgid "Needs app 3.1+"
 msgstr "Нужно приложение 3.1+"
@@ -2846,6 +2919,12 @@ msgstr "Заказы"
 msgid "Other addresses"
 msgstr "Другие адреса"
 
+msgid "Other containers on the server share the Docker networks the cascade closes."
+msgstr "В сетях Docker, которые закрывает каскад, есть другие контейнеры."
+
+msgid "Other containers share the Docker networks the cascade closes against leaks. While the agent is down, they cannot open new connections to the outside:"
+msgstr "В сетях Docker, которые каскад закрывает от утечек, есть другие контейнеры. Пока агент не работает, они не могут открывать новые соединения наружу:"
+
 msgid "Other operations run on the panel."
 msgstr "В панели идут другие операции."
 
@@ -3025,6 +3104,9 @@ msgstr "Подготовить все импортированные ключи"
 
 msgid "Prepare the list of members"
 msgstr "Подготовить список участников"
+
+msgid "Prepare the settings of the cascade"
+msgstr "Подготовка настроек каскада"
 
 msgid "Preview"
 msgstr "Предпросмотр"
@@ -3220,11 +3302,23 @@ msgstr "Убрать"
 msgid "Remove it on the new machine by hand: cd /opt/lamnezia && docker compose down -v, then delete /opt/lamnezia and the nginx site lamnezia, if there is one."
 msgstr "Удалите её на новой машине вручную: cd /opt/lamnezia && docker compose down -v, затем удалите /opt/lamnezia и сайт nginx lamnezia, если он есть."
 
+msgid "Remove the cascade"
+msgstr "Удаление каскада"
+
+msgid "Remove the cascade? The clients go out with the address of the server again."
+msgstr "Удалить каскад? Клиенты снова будут выходить с адресом сервера."
+
 msgid "Remove the container"
 msgstr "Удалить контейнер"
 
+msgid "Remove the container of the cascade agent"
+msgstr "Удаление контейнера агента каскада"
+
 msgid "Remove the copy from the new machine"
 msgstr "Удалить копию с новой машины"
+
+msgid "Remove the leak guard"
+msgstr "Снятие защиты от утечек"
 
 msgid "Remove the relay"
 msgstr "Удалить ретранслятор"
@@ -3297,6 +3391,9 @@ msgstr "Перезапустить"
 
 msgid "Restart the container? Clients reconnect in a few seconds."
 msgstr "Перезапустить контейнер? Клиенты переподключатся через несколько секунд."
+
+msgid "Restart the containers the agent did not detach"
+msgstr "Перезапуск контейнеров, которые агент не отключил"
 
 msgid "Restart the relay"
 msgstr "Перезапустить ретранслятор"
@@ -3420,6 +3517,9 @@ msgstr "Русский"
 msgid "SNI from the neighbours of the server"
 msgstr "SNI от соседей сервера"
 
+msgid "SOCKS5 proxy"
+msgstr "Прокси SOCKS5"
+
 msgid "SSH connection failed."
 msgstr "Не удалось подключиться по SSH."
 
@@ -3451,6 +3551,9 @@ msgstr "Сохранить маршрутизацию группы %(group)s"
 #
 msgid "Save the settings"
 msgstr "Сохранить настройки"
+
+msgid "Save the state of the cascade"
+msgstr "Сохранение состояния каскада"
 
 msgid "Saved."
 msgstr "Сохранено."
@@ -3485,6 +3588,12 @@ msgstr "Разделы"
 
 msgid "Security"
 msgstr "Безопасность"
+
+msgid "See the step log; install the package `nftables` by hand and try again."
+msgstr "Посмотрите журнал шага; установите пакет `nftables` вручную и повторите."
+
+msgid "See the step log; remove it with `docker rm -f lamnezia-cascade` and try again."
+msgstr "Посмотрите журнал шага; удалите его командой `docker rm -f lamnezia-cascade` и повторите."
 
 msgid "See the step log; remove it with `docker rm -f lamnezia-relay` and try again."
 msgstr "См. журнал шага; удалите его командой `docker rm -f lamnezia-relay` и повторите."
@@ -3601,6 +3710,9 @@ msgstr "Задать новый пароль"
 msgid "Set the bot token above to start the bot."
 msgstr "Задайте токен бота выше, чтобы запустить его."
 
+msgid "Set the leak guard"
+msgstr "Включение защиты от утечек"
+
 msgid "Set the port of the group in the protocol settings of the server, then join."
 msgstr "Установите порт группы в настройках протокола сервера, затем вступайте."
 
@@ -3612,6 +3724,10 @@ msgstr "Настройки"
 
 msgid "Settings of the group"
 msgstr "Настройки группы"
+
+#, python-format
+msgid "Settings written %(when)s."
+msgstr "Настройки записаны %(when)s."
 
 msgid "Share"
 msgstr "Поделиться"
@@ -3800,6 +3916,9 @@ msgstr "Запустить"
 
 msgid "Start again"
 msgstr "Запустить заново"
+
+msgid "Start the container of the cascade agent"
+msgstr "Запуск контейнера агента каскада"
 
 msgid "Start the move"
 msgstr "Начать перенос"
@@ -4004,11 +4123,23 @@ msgstr "Администратор не настроил приложение Di
 msgid "The administrator has not set up the Telegram bot."
 msgstr "Администратор не настроил Telegram-бота."
 
+msgid "The agent could not apply the settings:"
+msgstr "Агент не смог применить настройки:"
+
+msgid "The agent did not answer in time."
+msgstr "Агент не ответил вовремя."
+
+msgid "The agent is from an older release of the panel; it is updated within a minute."
+msgstr "Агент от прежней версии панели; он обновится в течение минуты."
+
 msgid "The agent may be of an older release or stopped: update the relay on the server card, then switch again. The clients stay where they are."
 msgstr "Возможно, агент старой версии или остановлен: обновите ретранслятор в карточке сервера и переключите ещё раз. Клиенты остаются там, где были."
 
 msgid "The agent runs and the interfaces are up."
 msgstr "Агент работает, интерфейсы подняты."
+
+msgid "The agent runs in an older image: press Reinstall. The clients have no connection until it is attached again, usually a few seconds."
+msgstr "Агент работает в старом образе: нажмите «Переустановить». Пока он снова не подключится, обычно несколько секунд, у клиентов не будет связи."
 
 msgid "The archive made before the update is not on the panel."
 msgstr "Архива, сделанного перед обновлением, на панели нет."
@@ -4034,6 +4165,15 @@ msgstr "Сервис ботов последний раз присылал от�
 
 msgid "The browser did not turn notifications on. Try again or reload the page."
 msgstr "Браузер не включил уведомления. Попробуйте ещё раз или обновите страницу."
+
+msgid "The cascade agent is not on the server."
+msgstr "На сервере нет агента каскада."
+
+msgid "The cascade agent takes the traffic of the AmneziaWG and WireGuard clients of this server and sends it on by the rules of the panel. While there are no rules, the clients go straight out as before."
+msgstr "Агент каскада принимает трафик клиентов AmneziaWG и WireGuard этого сервера и отправляет его дальше по правилам панели. Пока правил нет, клиенты выходят напрямую, как раньше."
+
+msgid "The cascade is no longer on the server: nothing to do."
+msgstr "Каскада на сервере уже нет: делать нечего."
 
 msgid "The channels get it when the “Report to the staff” event is routed to them in Notifications."
 msgstr "Каналы получают его, если в «Уведомлениях» им назначено событие «Отчёт персоналу»."
@@ -4080,6 +4220,12 @@ msgstr "Контейнер не запущен."
 
 msgid "The container is replaced by a new one with the same certificate authority and client certificates; every OpenVPN client reconnects."
 msgstr "Контейнер заменяется новым с тем же центром сертификации и сертификатами клиентов; все клиенты OpenVPN переподключаются."
+
+msgid "The container of the agent is not on the server."
+msgstr "Контейнера агента нет на сервере."
+
+msgid "The container of the cascade agent is still on the server."
+msgstr "Контейнер агента каскада всё ещё на сервере."
 
 #, python-format
 msgid "The container removes itself at %(date)s."
@@ -4139,6 +4285,9 @@ msgstr "Внешнее хранилище настроено неверно: к�
 #, python-format
 msgid "The files of %(server)s are read."
 msgstr "Файлы %(server)s прочитаны."
+
+msgid "The files of the agent differ from those the panel wrote:"
+msgstr "Файлы агента отличаются от записанных панелью:"
 
 msgid "The files of the panel did not reach the new machine intact."
 msgstr "Файлы панели дошли до новой машины повреждёнными."
@@ -4227,6 +4376,9 @@ msgstr "Инвайт удалён."
 msgid "The join operation failed. Run it again, or take the server out of the group."
 msgstr "Операция вступления не удалась. Повторите её или уберите сервер из группы."
 
+msgid "The kernel of the server is too old for the cascade."
+msgstr "Ядро сервера слишком старое для каскада."
+
 msgid "The key cannot be prepared right now. Open this page again later or ask the administrator."
 msgstr "Сейчас не удаётся подготовить ключ. Откройте страницу позже или обратитесь к администратору."
 
@@ -4286,6 +4438,12 @@ msgstr "Ведущий сервер не может выйти, пока в гр
 
 msgid "The leading server of the group could not be reached to change the service peer."
 msgstr "Ведущий сервер группы не ответил, служебный пир изменить нельзя."
+
+msgid "The leak guard is not in place: clients may go out with the address of the server."
+msgstr "Защита от утечек не работает: клиенты могут выйти с адресом сервера."
+
+msgid "The leak guard of the cascade is loaded by systemd before Docker: without it the clients would go out with the address of the server after a reboot. Use a server with systemd."
+msgstr "Защиту каскада от утечек systemd загружает раньше Docker: без неё после перезагрузки клиенты выходили бы с адресом сервера. Используйте сервер с systemd."
 
 msgid "The leave operation failed. Run it again, or keep the server in the group."
 msgstr "Операция выхода не удалась. Повторите её или оставьте сервер в группе."
@@ -4413,6 +4571,9 @@ msgstr "Панель сейчас не может прочитать состо�
 msgid "The panel cannot read the relay state. The relay may still forward the clients on its own."
 msgstr "Панель не может прочитать состояние ретранслятора. Сам ретранслятор при этом может продолжать пересылать клиентов."
 
+msgid "The panel cannot read the state of the agent. The clients of the server may have no way out."
+msgstr "Панель не может прочитать состояние агента. Клиенты сервера могут остаться без выхода."
+
 msgid "The panel checks GitHub for a new release. The update runs on the host: the panel makes an archive, the host moves to the release, checks that the panel answers and goes back to the previous version if it does not."
 msgstr "Панель проверяет новые релизы на GitHub. Обновление выполняет хост: панель создаёт архив, хост переходит на релиз, проверяет, что панель отвечает, а если нет — возвращает предыдущую версию."
 
@@ -4524,6 +4685,9 @@ msgstr "Панель работает на этом сервере и не мо�
 
 msgid "The panel was moving to another machine: nothing was changed."
 msgstr "Панель переезжала на другую машину: ничего не изменено."
+
+msgid "The panel writes its settings again at once. If this warning stays, press Update or Reinstall."
+msgstr "Панель сразу записывает свои настройки заново. Если предупреждение не уходит, нажмите «Обновить» или «Переустановить»."
 
 msgid "The panel writes its settings to the relay again at once. If this warning stays, press Update or Reinstall."
 msgstr "Панель сразу записывает свои настройки на ретранслятор заново. Если предупреждение не уходит, нажмите «Обновить» или «Переустановить»."
@@ -4813,11 +4977,20 @@ msgstr[2] "У сервера %(count)s своих ключей. Они пере�
 msgid "The server has another client subnet than the group."
 msgstr "У сервера другая подсеть клиентов, чем у группы."
 
+msgid "The server has no /dev/net/tun."
+msgstr "На сервере нет /dev/net/tun."
+
+msgid "The server has no AmneziaWG or WireGuard for the cascade to serve."
+msgstr "На сервере нет AmneziaWG или WireGuard, которые мог бы обслуживать каскад."
+
 msgid "The server has no clients: no snapshot is needed."
 msgstr "У сервера нет клиентов: снимок не нужен."
 
 msgid "The server has no ifb kernel module: upload is limited by dropping packets over the limit, and the upload limit of the server does not apply."
 msgstr "На сервере нет модуля ядра ifb: отдача ограничивается отбрасыванием пакетов сверх предела, и предел отдачи сервера не действует."
+
+msgid "The server has no systemd."
+msgstr "На сервере нет systemd."
 
 msgid "The server has not answered yet."
 msgstr "Сервер ещё ни разу не ответил."
@@ -4909,6 +5082,9 @@ msgstr "Серверы, ключи, пользователи и настройк
 
 msgid "The service restarts on the server and its clients reconnect. A new port, domain or transport mode changes the address users connect to: give them the new one."
 msgstr "Сервис перезапустится на сервере, его клиенты переподключатся. Новый порт, домен или режим транспорта меняют адрес подключения — передайте пользователям новый."
+
+msgid "The settings of the cascade cannot be written to the server."
+msgstr "Настройки каскада нельзя записать на сервер."
 
 msgid "The sign-in link is wrong, used or has expired."
 msgstr "Ссылка для входа неверна, уже использована или устарела."
@@ -5210,6 +5386,9 @@ msgstr "Включить"
 msgid "Turn on JavaScript to sign in with Telegram."
 msgstr "Включите JavaScript, чтобы войти через Telegram."
 
+msgid "Turn on TUN/TAP in the control panel of the hosting provider and try again."
+msgstr "Включите TUN/TAP в панели управления хостинга и повторите."
+
 msgid "Turn the workaround off? TSO/GSO are turned back on and the timer is removed from the server."
 msgstr "Выключить обход? TSO/GSO снова включатся, таймер будет удалён с сервера."
 
@@ -5244,6 +5423,9 @@ msgstr "Компоненты интерфейса"
 msgid "Unknown browser"
 msgstr "Неизвестный браузер"
 
+msgid "Unless the rule takes all traffic."
+msgstr "Если правило не для всего трафика."
+
 msgid "Unlink"
 msgstr "Отвязать"
 
@@ -5270,6 +5452,9 @@ msgstr "«Обновить» привозит только агент, резо�
 
 msgid "Update the app first"
 msgstr "Сначала обновите приложение"
+
+msgid "Update the cascade"
+msgstr "Обновление каскада"
 
 msgid "Update the keys"
 msgstr "Обновить ключи"
@@ -5469,6 +5654,9 @@ msgstr "Куда панель сообщает о событиях: чаты, п
 msgid "Which device is the key for?"
 msgstr "Для какого устройства ключ?"
 
+msgid "While the cascade agent is down, they cannot open new connections to the outside. The server card lists them: confirm there to install the cascade all the same."
+msgstr "Пока агент каскада не работает, они не могут открывать новые соединения наружу. Они перечислены на странице сервера: подтвердите там установку, чтобы всё равно поставить каскад."
+
 msgid "Whitelist: the relay sends only the networks of these lists abroad through the uplink and everything else straight out."
 msgstr "Белый список: за рубеж через канал ретранслятор отправляет только сети из этих списков, всё остальное — напрямую."
 
@@ -5508,6 +5696,9 @@ msgstr "Без трафика"
 msgid "Write a clean AmneziaWG"
 msgstr "Записать чистый AmneziaWG"
 
+msgid "Write the cascade agent"
+msgstr "Запись агента каскада"
+
 msgid "Write the client list of the group"
 msgstr "Записать список клиентов группы"
 
@@ -5523,6 +5714,9 @@ msgstr "Запись пиров и списков клонов"
 
 msgid "Write the relay configuration"
 msgstr "Записать настройки ретранслятора"
+
+msgid "Write the settings of the cascade"
+msgstr "Запись настроек каскада"
 
 msgid "Write the text."
 msgstr "Напишите текст."
@@ -5651,6 +5845,9 @@ msgstr "адреса домена"
 msgid "agent digest"
 msgstr "хеш агента"
 
+msgid "all traffic"
+msgstr "весь трафик"
+
 #, python-format
 msgid "also on %(servers)s"
 msgstr "также на %(servers)s"
@@ -5710,6 +5907,21 @@ msgstr "можно установить"
 msgid "cancelled"
 msgstr "отменён"
 
+msgid "cascade agent"
+msgstr "агент каскада"
+
+msgid "cascade agents"
+msgstr "агенты каскада"
+
+msgid "cascade rule"
+msgstr "правило каскада"
+
+msgid "cascade rules"
+msgstr "правила каскада"
+
+msgid "changed:"
+msgstr "изменены:"
+
 msgid "check error"
 msgstr "ошибка проверки"
 
@@ -5735,6 +5947,9 @@ msgstr "клиентский интерфейс: неизвестно, обно�
 msgid "clients get no answer"
 msgstr "клиенты без ответа"
 
+msgid "clients go through the cascade"
+msgstr "клиенты идут через каскад"
+
 #
 msgid "clone peers on the relay"
 msgstr "пиры клона на ретрансляторе"
@@ -5752,8 +5967,14 @@ msgstr "комментарий"
 msgid "confirmation started"
 msgstr "подтверждение начато"
 
+msgid "confirmed containers"
+msgstr "подтверждённые контейнеры"
+
 msgid "container removed"
 msgstr "контейнер удалён"
+
+msgid "containers to confirm"
+msgstr "контейнеры для подтверждения"
 
 msgid "created"
 msgstr "создан"
@@ -5795,6 +6016,12 @@ msgstr "направление"
 msgid "disabled"
 msgstr "отключён"
 
+msgid "does not answer"
+msgstr "не отвечает"
+
+msgid "does not work"
+msgstr "не работает"
+
 msgid "domain"
 msgstr "домен"
 
@@ -5823,9 +6050,21 @@ msgstr "окончен"
 msgid "error"
 msgstr "ошибка"
 
+msgid "exit"
+msgstr "выход"
+
 #, python-format
 msgid "exit %(server)s"
 msgstr "выход %(server)s"
+
+msgid "exit of a rule"
+msgstr "выход правила"
+
+msgid "exits"
+msgstr "выходы"
+
+msgid "exits of a rule"
+msgstr "выходы правила"
 
 msgid "expired"
 msgstr "истёк"
@@ -5872,11 +6111,17 @@ msgstr "участники группы"
 msgid "handed over at"
 msgstr "передано"
 
+msgid "has errors"
+msgstr "есть ошибки"
+
 msgid "has no A record"
 msgstr "нет A-записи"
 
 msgid "health"
 msgstr "состояние"
+
+msgid "host"
+msgstr "адрес"
 
 msgid "image version"
 msgstr "версия образа"
@@ -6025,6 +6270,9 @@ msgstr "мессенджер"
 msgid "missed a change of the keys or the settings"
 msgstr "пропустил изменение ключей или настроек"
 
+msgid "missing:"
+msgstr "не хватает:"
+
 msgid "mode"
 msgstr "режим"
 
@@ -6076,6 +6324,12 @@ msgstr "новый"
 msgid "new machine"
 msgstr "новая машина"
 
+msgid "next exit, then block"
+msgstr "следующий выход, затем блокировка"
+
+msgid "nftables could not be installed on the server."
+msgstr "Не удалось установить nftables на сервер."
+
 msgid "nginx is installed: the panel adds a site to it."
 msgstr "nginx установлен: панель добавит в него свой сайт."
 
@@ -6118,6 +6372,9 @@ msgstr "ни один сервер не доступен"
 msgid "none"
 msgstr "нет"
 
+msgid "not attached, its clients have no way out"
+msgstr "не подключён, у его клиентов нет выхода"
+
 msgid "not checked"
 msgstr "не проверен"
 
@@ -6126,6 +6383,9 @@ msgstr "ещё не проверялся"
 
 msgid "not finished"
 msgstr "не завершена"
+
+msgid "not from the panel:"
+msgstr "не от панели:"
 
 msgid "not imported yet"
 msgstr "ещё не импортирован"
@@ -6468,8 +6728,14 @@ msgstr "служебный пир"
 msgid "service peers"
 msgstr "служебные пиры"
 
+msgid "settings"
+msgstr "настройки"
+
 msgid "settings mismatch"
 msgstr "расхождение настроек"
+
+msgid "share the clients among the exits"
+msgstr "делить клиентов между выходами"
 
 msgid "sign-in alerts"
 msgstr "уведомления о входе"
@@ -6558,6 +6824,9 @@ msgstr "остановленные экземпляры"
 msgid "straight from the relay"
 msgstr "напрямую с ретранслятора"
 
+msgid "straight out"
+msgstr "напрямую"
+
 #, python-format
 msgid "subscribed %(when)s"
 msgstr "подписан %(when)s"
@@ -6570,6 +6839,9 @@ msgstr "предложение"
 
 msgid "suggestions"
 msgstr "предложения"
+
+msgid "sync error"
+msgstr "ошибка синхронизации"
 
 #
 msgid "sync skipped"
@@ -6620,6 +6892,9 @@ msgstr "панель переехала сюда"
 
 msgid "this one"
 msgstr "этот"
+
+msgid "through exits"
+msgstr "через выходы"
 
 msgid "times prolonged"
 msgstr "сколько раз продлён"
@@ -6724,6 +6999,9 @@ msgstr "был недоступен во время изменения"
 msgid "what"
 msgstr "что"
 
+msgid "when the exits fail"
+msgstr "когда выходы не работают"
+
 msgid "whitelist: abroad only the list"
 msgstr "белый список: за рубеж только список"
 
@@ -6746,6 +7024,9 @@ msgid "workaround on"
 msgstr "обход включён"
 
 msgid "working"
+msgstr "работает"
+
+msgid "works"
 msgstr "работает"
 
 msgid "your device"

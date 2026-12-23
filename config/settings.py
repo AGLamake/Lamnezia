@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.groups",
     "apps.relays",
+    "apps.cascade",
     "apps.relocation",
     "apps.updates",
     "apps.api",
@@ -278,6 +279,10 @@ GROUP_CATCH_UP_INTERVAL = env.int("GROUP_CATCH_UP_INTERVAL", default=300)
 RELAY_SYNC_INTERVAL = env.int("RELAY_SYNC_INTERVAL", default=60)
 # Seconds between readings of the relay agent state; a relay is reported after two without one.
 RELAY_MONITOR_INTERVAL = env.int("RELAY_MONITOR_INTERVAL", default=60)
+# Seconds between checks that every cascade agent has the settings of now.
+CASCADE_SYNC_INTERVAL = env.int("CASCADE_SYNC_INTERVAL", default=60)
+# Seconds between readings of the cascade agent state; it is reported after two without one.
+CASCADE_MONITOR_INTERVAL = env.int("CASCADE_MONITOR_INTERVAL", default=60)
 # Seconds a group member may lag behind its group before the panel notifies of it.
 GROUP_LAG_ALERT = env.int("GROUP_LAG_ALERT", default=3600)
 # Seconds between copies of the protocol files of every server into the panel, for a restore.
@@ -388,6 +393,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "relays.monitor",
         "schedule": RELAY_MONITOR_INTERVAL,
         "options": {"expires": RELAY_MONITOR_INTERVAL},
+    },
+    "cascade-sync": {"task": "cascade.sync", "schedule": CASCADE_SYNC_INTERVAL},
+    "cascade-monitor": {
+        "task": "cascade.monitor",
+        "schedule": CASCADE_MONITOR_INTERVAL,
+        "options": {"expires": CASCADE_MONITOR_INTERVAL},
     },
     "backups-save-protocols": {
         "task": "backups.save_protocols",

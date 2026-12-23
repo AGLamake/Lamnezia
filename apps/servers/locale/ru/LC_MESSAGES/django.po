@@ -281,6 +281,12 @@ msgstr "Адрес ведёт на другую машину: её SSH-ключ 
 msgid "The address leads to the server."
 msgstr "Адрес ведёт на сервер."
 
+msgid "The cascade agent is on the server: ask an administrator to remove the cascade first, so the clients of the server get their own way out back."
+msgstr "На сервере стоит агент каскада: попросите администратора сначала удалить каскад, чтобы его клиенты снова выходили напрямую."
+
+msgid "The cascade agent is on the server: remove the cascade on its card first, so the clients of the server get their own way out back."
+msgstr "На сервере стоит агент каскада: сначала удалите каскад на странице сервера, чтобы его клиенты снова выходили напрямую."
+
 msgid "The panel can install protocols only on Debian and Ubuntu."
 msgstr "Панель умеет устанавливать протоколы только на Debian и Ubuntu."
 

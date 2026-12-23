@@ -32,6 +32,8 @@ are derived from the domain and the database password. After editing `.env`: `do
 | `LAMNEZIA_GROUP_CATCH_UP_INTERVAL` | `300` | Seconds between checks of the lagging members of server groups and their catch-up ([Server groups](Server-groups.md)). |
 | `LAMNEZIA_RELAY_SYNC_INTERVAL` | `60` | Seconds between checks of the relays; one whose groups, members or member addresses in DNS changed is updated. A change made in the panel updates the relay at once ([Relay](Server-groups.md#relay)). |
 | `LAMNEZIA_RELAY_MONITOR_INTERVAL` | `60` | Seconds between readings of the relay state: the active member, who the relay reaches and the channel load. A relay without a reading for two intervals is reported (`relay_down`). |
+| `LAMNEZIA_CASCADE_SYNC_INTERVAL` | `60` | Seconds between checks of the cascade agents; one whose protocols, exits or rules changed is updated. A change made in the panel updates the agent at once ([Cascade](Servers-and-import.md#cascade)). |
+| `LAMNEZIA_CASCADE_MONITOR_INTERVAL` | `60` | Seconds between readings of the cascade agent state and its files. A cascade without a reading for two intervals is reported (`cascade_down`). |
 | `LAMNEZIA_GROUP_LAG_ALERT` | `3600` | Seconds a group member may lag behind its group before a notification (`member_lagging`). |
 | `LAMNEZIA_PROTOCOL_BACKUP_INTERVAL` | `3600` | Seconds between copies of the server files (`awg0.conf`, `clientsTable`) into the panel ([Backup](Backup.md#copies-of-the-server-files)). |
 | `LAMNEZIA_BACKUP_INTERVAL` | `86400` | Seconds between backups of the database and uploaded files. |

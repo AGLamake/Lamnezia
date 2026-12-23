@@ -57,6 +57,8 @@ class ServerStaff:
             raise ServerStaffError(_("Remove the protocols and services of the server first."))
         if Server.objects.filter(pk=self._server.pk, relay_role__isnull=False).exists():
             raise ServerStaffError(self._relay_refusal())
+        if Server.objects.filter(pk=self._server.pk, cascade_agent__isnull=False).exists():
+            raise ServerStaffError(self._cascade_refusal())
         server = self._server
         audit.log(DELETE, actor=self._member, target=server, data={"name": server.name}, ip=ip)
         KnownHostVerifier().forget(server.host, server.port)
@@ -89,6 +91,17 @@ class ServerStaff:
         return _(
             "The server is the relay of server groups: ask an administrator to remove the relay "
             "first, so the keys of the groups go back to their leading servers."
+        )
+
+    def _cascade_refusal(self) -> str:
+        if self._zone.is_whole:
+            return _(
+                "The cascade agent is on the server: remove the cascade on its card first, so the "
+                "clients of the server get their own way out back."
+            )
+        return _(
+            "The cascade agent is on the server: ask an administrator to remove the cascade "
+            "first, so the clients of the server get their own way out back."
         )
 
     def _in_use(self) -> bool:

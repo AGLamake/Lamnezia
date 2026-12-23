@@ -1,0 +1,78 @@
+"""What the panel keeps of the agent state for the server card: the guard, entries and exits."""
+
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from amnezia_core.cascade_state import CascadeState
+from apps.protocols.models import CONTAINER_TITLES
+
+
+@dataclass(frozen=True)
+class EntryHealth:
+    """A container whose clients the agent serves; `error` says why it is not attached."""
+
+    container: str
+    attached: bool
+    error: str = ""
+
+    @property
+    def title(self) -> str:
+        return str(CONTAINER_TITLES.get(self.container, self.container))
+
+
+@dataclass(frozen=True)
+class ExitHealth:
+    name: str
+    alive: bool
+
+
+@dataclass(frozen=True)
+class CascadeHealth:
+    """`error` is why the agent could not apply the last config or rules."""
+
+    guard: bool
+    error: str = ""
+    entries: tuple[EntryHealth, ...] = ()
+    exits: tuple[ExitHealth, ...] = ()
+
+    @classmethod
+    def of(
+        cls, state: CascadeState, containers: Mapping[int, str], exits: Mapping[int, str]
+    ) -> "CascadeHealth":
+        """The state with the numbers of its entries and exits named; a number the panel does not
+        know is left out."""
+        return cls(
+            guard=state.guard,
+            error=state.error,
+            entries=tuple(
+                EntryHealth(containers[entry.number], entry.attached, entry.error)
+                for entry in state.entries
+                if entry.number in containers
+            ),
+            exits=tuple(
+                ExitHealth(exits[way.number], way.alive)
+                for way in state.exits
+                if way.number in exits
+            ),
+        )
+
+    @property
+    def works(self) -> bool:
+        """The clients of every entry go through the agent, and nothing leaks past it."""
+        return self.guard and not self.error and all(entry.attached for entry in self.entries)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def load(cls, data: Mapping[str, Any]) -> "CascadeHealth | None":
+        """The stored health; None before the first reading."""
+        if not data:
+            return None
+        return cls(
+            guard=data["guard"],
+            error=data["error"],
+            entries=tuple(EntryHealth(**item) for item in data["entries"]),
+            exits=tuple(ExitHealth(**item) for item in data["exits"]),
+        )

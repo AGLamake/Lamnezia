@@ -18,6 +18,8 @@ POLL_TASKS = frozenset(
         "servers.check_russia",
         "traffic.collect",
         "traffic.collect_server",
+        "cascade.monitor",
+        "cascade.monitor_agent",
         "relays.monitor",
         "relays.monitor_relay",
         # A DNS check is short and a group page waits for its answer.

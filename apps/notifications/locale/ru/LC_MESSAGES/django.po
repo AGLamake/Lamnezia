@@ -72,6 +72,18 @@ msgstr "Токен бота"
 msgid "Browser push"
 msgstr "Уведомления в браузере"
 
+msgid "Cascade agent answers again"
+msgstr "Каскад снова отвечает"
+
+msgid "Cascade agent does not answer"
+msgstr "Каскад не отвечает"
+
+msgid "Cascade has other settings"
+msgstr "В каскаде другие настройки"
+
+msgid "Cascade settings match again"
+msgstr "Настройки каскада снова совпали"
+
 msgid "Channel settings → Integrations → Webhooks → Copy Webhook URL."
 msgstr "Настройки канала → Интеграция → Вебхуки → Копировать URL вебхука."
 
@@ -544,6 +556,14 @@ msgstr "В архиве другие значения {names}, чем в .env э
 msgid "The body is signed with it in the X-Lamnezia-Signature header."
 msgstr "Им подписывается тело запроса в заголовке X-Lamnezia-Signature."
 
+#, python-brace-format
+msgid "The cascade on the server {server} ({host}) has other settings than the panel wrote: clients may go out through another exit. The panel writes its settings again at once; the server card lists the files that differ."
+msgstr "У каскада на сервере {server} ({host}) не те настройки, что записала панель: клиенты могут выходить через другой выход. Панель сразу записывает свои настройки заново; отличающиеся файлы перечислены на странице сервера."
+
+#, python-brace-format
+msgid "The cascade on the server {server} ({host}) has the settings the panel wrote again."
+msgstr "У каскада на сервере {server} ({host}) снова настройки, записанные панелью."
+
 msgid "The channel is deleted."
 msgstr "Канал удалён."
 
@@ -575,8 +595,16 @@ msgid "The panel archive was not made or not sent"
 msgstr "Архив панели не создан или не отправлен"
 
 #, python-brace-format
+msgid "The panel cannot read the state of the cascade on the server {server} ({host}). Last reading: {last_seen}. The clients of the server may have no way out."
+msgstr "Панель не может прочитать состояние каскада на сервере {server} ({host}). Последнее чтение: {last_seen}. Клиенты сервера могут остаться без выхода."
+
+#, python-brace-format
 msgid "The panel cannot read the state of the relay {relay} ({host}). Last reading: {last_seen}. The relay may still forward the clients on its own."
 msgstr "Панель не может прочитать состояние ретранслятора {relay} ({host}). Последнее чтение: {last_seen}. Сам ретранслятор при этом может продолжать пересылать клиентов."
+
+#, python-brace-format
+msgid "The panel reads the state of the cascade on the server {server} ({host}) again. Reading before the outage: {last_seen}."
+msgstr "Панель снова читает состояние каскада на сервере {server} ({host}). Чтение до сбоя: {last_seen}."
 
 #, python-brace-format
 msgid "The panel reads the state of the relay {relay} ({host}) again. Reading before the outage: {last_seen}."
@@ -959,6 +987,22 @@ msgstr "{server} снова работает"
 #, python-brace-format
 msgid "{server}: peers outside the panel"
 msgstr "{server}: пиры вне панели"
+
+#, python-brace-format
+msgid "{server}: the cascade agent answers again"
+msgstr "{server}: агент каскада снова отвечает"
+
+#, python-brace-format
+msgid "{server}: the cascade agent does not answer"
+msgstr "{server}: агент каскада не отвечает"
+
+#, python-brace-format
+msgid "{server}: the cascade has other settings"
+msgstr "{server}: в каскаде другие настройки"
+
+#, python-brace-format
+msgid "{server}: the cascade settings match again"
+msgstr "{server}: настройки каскада снова совпали"
 
 #, python-brace-format
 msgid ""

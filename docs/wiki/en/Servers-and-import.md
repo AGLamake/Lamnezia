@@ -312,6 +312,37 @@ installation (the Servers section, the whole zone).
 The machine the panel itself runs on gets a hint instead of the button: the panel could not follow
 its own reboot. Reboot it over SSH or in the control panel of the hosting provider.
 
+## Cascade
+
+The **Cascade** section of the server page installs an agent that takes the traffic of the
+AmneziaWG and WireGuard clients of the server and sends it on by the rules of the panel: through
+an exit, straight out or nowhere. The panel has no screens for exits and rules yet; without rules
+the clients go straight out as before. XRay clients are not served.
+
+**Requirements**: Linux 5.10 or newer, systemd and `/dev/net/tun`. The panel checks them before it
+changes anything and installs nftables if the server has none. The rights are those of the relay
+installation.
+
+- **Install** builds the agent in the container `lamnezia-cascade`. The clients lose the connection
+  for a few seconds while their container is attached. Keys do not change.
+- **Leak guard.** A systemd unit on the server closes the way out of the Docker networks to
+  containers without the cascade, so that clients never go out with the address of the server while
+  the agent is down. Other containers in the same Docker networks cannot open new connections to
+  the outside meanwhile. If there are such containers, the installation stops and lists them;
+  **Install anyway** confirms them.
+- **Update** writes the settings again. The panel does that by itself after a change of the
+  protocols, exits or rules and after its own update.
+- **Remove** detaches the clients first, then removes the agent, its files and the guard. If the
+  agent does not work, the VPN containers are restarted instead. A server with the cascade is not
+  deleted from the panel until the cascade is removed.
+
+If the server does not answer, **Remove** only forgets the cascade in the panel: the agent and the
+guard stay on the server. Once it answers, install the cascade again and remove it.
+
+The panel reads the state of the agent every minute and compares its files with those it wrote.
+When they differ, it writes them again at once. Trouble is shown in the section and in **Needs
+attention** and comes as [notifications](Notifications.md#events-and-routing).
+
 ## Server groups
 
 Groups of AmneziaWG 3.1 servers that share one key, and the relay in front of them, have
