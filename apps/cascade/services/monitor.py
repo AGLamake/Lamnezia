@@ -117,8 +117,8 @@ class CascadeMonitor:
         agent.read_at, agent.read_error = self._clock(), ""
         compared = _compare(agent, reading, troubles)
         with transaction.atomic():
-            count_traffic(agent, reading.state, names)
-            fields = ["health", "read_at", "read_error", "exit_counters"]
+            count_traffic(agent, reading.state, names, self._clock())
+            fields = ["health", "read_at", "read_error"]
             agent.save(update_fields=[*fields, *compared])
         if "synced" in compared:
             # A new mismatch is written over now, not at the next sync of the minute.

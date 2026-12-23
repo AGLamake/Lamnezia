@@ -140,6 +140,10 @@ When an exit fails, the panel shows it in **Needs attention** and sends `cascade
 The panel reads the counters every minute, so an exit may pass a little more than its limit. Traffic
 since the last reading is not counted when the agent restarts.
 
+The panel also keeps the traffic by the hour, both ways: of each exit and of each key on an exit,
+for 62 days. These are volumes only: neither the agent nor the panel records which addresses the
+clients visit.
+
 The incoming speed is limited through the `ifb` module of the kernel. Without it the agent drops the
 extra packets instead, and the real speed may be well below the limit; the page of the exits says so.
 

@@ -1,26 +1,40 @@
-"""Traffic of the exits: counting by readings, the month of an exit and its limit."""
+"""Traffic of the exits and of their keys: counting by readings, the month of an exit and its
+limit."""
 
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from ipaddress import IPv4Address
 
 import pytest
 from django.utils import timezone
 
-from amnezia_core.cascade_state import CascadeState, ExitState
-from apps.cascade.models import CascadeAgent, CascadeRule, Exit, ExitDay, LimitAction, RuleAction
+from amnezia_core.cascade_files import Client
+from amnezia_core.cascade_state import CascadeState, ClientState, ExitState
+from apps.cascade.models import (
+    CascadeAgent,
+    CascadeRule,
+    Exit,
+    ExitKeyTrafficHourly,
+    ExitTrafficHourly,
+    LimitAction,
+    RuleAction,
+)
 from apps.cascade.services.exit_usage import GIGABYTE, count_traffic, growth
 from apps.cascade.services.problems import cascade_problems
 from apps.cascade.tests.conftest import socks_exit
 from apps.cascade.tests.exit_case import installed
+from apps.keys.models import AccessKey, KeyStatus
 from apps.notifications.events import Event
 from apps.notifications.models import Notification
 from apps.notifications.tests.factories import ChannelFactory
 from apps.servers.models import Server
 from apps.servers.tests.factories import ServerFactory
+from apps.traffic.models import TrafficSource
 
 pytestmark = pytest.mark.django_db
 
 START = datetime(2026, 12, 20, 12, tzinfo=UTC)
+ANN = Client(1, IPv4Address("10.8.1.2"))
 
 
 @pytest.fixture
@@ -54,7 +68,16 @@ def on(monkeypatch: pytest.MonkeyPatch) -> Callable[[date], None]:
     return on
 
 
-def reading(way: Exit, out: int, back: int, minute: int = 0) -> CascadeState:
+def reading(  # noqa: PLR0913  one reading of one exit
+    way: Exit,
+    out: int,
+    back: int,
+    minute: int = 0,
+    *,
+    started: int = 0,
+    clients: tuple[tuple[Client, int, int], ...] | None = (),
+) -> CascadeState:
+    """`started` numbers the run of the agent; `clients` are the bytes of each both ways."""
     found = ExitState(
         number=way.pk,
         alive=True,
@@ -65,12 +88,50 @@ def reading(way: Exit, out: int, back: int, minute: int = 0) -> CascadeState:
         bytes_out=out,
         bytes_in=back,
     )
-    moment = START + timedelta(minutes=minute)
-    return CascadeState(moment, guard=True, error="", entries=(), exits=(found,), rules=())
+    return CascadeState(
+        START + timedelta(minutes=minute),
+        guard=True,
+        error="",
+        entries=(),
+        exits=(found,),
+        rules=(),
+        started=START + timedelta(seconds=started),
+        clients=None
+        if clients is None
+        else tuple(ClientState(client, way.pk, sent, got) for client, sent, got in clients),
+    )
 
 
-def count(agent: CascadeAgent, way: Exit, out: int, back: int, minute: int = 0) -> None:
-    count_traffic(agent, reading(way, out, back, minute), {way.pk: way.name})
+def count(  # noqa: PLR0913  as `reading`
+    agent: CascadeAgent,
+    way: Exit,
+    out: int,
+    back: int,
+    minute: int = 0,
+    *,
+    started: int = 0,
+    clients: tuple[tuple[Client, int, int], ...] | None = (),
+) -> None:
+    """Read by the panel at noon of today, `minute` minutes later."""
+    noon = timezone.make_aware(datetime.combine(timezone.localdate(), time(12)))
+    state = reading(way, out, back, minute, started=started, clients=clients)
+    count_traffic(agent, state, {way.pk: way.name}, noon + timedelta(minutes=minute))
+
+
+def key_at(
+    server: Server, address: str, *, source: str = "", status: KeyStatus = KeyStatus.ACTIVE
+) -> AccessKey:
+    return AccessKey.objects.create(
+        source=source or server.instances.get().source,
+        client_ip=address,
+        public_key=f"{status} key of {address}",
+        status=status,
+    )
+
+
+def key_bytes(key: AccessKey) -> list[tuple[int, int]]:
+    rows = ExitKeyTrafficHourly.objects.filter(key=key).order_by("hour")
+    return list(rows.values_list("bytes_out", "bytes_in"))
 
 
 def test_each_reading_adds_what_is_new(agent: CascadeAgent, oslo: Exit) -> None:
@@ -93,7 +154,7 @@ def test_the_servers_of_an_exit_add_up(agent: CascadeAgent, oslo: Exit) -> None:
 
 
 def test_an_exit_the_rules_left_is_not_counted(agent: CascadeAgent, oslo: Exit) -> None:
-    count_traffic(agent, reading(oslo, 10, 20), {})
+    count_traffic(agent, reading(oslo, 10, 20, clients=((ANN, 1, 2),)), {}, START)
     assert oslo.used == 0
 
 
@@ -102,6 +163,88 @@ def test_the_speed_is_of_the_busier_way(agent: CascadeAgent, oslo: Exit) -> None
     count(agent, oslo, 0, 0)
     found = growth(agent, reading(oslo, 750_000, 15_000_000, minute=1))[oslo.pk]
     assert found.speed == pytest.approx(2.0)
+
+
+def test_the_traffic_is_kept_by_the_hour_and_the_way(agent: CascadeAgent, oslo: Exit) -> None:
+    count(agent, oslo, 10, 20)
+    count(agent, oslo, 15, 50, minute=59)
+    count(agent, oslo, 16, 50, minute=60)
+
+    rows = oslo.hours.order_by("hour").values_list("bytes_out", "bytes_in")
+    assert list(rows) == [(15, 50), (1, 0)]
+
+
+def test_the_traffic_of_a_key_on_an_exit(server: Server, agent: CascadeAgent, oslo: Exit) -> None:
+    ann = key_at(server, "10.8.1.2")
+    count(agent, oslo, 0, 0, clients=((ANN, 10, 100),))
+    count(agent, oslo, 0, 0, minute=1, clients=((ANN, 25, 130),))
+
+    assert key_bytes(ann) == [(25, 130)]
+
+
+def test_only_the_key_that_has_the_address_now_gets_the_traffic(
+    server: Server, agent: CascadeAgent, oslo: Exit
+) -> None:
+    gone = key_at(server, "10.8.1.2", status=KeyStatus.REVOKED)
+    ann = key_at(server, "10.8.1.2")
+    stranger = Client(1, IPv4Address("10.8.1.9"))
+    count(agent, oslo, 0, 0, clients=((ANN, 1, 2), (stranger, 3, 4)))
+
+    assert key_bytes(ann) == [(1, 2)] and not key_bytes(gone)
+    assert ExitKeyTrafficHourly.objects.count() == 1
+
+
+def test_the_clients_of_a_group_member_are_keys_of_the_leader(
+    server: Server, agent: CascadeAgent, oslo: Exit
+) -> None:
+    ann = key_at(server, "10.8.1.2", source="leader")
+    TrafficSource.objects.create(
+        source=server.instances.get().source, key_source="leader", checked_at=START
+    )
+    count(agent, oslo, 0, 0, clients=((ANN, 1, 2),))
+
+    assert key_bytes(ann) == [(1, 2)]
+
+
+def test_an_agent_started_again_counts_from_zero(
+    server: Server, agent: CascadeAgent, oslo: Exit
+) -> None:
+    ann = key_at(server, "10.8.1.2")
+    count(agent, oslo, 10, 10, clients=((ANN, 10, 10),))
+    # The new counters have already passed the old ones.
+    count(agent, oslo, 30, 40, minute=1, started=50, clients=((ANN, 30, 40),))
+
+    assert oslo.used == 90
+    assert key_bytes(ann) == [(40, 50)]
+
+
+def test_clients_the_agent_could_not_count_are_not_counted_twice(
+    server: Server, agent: CascadeAgent, oslo: Exit
+) -> None:
+    ann = key_at(server, "10.8.1.2")
+    count(agent, oslo, 0, 0, clients=((ANN, 10, 10),))
+    count(agent, oslo, 0, 0, minute=1, clients=None)
+    count(agent, oslo, 0, 0, minute=2, clients=((ANN, 12, 10),))
+
+    assert key_bytes(ann) == [(12, 10)]
+
+
+def test_a_reading_older_than_the_counted_one_adds_nothing(agent: CascadeAgent, oslo: Exit) -> None:
+    count(agent, oslo, 10, 20, minute=1)
+    count(agent, oslo, 5, 10)
+
+    assert oslo.used == 30
+    assert growth(agent, reading(oslo, 11, 20, minute=2))[oslo.pk].total == 1
+
+
+def test_hours_older_than_two_months_go(server: Server, agent: CascadeAgent, oslo: Exit) -> None:
+    ann = key_at(server, "10.8.1.2")
+    old = START - timedelta(days=90)
+    oslo.hours.create(hour=old, bytes_out=1)
+    oslo.key_hours.create(key=ann, hour=old, bytes_out=1)
+    count(agent, oslo, 1, 0, clients=((ANN, 1, 0),))
+
+    assert oslo.hours.count() == oslo.key_hours.count() == 1
 
 
 @pytest.mark.parametrize(
@@ -133,8 +276,9 @@ def test_a_new_month_starts_from_zero_and_old_days_go(
     assert oslo.used == 0
     count(agent, oslo, 35, 0, minute=2)
     assert oslo.used == 5
-    days = ExitDay.objects.order_by("day").values_list("day", "used")
-    assert list(days) == [(date(2026, 12, 31), 20), (date(2027, 1, 1), 5)]
+    hours = ExitTrafficHourly.objects.order_by("hour").values_list("hour", "bytes_out")
+    days = [(timezone.localtime(hour).date(), sent) for hour, sent in hours]
+    assert days == [(date(2026, 12, 31), 20), (date(2027, 1, 1), 5)]
 
 
 def test_a_used_up_limit_switches_the_exit_off(

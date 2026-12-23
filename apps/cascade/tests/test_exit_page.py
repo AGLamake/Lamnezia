@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
 from apps.audit.models import AuditEvent
-from apps.cascade.models import CascadeRule, Exit, ExitDay, LimitAction, RuleAction, RuleExit
+from apps.cascade.models import CascadeRule, Exit, LimitAction, RuleAction, RuleExit
 from apps.cascade.services.exit_usage import GIGABYTE
 from apps.cascade.services.health import CascadeHealth, ExitHealth
 from apps.cascade.tasks import monitor_agent
@@ -107,13 +107,13 @@ def test_the_load_and_the_speed_limit(
 )
 def test_the_traffic_of_the_month(staff: Client, oslo: Exit, action: str, text: str) -> None:
     Exit.objects.filter(pk=oslo.pk).update(monthly_limit=2 * GIGABYTE, limit_action=action)
-    today = timezone.localdate()
-    ExitDay.objects.create(exit=oslo, day=today - timedelta(days=40), used=GIGABYTE)
-    day = ExitDay.objects.create(exit=oslo, day=today, used=GIGABYTE)
+    now = timezone.now()
+    oslo.hours.create(hour=now - timedelta(days=40), bytes_out=GIGABYTE)
+    hour = oslo.hours.create(hour=now, bytes_in=GIGABYTE)
     body = staff.get(reverse("cascade:exits")).content.decode()
     assert "1.0\xa0GB / 2.0\xa0GB" in body and text not in body
 
-    ExitDay.objects.filter(pk=day.pk).update(used=2 * GIGABYTE)
+    oslo.hours.filter(pk=hour.pk).update(bytes_out=GIGABYTE)
     assert text in staff.get(reverse("cascade:exits")).content.decode()
 
 

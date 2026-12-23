@@ -6503,9 +6503,6 @@ msgstr "Не удалось установить curl на сервер."
 msgid "current"
 msgstr "текущий"
 
-msgid "day"
-msgstr "день"
-
 msgid "day the month starts on"
 msgstr "день начала месяца"
 
@@ -6646,6 +6643,21 @@ msgstr "состояние"
 
 msgid "host"
 msgstr "адрес"
+
+msgid "hour"
+msgstr "час"
+
+msgid "hourly traffic of a key through an exit"
+msgstr "трафик ключа через выход за час"
+
+msgid "hourly traffic of an exit"
+msgstr "трафик выхода за час"
+
+msgid "hourly traffic of exits"
+msgstr "трафик выходов по часам"
+
+msgid "hourly traffic of keys through exits"
+msgstr "трафик ключей через выходы по часам"
 
 msgid "if it fails:"
 msgstr "при отказе:"
@@ -7191,6 +7203,9 @@ msgstr "ошибка чтения"
 msgid "reason"
 msgstr "причина"
 
+msgid "received, bytes"
+msgstr "получено, байт"
+
 #, python-format
 msgid "registered %(date)s"
 msgstr "регистрация %(date)s"
@@ -7284,6 +7299,9 @@ msgstr "прочитано"
 
 msgid "sent at"
 msgstr "отправлено"
+
+msgid "sent, bytes"
+msgstr "отправлено, байт"
 
 msgid "server"
 msgstr "сервер"
@@ -7552,12 +7570,6 @@ msgstr "трафик идёт на %(server)s"
 
 msgid "traffic no other rule takes"
 msgstr "трафик, который не забрали другие правила"
-
-msgid "traffic of an exit by day"
-msgstr "трафик выхода за день"
-
-msgid "traffic of exits by day"
-msgstr "трафик выходов по дням"
 
 msgid "traffic per month"
 msgstr "трафик в месяц"

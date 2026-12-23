@@ -64,7 +64,8 @@ class Balancer:
         if now < self._due or not any(_balanced(config)):
             return False
         self._due = now + config.check_interval
-        self._traffic.record(self._router.counted(), now)
+        counted = self._router.counted()
+        self._traffic.record({slot: sum(ways) for slot, ways in counted.items()}, now)
         return True
 
     def _ways(self) -> dict[int, tuple[Shares, int | None]]:

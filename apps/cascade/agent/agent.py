@@ -19,7 +19,7 @@ from apps.cascade.agent.attachments import Attachment, Attachments
 from apps.cascade.agent.balancer import Balancer
 from apps.cascade.agent.checks import Checks, Watch
 from apps.cascade.agent.docker import DockerError
-from apps.cascade.agent.report import entry_part, exit_part, rule_part
+from apps.cascade.agent.report import client_part, entry_part, exit_part, rule_part
 from apps.cascade.agent.router import Router
 from apps.cascade.agent.rule_files import RuleFiles
 
@@ -58,6 +58,8 @@ class Agent:
         self._changes = ChangedFiles(folder)
         self._files = RuleFiles(folder)
         self._balancer = Balancer(router)
+        # The counters of this run start from zero: the panel is told since when.
+        self._started = int(clock())
         self._restore()
         # Read but not applied yet, and the one in force.
         self._pending: CascadeConfig | None = None
@@ -215,13 +217,24 @@ class Agent:
         rules = [
             rule_part(number, read, self._balancer.shares(number)) for number, read in data.items()
         ]
-        state = {
+        state: dict[str, object] = {
             "version": FORMAT_VERSION,
             "updated_at": now,
+            "started": self._started,
             "guard": self._attachments.guarded,
             "error": error,
             "entries": entries,
             "exits": exits,
             "rules": rules,
         }
+        if config.exits:
+            try:
+                counted = self._router.counted()
+            except _FAILURES as failure:
+                # Without the list the panel keeps the counters it has.
+                state["error"] = error or f"the traffic of the clients is not counted: {failure}"
+            else:
+                state["clients"] = [client_part(slot, counted[slot]) for slot in sorted(counted)]
+        else:
+            state["clients"] = []
         write_state(self._folder / STATE, state)

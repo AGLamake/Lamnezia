@@ -69,7 +69,7 @@ class CascadePlan:
 
 def _rule_files(server: Server, rules: Iterable[CascadeRule]) -> dict[str, bytes]:
     numbers = {
-        instance.source: ENTRY_NUMBERS[instance.container] for instance in _entry_instances(server)
+        instance.source: ENTRY_NUMBERS[instance.container] for instance in entry_instances(server)
     }
     files = {}
     for rule in rules:
@@ -80,7 +80,8 @@ def _rule_files(server: Server, rules: Iterable[CascadeRule]) -> dict[str, bytes
     return files
 
 
-def _entry_instances(server: Server) -> QuerySet[ProtocolInstance]:
+def entry_instances(server: Server) -> QuerySet[ProtocolInstance]:
+    """The containers of the server that are entries of its cascade."""
     return ProtocolInstance.objects.filter(
         server=server, container__in=ENTRY_NUMBERS, container_removed_at__isnull=True
     )
@@ -95,6 +96,6 @@ def entries(server: Server) -> tuple[Entry, ...]:
             interface=WG_CONTAINERS[instance.container].interface,
             subnet=IPv4Network(instance.subnet),
         )
-        for instance in _entry_instances(server)
+        for instance in entry_instances(server)
     )
     return tuple(sorted(found, key=lambda entry: entry.number))

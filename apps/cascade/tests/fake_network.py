@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from amnezia_core.cascade_load import counting_table
+from amnezia_core.cascade_load import SENT, counting_table
 from apps.cascade.agent.docker import Container, DockerError
 from apps.cascade.agent.guard import TABLE
 from apps.cascade.agent.netns import HOST_PID, Namespace, Veth
@@ -53,8 +53,10 @@ class FakeNetwork:
         self.commands: list[tuple[int | None, str]] = []
         self.ways: dict[int, list[str]] = {}
         self.broken = ""
-        # Bytes by the mark of the connections and the address of the client.
+        # Bytes by the mark of the connections and the address of the client, to the exits and
+        # back.
         self.counted: dict[tuple[int, str], int] = {}
+        self.received: dict[tuple[int, str], int] = {}
         # The indexes of the interfaces of exits that are up.
         self.indexes: dict[str, int] = {}
 
@@ -123,8 +125,8 @@ class FakeNetwork:
                 ]
             case ("ip", "-j", "link", "show", "dev", link):
                 return [{"ifindex": self.indexes[link]}] if link in self.indexes else []
-            case ("nft", "-j", "list", "set", "ip", _table, _set):
-                return self._counted()
+            case ("nft", "-j", "list", "set", "ip", _table, name):
+                return _set(self.counted if name == SENT else self.received)
         raise AssertionError(command)
 
     def load(self, pid: int | None, rules: str) -> None:
@@ -136,13 +138,6 @@ class FakeNetwork:
             space.counting = rules
         else:
             space.nft, space.rebalanced = rules, []
-
-    def _counted(self) -> Any:
-        elements = [
-            {"elem": {"val": {"concat": [mark, ip]}, "counter": {"bytes": total}}}
-            for (mark, ip), total in self.counted.items()
-        ]
-        return {"nftables": [{"set": {"elem": elements}}]}
 
     def _space(self, pid: int | None) -> Space:
         if pid not in self.spaces:
@@ -175,6 +170,15 @@ class FakeNetwork:
         for each, link in ((space, name), (self.spaces[peer], other)):
             del each.pairs[link]
             each.routes = {key: way for key, way in each.routes.items() if way[1] != link}
+
+
+def _set(counted: dict[tuple[int, str], int]) -> Any:
+    """The answer of `nft -j list set` for a set of counters."""
+    elements = [
+        {"elem": {"val": {"concat": [mark, ip]}, "counter": {"bytes": total}}}
+        for (mark, ip), total in counted.items()
+    ]
+    return {"nftables": [{"set": {"elem": elements}}]}
 
 
 class FakeDocker:

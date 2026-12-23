@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which switches it off or only notifies with `cascade_exit_limit`, and a speed limit.
   **Servers → Exits** shows the traffic of the month and the load.
 
+- **Traffic of the cascade by the hour**: the panel keeps the traffic of each exit and of each key on
+  an exit by the hour for 62 days, both ways. Only the volumes are kept, not what the clients visit.
+  A restart of the agent does not break the count.
+
 - **Cascade rules in the panel**: the **Cascade** section of the server page adds, changes, orders and
   deletes the rules: whose traffic, to which networks, through which exits and what to do while they
   fail. **Servers → Exits** shows the state of every exit on each server. The page of a key names

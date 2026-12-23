@@ -9,6 +9,7 @@ import pytest
 from amnezia_core.cascade import Action, CascadeConfig, Rule
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.cascade_files import Client, clients_file, clients_text
+from amnezia_core.cascade_state import ClientState
 from amnezia_core.tests.test_cascade import awg
 from apps.cascade.agent import checks as checks_module
 from apps.cascade.agent.router import Router
@@ -117,12 +118,35 @@ def test_a_key_removed_from_the_rule_loses_its_share(bench: Bench) -> None:
     assert shares(bench) == {BOB: 9}
 
 
-def test_rules_without_balancing_count_nothing(bench: Bench) -> None:
-    plain = Rule(1, Action.EXITS, (7,), everywhere=True)
-    bench.configure(CascadeConfig((ENTRY,), exits=(Exit(7, awg()),), rules=(plain,)))
+def test_without_exits_nothing_is_counted(bench: Bench) -> None:
+    plain = Rule(1, Action.BLOCK, everywhere=True)
+    bench.configure(CascadeConfig((ENTRY,), rules=(plain,)))
     bench.turn(3)
 
     assert not bench.network.spaces[None].counting
+    assert bench.state().clients == ()
+
+
+def test_the_state_has_the_bytes_of_each_client_on_each_exit(bench: Bench) -> None:
+    plain = Rule(1, Action.EXITS, (7,), everywhere=True)
+    bench.configure(CascadeConfig((ENTRY,), exits=(Exit(7, awg()),), rules=(plain,)))
+    slot = (ON_7, str(ANN.address))
+    bench.network.counted[slot], bench.network.received[slot] = 10, 20
+    bench.turn()
+
+    assert bench.network.spaces[None].counting
+    assert bench.state().clients == (ClientState(ANN, 7, 10, 20),)
+
+
+def test_the_state_tells_which_run_of_the_agent_counted(bench: Bench) -> None:
+    bench.configure(balanced())
+    first = bench.state().started
+    bench.network.stop_agent()
+    bench.agent = bench.start()
+    bench.turn()
+
+    second = bench.state().started
+    assert first is not None and second is not None and second > first
 
 
 def test_failed_counting_stops_neither_the_rules_nor_the_links(
@@ -136,6 +160,8 @@ def test_failed_counting_stops_neither_the_rules_nor_the_links(
 
     assert (bench.way(), bench.verdict()) == (AGENT, "ct mark set ct mark or 0x700 goto chosen")
     assert "no counters" in bench.state().error
+    # Not an empty list: the panel would forget the counters it has and count them again.
+    assert bench.state().clients is None
 
 
 def test_a_failed_change_of_shares_is_loaded_with_the_rules(bench: Bench) -> None:

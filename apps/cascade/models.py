@@ -6,12 +6,13 @@ straight out. An exit is shared: the rules of several servers may name it.
 """
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
+from typing import ClassVar
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -57,7 +58,8 @@ class CascadeAgent(models.Model):
     read_error = models.CharField(_("reading error"), max_length=32, blank=True)
     # What the files on the server differ in from those the panel wrote (services/mismatch.py).
     mismatch = models.JSONField(_("settings mismatch"), default=dict, blank=True)
-    # The byte counters of the exits at the last reading (services/exit_usage.py).
+    # The byte counters of the exits and of their clients at the last reading
+    # (services/exit_counters.py).
     exit_counters = models.JSONField(_("counters of the exits"), default=dict, blank=True)
     # Other containers in the networks the leak guard closes: those an install found and the
     # administrator has not agreed to yet, and those they agreed to.
@@ -208,8 +210,9 @@ class Exit(models.Model):
     @property
     def used(self) -> int:
         """Bytes through the exit in the current month."""
-        days = self.days.filter(day__gte=self.period_start)
-        return days.aggregate(total=Sum("used"))["total"] or 0
+        start = timezone.make_aware(datetime.combine(self.period_start, time()))
+        hours = self.hours.filter(hour__gte=start)
+        return hours.aggregate(total=Sum(F("bytes_out") + F("bytes_in")))["total"] or 0
 
     @property
     def used_up(self) -> bool:
@@ -249,23 +252,60 @@ class Exit(models.Model):
         return self.as_core(way)
 
 
-class ExitDay(models.Model):
-    """Bytes both ways through an exit in one day, from all servers. By days, so that another
-    first day of the month does not lose what is used already."""
+class HourlyTraffic(models.Model):
+    """Bytes through an exit within one hour: out to the exit and in from it. Only how much:
+    where the traffic went is not known. `grouped_by` are the fields a row is one of."""
 
-    exit = models.ForeignKey(Exit, on_delete=models.CASCADE, related_name="days")
-    day = models.DateField(_("day"))
-    used = models.PositiveBigIntegerField(_("traffic"), default=0)
+    grouped_by: ClassVar[tuple[str, ...]]
+
+    hour = models.DateTimeField(_("hour"))
+    bytes_out = models.PositiveBigIntegerField(_("sent, bytes"), default=0)
+    bytes_in = models.PositiveBigIntegerField(_("received, bytes"), default=0)
 
     class Meta:
-        verbose_name = _("traffic of an exit by day")
-        verbose_name_plural = _("traffic of exits by day")
+        abstract = True
+
+
+class ExitTrafficHourly(HourlyTraffic):
+    """The traffic of an exit, from all servers. The month of its limit is summed from it."""
+
+    grouped_by = ("exit_id",)
+
+    exit = models.ForeignKey(Exit, on_delete=models.CASCADE, related_name="hours")
+
+    class Meta:
+        verbose_name = _("hourly traffic of an exit")
+        verbose_name_plural = _("hourly traffic of exits")
         constraints = (
-            models.UniqueConstraint(fields=["exit", "day"], name="cascade_exit_day_once"),
+            models.UniqueConstraint(fields=["exit", "hour"], name="cascade_exit_hour_once"),
         )
 
     def __str__(self) -> str:
-        return f"{self.exit} · {self.day}"
+        return f"{self.exit} · {self.hour:%Y-%m-%d %H:00}"
+
+
+class ExitKeyTrafficHourly(HourlyTraffic):
+    """The traffic of a key through an exit."""
+
+    grouped_by = ("exit_id", "key_id")
+
+    exit = models.ForeignKey(Exit, on_delete=models.CASCADE, related_name="key_hours")
+    key = models.ForeignKey(
+        "keys.AccessKey", on_delete=models.CASCADE, related_name="cascade_exit_hours"
+    )
+
+    class Meta:
+        verbose_name = _("hourly traffic of a key through an exit")
+        verbose_name_plural = _("hourly traffic of keys through exits")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["exit", "key", "hour"], name="cascade_exit_key_hour_once"
+            ),
+        )
+        indexes = (models.Index(fields=["exit", "hour"], name="cascade_exit_key_by_hour"),)
+
+    def __str__(self) -> str:
+        return f"{self.exit} · {self.key} · {self.hour:%Y-%m-%d %H:00}"
 
 
 class ExitPeer(models.Model):

@@ -3,7 +3,14 @@
 from collections.abc import Collection, Iterable, Mapping
 
 from amnezia_core.cascade import CascadeConfig
-from amnezia_core.cascade_load import COUNTED, TABLE, Slot, counted_bytes, counting_table
+from amnezia_core.cascade_load import (
+    RECEIVED,
+    SENT,
+    TABLE,
+    Slot,
+    counted_bytes,
+    counting_table,
+)
 from amnezia_core.cascade_nft import policy_rules, rebalancing, ruleset
 from amnezia_core.cascade_rule_nft import EXIT_MASK, RuleData, exit_mark
 from apps.cascade.agent.netns import Namespace
@@ -55,12 +62,20 @@ class Router:
         `apply`. Open connections stay."""
         self._own.load(rebalancing(config, data, working, without_udp))
 
-    def counted(self) -> dict[Slot, int]:
-        """Bytes of the clients through the exits since the first call, which starts to count."""
+    def counted(self) -> dict[Slot, tuple[int, int]]:
+        """Bytes out and in of the clients through the exits since the first call, which starts
+        to count."""
         if not self._counting:
             self._own.load(counting_table())
             self._counting = True
-        return counted_bytes(self._own.read("nft", "-j", "list", "set", "ip", TABLE, COUNTED))
+        sent, received = (
+            counted_bytes(self._own.read("nft", "-j", "list", "set", "ip", TABLE, name))
+            for name in (SENT, RECEIVED)
+        )
+        return {
+            slot: (sent.get(slot, 0), received.get(slot, 0))
+            for slot in sent.keys() | received.keys()
+        }
 
     def forget(self, exits: Iterable[int], *, udp_only: bool = False) -> None:
         """Drop the connections through these exits: they start again by the rules."""

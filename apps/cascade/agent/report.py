@@ -3,6 +3,7 @@
 from typing import Any
 
 from amnezia_core.cascade_exits import Exit
+from amnezia_core.cascade_load import Slot
 from amnezia_core.cascade_rule_nft import RuleData
 from apps.cascade.agent.attachments import Attachment
 from apps.cascade.agent.balancer import Shares
@@ -29,6 +30,17 @@ def exit_part(way: Exit, watch: Watch, traffic: tuple[int, int]) -> dict[str, An
         "bytes_out": traffic[0],
         "bytes_in": traffic[1],
         "limiting": watch.limiting,
+    }
+
+
+def client_part(slot: Slot, traffic: tuple[int, int]) -> dict[str, Any]:
+    client, way = slot
+    return {
+        "entry": client.entry,
+        "address": str(client.address),
+        "exit": way,
+        "bytes_out": traffic[0],
+        "bytes_in": traffic[1],
     }
 
 

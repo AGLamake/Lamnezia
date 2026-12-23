@@ -1,6 +1,7 @@
 """State file of the cascade agent: its entries, exits and rules as it last saw them.
 
-The state never names what the users visit: of the networks and domains it has only counts.
+The state never names what the users visit: of the networks and domains it has only counts,
+of the traffic of the clients only how much went through each exit.
 """
 
 from dataclasses import dataclass
@@ -96,9 +97,31 @@ class RuleState:
 
 
 @dataclass(frozen=True)
+class ClientState:
+    """Bytes of a client through an exit since the agent started or, after an hour of silence,
+    since it came back."""
+
+    client: Client
+    exit: int
+    bytes_out: int
+    bytes_in: int
+
+    @classmethod
+    def read(cls, data: Fields) -> "ClientState":
+        return cls(
+            _client(data),
+            data.integer("exit"),
+            data.integer("bytes_out"),
+            data.integer("bytes_in"),
+        )
+
+
+@dataclass(frozen=True)
 class CascadeState:
     """The agent's state file. `guard`: the leak guard of the host is loaded. `error` says why
-    the last config or rules were not applied; the agent then keeps the previous ones."""
+    the last config or rules were not applied; the agent then keeps the previous ones.
+    `started` is when the agent did: its counters began then. `clients` is None when the agent
+    has not counted them."""
 
     updated_at: datetime
     guard: bool
@@ -106,6 +129,8 @@ class CascadeState:
     entries: tuple[EntryState, ...]
     exits: tuple[ExitState, ...]
     rules: tuple[RuleState, ...]
+    started: datetime | None = None
+    clients: tuple[ClientState, ...] | None = None
 
     @classmethod
     def parse(cls, text: str) -> "CascadeState":
@@ -120,9 +145,18 @@ class CascadeState:
             entries=tuple(EntryState.read(item) for item in data.objects("entries")),
             exits=tuple(ExitState.read(item) for item in data.objects("exits")),
             rules=tuple(RuleState.read(item) for item in data.objects("rules")),
+            started=data.moment("started") if data.has("started") else None,
+            clients=(
+                tuple(ClientState.read(item) for item in data.objects("clients"))
+                if data.has("clients")
+                else None
+            ),
         )
 
 
 def _share(data: Fields) -> tuple[Client, int]:
-    address = IPv4Address(data.interface("address").ip)
-    return Client(data.integer("entry"), address), data.integer("exit")
+    return _client(data), data.integer("exit")
+
+
+def _client(data: Fields) -> Client:
+    return Client(data.integer("entry"), IPv4Address(data.interface("address").ip))
