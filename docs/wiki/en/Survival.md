@@ -95,10 +95,8 @@ do not change. The hoster must give a second address.
 - **[observation]** One user had the exit address banned within a day while the entry address kept
   working ([1](#sources)).
 - **[opinion]** Another thinks two addresses do not help: both get banned ([1](#sources)).
-- While the [cascade](Cascade.md) agent is installed on the server, do not count on the exit address
-  for AmneziaWG and WireGuard clients: their traffic leaves from the agent's own Docker network, which
-  this rule does not cover. This follows from the settings of the panel and was not measured on a live
-  server.
+- With the [cascade](Cascade.md), the exit address covers the direct traffic of the clients as well,
+  and the tunnels of the agent to the exits start from it too.
 
 **[Cloudflare WARP](Cascade.md#cloudflare-warp)** is in the **Cascade** section of a server, the
 button **Install WARP**. Sites see the address of Cloudflare. While WARP does not work, its traffic is

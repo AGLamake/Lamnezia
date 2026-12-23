@@ -74,7 +74,7 @@ from apps.protocols.services.xray_settings import (
 )
 from apps.servers.models import Server
 from apps.servers.services.connection import connect
-from apps.ssh.errors import SshError
+from apps.ssh.errors import ServerLockError, SshConnectionError, SshError
 from apps.ssh.services import RemoteHost
 
 
@@ -192,6 +192,19 @@ def set_exit_address(ctx: OperationContext) -> None:
 def reset_exit_address(ctx: OperationContext) -> None:
     with _exit_switch(ctx) as switch:
         switch.reset()
+
+
+@operations.register(
+    exit_address.REFRESH_KIND,
+    gettext_lazy("Update the rule of the exit address after a panel update"),
+)
+def refresh_exit_address(ctx: OperationContext) -> None:
+    try:
+        with _exit_switch(ctx) as switch:
+            switch.refresh()
+    except (SshConnectionError, ServerLockError):
+        exit_address.missed(Server.objects.get(pk=ctx.params["server_id"]))
+        raise
 
 
 @operations.register(sni_scan.SCAN_KIND, gettext_lazy("Scan the neighbours for a Reality SNI"))

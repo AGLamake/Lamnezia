@@ -5,7 +5,9 @@ from contextlib import contextmanager
 from typing import Any
 
 import pytest
+from django.conf import settings
 from django.test import Client
+from django.utils import timezone
 
 from amnezia_core.containers import AWG2
 from apps.accounts.models import Role, User
@@ -13,6 +15,7 @@ from apps.accounts.tests.factories import UserFactory
 from apps.audit.models import AuditEvent
 from apps.operations.models import Operation, OperationStatus
 from apps.operations.services.context import OperationContext
+from apps.operations.tasks import run_operation
 from apps.operations.tests.factories import OperationFactory
 from apps.protocols.errors import SetupError, SetupErrorCode
 from apps.protocols.models import ExitAddress, InstanceOrigin, ProtocolInstance
@@ -21,8 +24,9 @@ from apps.protocols.services import exit_address_scripts as scripts
 from apps.protocols.services.exit_address import ExitAddressSwitch
 from apps.protocols.services.exit_address_scripts import ExitReading, ProbeReading
 from apps.protocols.tests.fake_exit_host import SUBNETS, FakeExitHost
-from apps.servers.models import Server
+from apps.servers.models import Server, ServerSample
 from apps.servers.tests.factories import ServerFactory
+from apps.ssh.errors import ErrorCode, SshConnectionError
 from apps.ssh.services import RemoteHost
 
 pytestmark = pytest.mark.django_db
@@ -125,7 +129,7 @@ def test_rule_runs_before_docker_masquerade_for_the_amnezia_bridges() -> None:
     assert f"ADDRESS={EXTRA}\nINTERFACE=eth0\n" in script
     assert "type nat hook postrouting priority 99;" in script
     assert 'ip saddr { $subnets } oifname "$INTERFACE" snat to $ADDRESS' in script
-    assert "for net in bridge amnezia-dns-net" in script
+    assert "for net in bridge amnezia-dns-net lamnezia-cascade-net" in script
     # Without the address on the interface the rule goes away instead of cutting the clients off.
     assert 'grep -qF " inet $ADDRESS/"' in script
     assert "nft delete table ip lamnezia_exit" in script
@@ -371,6 +375,82 @@ def test_clients_cannot_change_the_exit_address(client: Client, server: Server) 
 
     assert response.status_code in (302, 403)
     assert not Operation.objects.exists()
+
+
+# Servers with an older script
+
+
+def old_record(server: Server, **fields: Any) -> ExitAddress:
+    values = {"address": EXTRA, "interface": "eth0", "script_version": scripts.VERSION - 1}
+    return ExitAddress.objects.create(server=server, **(values | fields))
+
+
+def test_set_keeps_the_version_of_the_script(server: Server, host: FakeExitHost) -> None:
+    switch(server, host)[0].set(EXTRA)
+
+    assert ExitAddress.objects.get(server=server).script_version == scripts.VERSION
+    assert exit_address.catch_up() == []
+
+
+def test_catch_up_brings_the_new_script_once(
+    django_capture_on_commit_callbacks: OnCommit, server: Server, host: FakeExitHost
+) -> None:
+    old_record(server)
+    host.files[scripts.SCRIPT_PATH] = b"an older script"
+    host.snat, host.timer_active = EXTRA, True
+
+    with django_capture_on_commit_callbacks(execute=True):
+        [operation] = exit_address.catch_up()
+
+    operation.refresh_from_db()
+    assert operation.status == OperationStatus.SUCCEEDED
+    assert host.files[scripts.SCRIPT_PATH] == scripts.script(EXTRA, "eth0").encode()
+    assert host.locks == 1
+    assert ExitAddress.objects.get(server=server).applied == EXTRA
+    assert exit_address.catch_up() == []
+
+
+def test_catch_up_leaves_reset_and_silent_servers(server: Server) -> None:
+    old_record(server, address=None)
+    silent = ServerFactory(name="Silent")
+    old_record(silent)
+    sample = ServerSample.objects.create(server=silent, at=timezone.now(), error="host_unreachable")
+    Server.objects.filter(pk=silent.pk).update(latest_sample=sample)
+
+    assert exit_address.catch_up() == []
+
+
+def test_a_refresh_after_a_reset_writes_nothing(server: Server, host: FakeExitHost) -> None:
+    old_record(server, address=None)
+
+    switch(server, host)[0].refresh()
+
+    assert host.files == {}
+
+
+def test_a_server_the_refresh_could_not_reach_is_caught_up_again(
+    server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old_record(server)
+
+    @contextmanager
+    def unreachable(_server: Server) -> Iterator[RemoteHost]:
+        raise SshConnectionError(ErrorCode.HOST_UNREACHABLE, server.host)
+        yield  # pragma: no cover
+
+    monkeypatch.setattr("apps.protocols.operations.connect", unreachable)
+    [operation] = exit_address.catch_up()
+
+    run_operation(operation.pk)
+
+    operation.refresh_from_db()
+    assert operation.status == OperationStatus.FAILED
+    assert len(exit_address.catch_up()) == 1
+
+
+def test_catch_up_runs_every_hour() -> None:
+    schedule = settings.CELERY_BEAT_SCHEDULE["protocols-exit-address-catch-up"]
+    assert schedule == {"task": "protocols.exit_address_catch_up", "schedule": 60 * 60}
 
 
 def test_start_refuses_other_kinds(server: Server) -> None:

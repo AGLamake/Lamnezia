@@ -8,10 +8,11 @@ from pathlib import Path
 import amnezia_core
 import apps
 from apps.protocols.services.agent_bundle import agent_bundle
+from apps.protocols.services.host_scripts import CASCADE_NETWORK
 
 NAME = "lamnezia-cascade"
 # A network of its own: the guard closes the bridges of the Amnezia containers.
-NETWORK = "lamnezia-cascade-net"
+NETWORK = CASCADE_NETWORK
 FOLDER = "/opt/amnezia/cascade"
 # Raise it when the Dockerfile or RUN_OPTIONS change.
 IMAGE_VERSION = 3

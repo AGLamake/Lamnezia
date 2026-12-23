@@ -5,7 +5,8 @@ address on the server card from those the latest check found on the external int
 checks the address before anything is written (it is on the interface and the server reaches the
 internet from it) and puts the previous state back if the new rule does not take. Keys, `vpn://`
 links and the Amnezia files keep the entry address. The panel keeps the latest reading in
-`ExitAddress`, so the card shows it without connecting.
+`ExitAddress`, so the card shows it without connecting. A server with a script of an older version
+gets the current one from an hourly task (`catch_up`).
 """
 
 from collections.abc import Callable
@@ -34,6 +35,8 @@ CHECK_KIND = "protocols.exit.check"
 SET_KIND = "protocols.exit.set"
 RESET_KIND = "protocols.exit.reset"
 KINDS = (CHECK_KIND, SET_KIND, RESET_KIND)
+# Brings the current script to a server with an older one, for `catch_up`.
+REFRESH_KIND = "protocols.exit.refresh"
 
 
 class ExitAddressSwitch:
@@ -70,7 +73,11 @@ class ExitAddressSwitch:
                 before = self._read()
                 self._probe(address)
             self._switch(before, lambda: self._apply(address, before.interface), address)
-        ExitAddress.objects.update_or_create(server=self._server, defaults={"address": address})
+            # Under the lock: `refresh` reads the choice there.
+            ExitAddress.objects.update_or_create(
+                server=self._server,
+                defaults={"address": address, "script_version": scripts.VERSION},
+            )
         return self.check()
 
     def reset(self) -> ExitReading:
@@ -80,8 +87,22 @@ class ExitAddressSwitch:
                 stack.enter_context(self._host.lock())
             before = self._read()
             self._switch(before, self._remove, "")
-        ExitAddress.objects.update_or_create(server=self._server, defaults={"address": None})
+            ExitAddress.objects.update_or_create(server=self._server, defaults={"address": None})
         return self.check()
+
+    def refresh(self) -> None:
+        """Write the current script for the chosen address; nothing for a server without one."""
+        with ExitStack() as stack:
+            with self._ctx.step(_("Wait for other operations on the server")):
+                stack.enter_context(self._host.lock())
+            chosen = ExitAddress.objects.filter(server=self._server, address__isnull=False).first()
+            if chosen is None or chosen.address is None:
+                return
+            with self._ctx.step(_("Update the rule of the exit address")):
+                interface = self._read().interface or chosen.interface
+                self._apply(chosen.address, interface)
+            ExitAddress.objects.filter(pk=chosen.pk).update(script_version=scripts.VERSION)
+        self.check()
 
     def _switch(self, before: ExitReading, change: Callable[[], None], expected: str) -> None:
         """Make the change and see that the rule sends out from `expected` (empty: no rule);
@@ -179,6 +200,31 @@ def record(server: Server, reading: ExitReading) -> ExitAddress:
         },
     )
     return exit_address
+
+
+def catch_up() -> list[Operation]:
+    """Start bringing the current script to the servers with an exit address and an older one.
+
+    A server the monitor last found silent waits for an hour it answers in, and so does one the
+    operation could not reach (`missed`). A rule the server refuses is not tried again: the
+    operation shows why, and the server card sets the address anew.
+    """
+    behind = ExitAddress.objects.filter(
+        address__isnull=False, script_version__lt=scripts.VERSION
+    ).select_related("server__latest_sample")
+    started = []
+    for chosen in behind.order_by("server_id"):
+        server = chosen.server
+        if server.online is False:
+            continue
+        ExitAddress.objects.filter(pk=chosen.pk).update(script_version=scripts.VERSION)
+        started.append(launch(REFRESH_KIND, {"server_id": server.pk}, subject=server.name))
+    return started
+
+
+def missed(server: Server) -> None:
+    """The operation did not reach the server: `catch_up` tries it again."""
+    ExitAddress.objects.filter(server=server).update(script_version=0)
 
 
 def shown(server: Server) -> bool:

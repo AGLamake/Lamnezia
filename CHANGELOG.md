@@ -882,6 +882,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Exit address with the cascade**: what AmneziaWG and WireGuard clients send directly through the
+  cascade agent left from the main address of the server. The rule now covers the network of the agent,
+  so this traffic, and the tunnels of the agent to its exits, go out from the exit address. Servers
+  with an exit address get the new script within an hour.
+
 - **A relay interface that is gone comes back**: the relay agent checks its interfaces every
   round and builds a lost one again, with its peers, route and speed limits. Before, a killed
   `amneziawg-go` of the clients' interface (the kernel does that when memory runs out) left the

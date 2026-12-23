@@ -348,7 +348,8 @@ class ExitAddress(models.Model):
     services/exit_address_scripts.py took and cleared by a reset. The rest is the latest
     reading: the external `interface` and its IPv4 `addresses` (the choices on the card), the
     address the rule sends out from with its timer running (`applied`, empty without the rule)
-    and the `subnets` of the Docker bridges it covers.
+    and the `subnets` of the Docker bridges it covers. `script_version` is the version of the
+    script written to the server.
     """
 
     server = models.OneToOneField(
@@ -365,6 +366,7 @@ class ExitAddress(models.Model):
     applied = models.CharField(_("address of the rule"), max_length=15, blank=True)
     subnets = models.JSONField(_("subnets"), default=list, blank=True)
     checked_at = models.DateTimeField(_("checked at"), null=True, blank=True)
+    script_version = models.PositiveSmallIntegerField(_("version of the script"), default=0)
 
     class Meta:
         verbose_name = _("exit address")

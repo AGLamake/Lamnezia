@@ -1,7 +1,10 @@
 """Shell script and systemd units that send the VPN clients of a server out from another address.
 
 The Amnezia containers, XRay among them, sit in the Docker bridges (the default `bridge` and
-`amnezia-dns-net`); Docker's MASQUERADE gives their traffic the main address of the server. The
+`amnezia-dns-net`); Docker's MASQUERADE gives their traffic the main address of the server. With
+the cascade, what the AmneziaWG and WireGuard clients send directly leaves through the agent, which
+hides them behind its own address in `lamnezia-cascade-net`, so that network is covered too, and
+with it the tunnels of the agent to its exits. The
 script puts a table of its own into nftables with a nat postrouting chain at priority 99, one
 before srcnat (100) where Docker's rules are: the first nat chain that matches sets the address
 of a connection, so the subnets of the bridges go out from the exit address on the external
@@ -10,9 +13,11 @@ iptables-legacy. Answers on the published ports keep the entry address: they fol
 connection, not the chain. Every other container of these bridges goes out from the exit
 address too.
 
-The script adds the rule only while the address is on the interface, and removes it once the
+`VERSION` counts the changes of the script, so the panel brings it to the servers with an older
+one. The script adds the rule only while the address is on the interface, and removes it once the
 address is gone, so the clients keep going out rather than lose the network. A systemd timer runs
-it again after a reboot and when a new bridge appears; nothing in the Amnezia files changes.
+it again after a reboot and when a network appears, changes or goes, so a cascade installed later
+is covered within a minute; nothing in the Amnezia files changes.
 """
 
 import ipaddress
@@ -21,7 +26,11 @@ import shlex
 from dataclasses import dataclass
 from typing import Self
 
-from apps.protocols.services.host_scripts import AMNEZIA_NETWORK
+from apps.protocols.services.host_scripts import AMNEZIA_NETWORK, CASCADE_NETWORK
+
+# Raise when the script or its units change: servers with an older one get the new one
+# (exit_address.py).
+VERSION = 2
 
 UNIT = "lamnezia-exit"
 TABLE = "lamnezia_exit"
@@ -38,8 +47,9 @@ MARK = "lamnezia-exit"
 
 HAS_SYSTEMD = "[ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1"
 
-# The Docker networks of the Amnezia containers; their subnets go out from the exit address.
-NETWORKS = ("bridge", AMNEZIA_NETWORK)
+# The Docker networks of the Amnezia containers and of the cascade agent; their subnets go out
+# from the exit address. One that the server does not have is skipped.
+NETWORKS = ("bridge", AMNEZIA_NETWORK, CASCADE_NETWORK)
 
 # Commands the rule and the check need, and the Debian packages that provide them.
 PACKAGES = {"nft": "nftables", "curl": "curl"}

@@ -1375,6 +1375,12 @@ msgstr "До четырёх портов через запятую: один д�
 msgid "Update the keys"
 msgstr "Обновление ключей"
 
+msgid "Update the rule of the exit address"
+msgstr "Обновление правила выходного адреса"
+
+msgid "Update the rule of the exit address after a panel update"
+msgstr "Обновление правила выходного адреса после обновления панели"
+
 msgid "Upload limit of the server"
 msgstr "Предел отдачи на сервере"
 
@@ -1716,3 +1722,6 @@ msgstr "предел отдачи"
 
 msgid "upload, Mbit/s"
 msgstr "отдача, Мбит/с"
+
+msgid "version of the script"
+msgstr "версия скрипта"

@@ -94,12 +94,29 @@ The change and the reset are written to the audit log (`protocols.exit.set` with
 `protocols.exit.reset`) and take the server lock like any other change of the server.
 
 On the server, the rule is a source NAT in a table of its own, `ip lamnezia_exit`. Its chain runs
-before the Docker masquerade (priority 99) for the subnets of the `bridge` (docker0) and
-`amnezia-dns-net` Docker networks, which are read on the server each time. The systemd timer
+before the Docker masquerade (priority 99) for the subnets of the `bridge` (docker0),
+`amnezia-dns-net` and `lamnezia-cascade-net` Docker networks, which are read on the server each time;
+a network the server does not have is skipped. The systemd timer
 `lamnezia-exit.timer` checks the rule every minute and puts it back after a reboot, a Docker
 restart or a firewall reload. The script and the units are in `/opt/lamnezia/exit/`. If the
 address disappears from the interface, the script removes the rule so clients keep the internet
 through the main address, and the card shows *rule not at work*.
+
+**With the cascade.** What AmneziaWG and WireGuard clients send directly leaves through the
+[cascade](Cascade.md) agent, which has a network of its own, `lamnezia-cascade-net`. The rule covers
+it, so this traffic goes out from the exit address as well. Installing, reinstalling or removing the
+cascade needs no action: the timer updates the rule within a minute. Connections opened before that
+keep the address they started with.
+
+The agent's own connections leave from the same network, so its tunnels to the exits (AmneziaWG,
+SOCKS5 and WARP) start from the exit address too. Sites do not see it: they see the address of the
+exit. The exit server, the proxy or Cloudflare see the exit address of this server. If a SOCKS5 proxy
+lets in only listed addresses, add the exit address to its list. A tunnel already up keeps its old
+address until the agent is restarted, for example by a reinstall of the cascade. Do the same if the
+address was removed from the server and the exits stopped answering.
+
+A panel update that changes the rule brings the new script to the servers with an exit address within
+an hour, by the operation **Update the rule of the exit address after a panel update**.
 
 > **Note.** The rule covers whole Docker bridges, so every other container in docker0 and
 > `amnezia-dns-net` goes out from the exit address too, including the relay of a server group on

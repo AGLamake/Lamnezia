@@ -1127,8 +1127,8 @@ msgstr "Клиенты"
 msgid "Clients and staff: access, plan and keys. Tick users to extend or change many at once."
 msgstr "Клиенты и сотрудники: доступ, тариф и ключи. Отметьте пользователей, чтобы продлить или изменить сразу нескольких."
 
-msgid "Clients of every protocol (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) can go out to the internet from another IPv4 address of the server and keep connecting to the main one. Keys, vpn:// links and the Amnezia files do not change. A rule on the server translates the traffic of the Docker bridges of the Amnezia containers; a systemd timer puts it back after reboots."
-msgstr "Клиенты всех протоколов (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) могут выходить в интернет с другого IPv4-адреса сервера и при этом подключаться к основному. Ключи, ссылки vpn:// и файлы Amnezia не меняются. Правило на сервере транслирует трафик Docker-мостов контейнеров Amnezia; таймер systemd возвращает его после перезагрузок."
+msgid "Clients of every protocol (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) can go out to the internet from another IPv4 address of the server and keep connecting to the main one. Keys, vpn:// links and the Amnezia files do not change. A rule on the server translates the traffic of the Docker bridges of the Amnezia containers and of the cascade agent, its tunnels to the exits included; a systemd timer puts it back after reboots."
+msgstr "Клиенты всех протоколов (AmneziaWG, WireGuard, OpenVPN, IPsec, XRay) могут выходить в интернет с другого IPv4-адреса сервера и при этом подключаться к основному. Ключи, ссылки vpn:// и файлы Amnezia не меняются. Правило на сервере транслирует трафик Docker-мостов контейнеров Amnezia и агента каскада, включая его туннели к выходам; таймер systemd возвращает его после перезагрузок."
 
 msgid "Close"
 msgstr "Закрыть"

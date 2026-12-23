@@ -56,6 +56,8 @@ AMNEZIA_NETWORK_CREATE = (
     "com.docker.network.bridge.name=amn0",
     AMNEZIA_NETWORK,
 )
+# The network of the cascade agent, apart from the guarded bridges of the Amnezia containers.
+CASCADE_NETWORK = "lamnezia-cascade-net"
 
 _FORWARD_RULES = (
     "-j DOCKER-USER",

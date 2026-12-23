@@ -448,6 +448,11 @@ CELERY_BEAT_SCHEDULE = {
     "audit-prune-api-calls": {"task": "audit.prune_api_calls", "schedule": 24 * 60 * 60},
     # Servers added before the cloud metadata block, or closed by an older script of it.
     "protocols-metadata-catch-up": {"task": "protocols.metadata_catch_up", "schedule": 60 * 60},
+    # Servers whose exit address rule was written by an older script.
+    "protocols-exit-address-catch-up": {
+        "task": "protocols.exit_address_catch_up",
+        "schedule": 60 * 60,
+    },
     "protocols-prune-speed-results": {
         "task": "protocols.prune_speed_results",
         "schedule": 24 * 60 * 60,
