@@ -24,6 +24,7 @@ from apps.keys.services import reissue
 from apps.keys.services.actions import KeyActions
 from apps.keys.services.instances import Instance, instances
 from apps.keys.services.reissue import REISSUE, KeyReissue, ReissueStart
+from apps.keys.signals import key_replaced
 from apps.keys.tests.conftest import SOURCE, OnCommit, Run
 from apps.keys.tests.fake_server import FakeAwgServer
 from apps.keys.tests.fake_xray import FakeXrayServer
@@ -201,6 +202,24 @@ def test_a_new_key_revoked_meanwhile_is_not_issued(
     )
 
     assert reissue.pending([[old.pk, new.pk]]) == []
+
+
+def test_other_apps_hear_which_key_took_the_place(
+    awg_server: FakeAwgServer, actions: KeyActions, run: Run, admin: User, start: Start
+) -> None:
+    [old] = issued(actions, run, SOURCE, 1)
+    heard: list[tuple[AccessKey, AccessKey]] = []
+
+    def listen(sender: object, old: AccessKey, new: AccessKey, **kwargs: object) -> None:
+        heard.append((old, new))
+
+    key_replaced.connect(listen)
+    try:
+        started = start(lambda: KeyReissue(admin).start([old]))
+    finally:
+        key_replaced.disconnect(listen)
+
+    assert heard == [(old, started.issued[0])]
 
 
 def test_old_keys_are_revoking_until_the_operation_ends_and_are_not_reissued_twice(

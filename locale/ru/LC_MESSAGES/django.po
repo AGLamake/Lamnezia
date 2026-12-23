@@ -6034,6 +6034,9 @@ msgstr "адреса домена"
 msgid "agent digest"
 msgstr "хеш агента"
 
+msgid "all clients"
+msgstr "все клиенты"
+
 msgid "all traffic"
 msgstr "весь трафик"
 
@@ -6133,14 +6136,23 @@ msgstr "проверен"
 msgid "checking the new machine"
 msgstr "проверка новой машины"
 
+msgid "chosen keys"
+msgstr "выбранные ключи"
+
 msgid "client interface unknown: update the relay"
 msgstr "клиентский интерфейс: неизвестно, обновите ретранслятор"
+
+msgid "clients"
+msgstr "клиенты"
 
 msgid "clients get no answer"
 msgstr "клиенты без ответа"
 
 msgid "clients go through the cascade"
 msgstr "клиенты идут через каскад"
+
+msgid "clients with a plan"
+msgstr "клиенты с тарифом"
 
 #
 msgid "clone peers on the relay"
@@ -6377,8 +6389,17 @@ msgstr "вступает"
 msgid "key"
 msgstr "ключ"
 
+msgid "key of a rule"
+msgstr "ключ правила"
+
+msgid "keys"
+msgstr "ключи"
+
 msgid "keys at most"
 msgstr "ключей не больше"
+
+msgid "keys of a rule"
+msgstr "ключи правила"
 
 msgid "kind"
 msgstr "вид"

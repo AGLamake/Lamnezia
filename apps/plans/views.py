@@ -15,6 +15,7 @@ from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Section
 from apps.accounts.views_staff import StaffBlock
 from apps.audit.services import journal as audit
+from apps.cascade.models import CascadeRule
 from apps.plans.forms import PlanForm, UserLimitsForm, UserLookupForm
 from apps.plans.models import Plan, UserLimits
 from apps.plans.services.changes import apply_speed_if_changed, limits_changed
@@ -95,6 +96,8 @@ class PlanDeleteView(SectionRequiredMixin, View):
     def _still_used(error: ProtectedError) -> str:
         if any(isinstance(item, UserLimits) for item in error.protected_objects):
             return _("Users still have this plan. Give them another one first.")
+        if any(isinstance(item, CascadeRule) for item in error.protected_objects):
+            return _("Cascade rules are for this plan. Change them first.")
         return _(
             "The plan was paid for and stays for the record. Clear its price to stop selling it."
         )

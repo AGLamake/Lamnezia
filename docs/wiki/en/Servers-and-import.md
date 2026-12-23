@@ -319,6 +319,13 @@ AmneziaWG and WireGuard clients of the server and sends it on by the rules of th
 an exit, straight out or nowhere. The panel has no screens for rules yet; without rules the clients
 go straight out as before. XRay clients are not served.
 
+A rule is for all clients of the server, for chosen keys or for the clients with a plan. The agent
+knows a key by its address in the tunnel, and the panel sends it the new addresses by itself when
+the keys or the plan of a user change. A key that is reissued or moved to AmneziaWG 3.1 stays in
+its rules. A rule with no clients left applies to nobody. A new key, or one with another address or
+plan, gets into its rule in a few seconds; until then its traffic follows the other rules and
+without them goes straight out. A plan that has a rule cannot be deleted.
+
 **Requirements**: Linux 5.10 or newer, systemd and `/dev/net/tun`. The panel checks them before it
 changes anything and installs nftables if the server has none. The rights are those of the relay
 installation.

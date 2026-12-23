@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cascade_settings_match`. Screens for rules are not there yet: without rules the clients go
   straight out.
 
+- **Cascade rules for keys and plans**: a rule is for all clients of the server, for chosen keys or
+  for the clients with a plan. The agent gets the addresses again when a key, its address or the
+  plan of a user changes, and a reissued or moved key stays in its rules. A plan with a rule cannot
+  be deleted.
+
 - **Cascade exits**: the **Cascade** section makes AmneziaWG or WireGuard on another server of the
   panel an exit with one button, with a service peer for each server that uses it, or imports a
   client config, a `.conf` file or a `vpn://` link of someone else's server. Removing the exit takes

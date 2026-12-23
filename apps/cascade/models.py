@@ -232,8 +232,19 @@ class FailurePolicy(models.TextChoices):
     NEXT = cascade.OnFailure.NEXT.value, _("next exit, then block")
 
 
+class RuleAudience(models.TextChoices):
+    """Whose traffic a rule takes."""
+
+    ALL = "all", _("all clients")
+    KEYS = "keys", _("chosen keys")
+    PLAN = "plan", _("clients with a plan")
+
+
 class CascadeRule(models.Model):
-    """One rule of a server for all its clients; the first rule that matches decides."""
+    """One rule of a server; the first rule that matches the client and the address decides.
+
+    A rule for keys or a plan never widens to everyone: with no client left it matches nobody.
+    """
 
     server = models.ForeignKey(
         "servers.Server",
@@ -242,6 +253,24 @@ class CascadeRule(models.Model):
         related_name="cascade_rules",
     )
     position = models.PositiveSmallIntegerField(_("position"), default=0)
+    audience = models.CharField(
+        _("clients"), max_length=16, choices=RuleAudience, default=RuleAudience.ALL
+    )
+    keys = models.ManyToManyField(
+        "keys.AccessKey",
+        verbose_name=_("keys"),
+        through="RuleKey",
+        related_name="cascade_rules",
+        blank=True,
+    )
+    plan = models.ForeignKey(
+        "plans.Plan",
+        verbose_name=_("plan"),
+        on_delete=models.PROTECT,
+        related_name="cascade_rules",
+        null=True,
+        blank=True,
+    )
     everywhere = models.BooleanField(_("all traffic"), default=True)
     networks = models.JSONField(
         _("networks"), default=list, blank=True, help_text=_("Unless the rule takes all traffic.")
@@ -266,6 +295,13 @@ class CascadeRule(models.Model):
         verbose_name = _("cascade rule")
         verbose_name_plural = _("cascade rules")
         ordering = ("server", "position", "pk")
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(audience="plan", plan__isnull=False)
+                | (~models.Q(audience="plan") & models.Q(plan__isnull=True)),
+                name="cascade_rule_plan_named",
+            ),
+        )
 
     def __str__(self) -> str:
         return f"{self.server} · {self.position}"
@@ -278,9 +314,15 @@ class CascadeRule(models.Model):
             exits=tuple(step.exit_id for step in self.steps.all()),
             balance=self.balance,
             on_failure=cascade.OnFailure(self.on_failure),
+            selected=self.selected,
             everywhere=self.everywhere,
             networks=not self.everywhere,
         )
+
+    @property
+    def selected(self) -> bool:
+        """Whether only the clients in the file of the rule are its clients."""
+        return self.audience != RuleAudience.ALL
 
     @property
     def all_networks(self) -> list[IPv4Network]:
@@ -311,6 +353,26 @@ class RuleExit(models.Model):
 
     def __str__(self) -> str:
         return f"{self.rule} → {self.exit}"
+
+
+class RuleKey(models.Model):
+    """A key a rule is for. A deleted key leaves the rule."""
+
+    rule = models.ForeignKey(CascadeRule, on_delete=models.CASCADE, related_name="key_uses")
+    key = models.ForeignKey(
+        "keys.AccessKey", on_delete=models.CASCADE, related_name="cascade_rule_uses"
+    )
+
+    class Meta:
+        verbose_name = _("key of a rule")
+        verbose_name_plural = _("keys of a rule")
+        ordering = ("pk",)
+        constraints = (
+            models.UniqueConstraint(fields=["rule", "key"], name="cascade_rule_key_once"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.rule} → {self.key}"
 
 
 class RuleList(models.Model):

@@ -14,6 +14,10 @@ clients_adding = Signal()
 # Arguments: `source` (the instance).
 keys_written = Signal()
 
+# Sent when a key gets a new one in its place, before the new key is issued on its server.
+# Arguments: `old` and `new` (AccessKey).
+key_replaced = Signal()
+
 # Sent when the panel finds a new shortId in the server.json of an XRay instance and has put it
 # into the stored profiles of its keys. Arguments: `source` (the instance), `short_id` and
 # `owners` (the users whose keys had the old one: the keys they added to the app no longer connect).

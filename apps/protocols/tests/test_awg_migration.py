@@ -12,7 +12,14 @@ from amnezia_core.containers import AWG2, AWG_LEGACY
 from amnezia_core.keys import KeyPair
 from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
-from apps.cascade.models import Exit, ExitKind
+from apps.cascade.models import (
+    CascadeRule,
+    Exit,
+    ExitKind,
+    RuleAction,
+    RuleAudience,
+    RuleKey,
+)
 from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.profile import ServerProfile
 from apps.notifications.events import Event
@@ -299,6 +306,20 @@ def test_finish_without_a_move_is_not_found(admin_client: Client, legacy: Protoc
 
     assert admin_client.post(url).status_code == 404
     assert not Operation.objects.exists()
+
+
+def test_a_cascade_rule_for_a_key_goes_on_with_the_new_one(
+    fresh: FakeAwgServer, legacy: ProtocolInstance, admin: User, start: Start
+) -> None:
+    old = legacy_key(legacy, UserFactory(), KeyStatus.ACTIVE)
+    rule = CascadeRule.objects.create(
+        server=legacy.server, action=RuleAction.DIRECT, audience=RuleAudience.KEYS
+    )
+    RuleKey.objects.create(rule=rule, key=old)
+
+    start(lambda: start_migration(legacy, admin, port=NEW_PORT))
+
+    assert set(rule.keys.all()) == {old, moved(legacy)[old.pk]}
 
 
 def test_a_moved_exit_of_the_cascade_is_not_finished(

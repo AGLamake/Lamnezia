@@ -32,7 +32,7 @@ from apps.keys.services.backends import (
 from apps.keys.services.instances import instances
 from apps.keys.services.peers import PeerManager
 from apps.keys.services.reissue import pending
-from apps.keys.signals import clients_adding, keys_written
+from apps.keys.signals import clients_adding, key_replaced, keys_written
 from apps.operations.models import Operation
 from apps.operations.services.context import OperationContext
 from apps.operations.services.launcher import launch
@@ -200,6 +200,7 @@ class AwgMigrationRun:
                 public_key=public_key,
                 private_key=private_key,
             )
+            key_replaced.send(AwgMigration, old=old, new=new)
             migration.pairs.append([old.pk, new.pk])
         migration.save(update_fields=["pairs"])
         pairs = pending(migration.pairs)

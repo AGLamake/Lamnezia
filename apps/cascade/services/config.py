@@ -1,20 +1,23 @@
 """The files the agent of a server should have, made from its protocols, exits,
-rules and network lists."""
+rules, their clients and network lists."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from ipaddress import IPv4Network
 
+from django.db.models import QuerySet
 from django.utils.crypto import salted_hmac
 
 from amnezia_core.cascade import CascadeConfig, Entry
-from amnezia_core.cascade_files import networks_file, networks_text
+from amnezia_core.cascade_files import clients_file, clients_text, networks_file, networks_text
 from amnezia_core.containers import WG_CONTAINERS
 from apps.cascade.errors import CascadeError, CascadeErrorCode
 from apps.cascade.models import CascadeRule, Exit
 from apps.cascade.services import guard_scripts
+from apps.cascade.services.clients import clients_of
 from apps.cascade.services.image import agent_digest
+from apps.protocols.models import ProtocolInstance
 from apps.servers.models import Server
 
 CONFIG_FILE = "config.json"
@@ -46,11 +49,7 @@ class CascadePlan:
                 exits=tuple(way.to_core_for(server.pk) for way in exits),
                 rules=tuple(rule.to_core() for rule in rules),
             )
-            files = {
-                networks_file(rule.pk): networks_text(rule.all_networks).encode()
-                for rule in rules
-                if not rule.everywhere
-            }
+            files = _rule_files(server, rules)
         except ValueError as error:  # CascadeFormatError is one too; neither quotes a secret
             raise CascadeError(CascadeErrorCode.BAD_CONFIG, str(error)) from error
         return cls(config, files)
@@ -68,11 +67,27 @@ class CascadePlan:
         return salted_hmac("cascade.plan", content, algorithm="sha256").hexdigest()
 
 
+def _rule_files(server: Server, rules: Iterable[CascadeRule]) -> dict[str, bytes]:
+    numbers = {
+        instance.source: ENTRY_NUMBERS[instance.container] for instance in _entry_instances(server)
+    }
+    files = {}
+    for rule in rules:
+        if rule.selected:
+            files[clients_file(rule.pk)] = clients_text(clients_of(rule, numbers)).encode()
+        if not rule.everywhere:
+            files[networks_file(rule.pk)] = networks_text(rule.all_networks).encode()
+    return files
+
+
+def _entry_instances(server: Server) -> QuerySet[ProtocolInstance]:
+    return ProtocolInstance.objects.filter(
+        server=server, container__in=ENTRY_NUMBERS, container_removed_at__isnull=True
+    )
+
+
 def entries(server: Server) -> tuple[Entry, ...]:
     """The WireGuard family containers of the server the panel manages."""
-    instances = server.instances.filter(
-        container__in=ENTRY_NUMBERS, container_removed_at__isnull=True
-    )
     found = (
         Entry(
             number=ENTRY_NUMBERS[instance.container],
@@ -80,6 +95,6 @@ def entries(server: Server) -> tuple[Entry, ...]:
             interface=WG_CONTAINERS[instance.container].interface,
             subnet=IPv4Network(instance.subnet),
         )
-        for instance in instances
+        for instance in _entry_instances(server)
     )
     return tuple(sorted(found, key=lambda entry: entry.number))

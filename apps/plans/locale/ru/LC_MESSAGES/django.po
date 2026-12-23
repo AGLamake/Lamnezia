@@ -12,6 +12,9 @@ msgstr "С новым тарифом срок доступа начинаетс�
 msgid "AmneziaWG (legacy)"
 msgstr "AmneziaWG (старый)"
 
+msgid "Cascade rules are for this plan. Change them first."
+msgstr "Для этого тарифа есть правила каскада. Сначала измените их."
+
 msgid "Counted from the day the plan is assigned. Empty: no end date."
 msgstr "Отсчитывается со дня назначения тарифа. Пусто — без срока."
 

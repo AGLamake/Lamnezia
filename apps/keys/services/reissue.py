@@ -16,6 +16,7 @@ from apps.audit.services import journal as audit
 from apps.keys.models import GONE_STATUSES, AccessKey, KeyStatus
 from apps.keys.services.backends import Reissue, new_credentials
 from apps.keys.services.instances import instances
+from apps.keys.signals import key_replaced
 from apps.operations.models import Operation
 from apps.operations.services.launcher import launch
 
@@ -56,6 +57,7 @@ class KeyReissue:
             if not mark_revoking(key):
                 continue
             new = _new_key(key)
+            key_replaced.send(KeyReissue, old=key, new=new)
             batches.setdefault(key.source, []).append((key, new, previous))
             result.reissued.append(key)
             result.issued.append(new)
