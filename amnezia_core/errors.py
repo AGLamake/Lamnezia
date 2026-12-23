@@ -42,5 +42,9 @@ class RelayFormatError(AmneziaFormatError):
     """The relay config or the state file of its agent has an unexpected shape."""
 
 
+class CascadeFormatError(AmneziaFormatError):
+    """The cascade config, its rules or the state file of its agent has an unexpected shape."""
+
+
 class ReleaseFormatError(AmneziaFormatError):
     """A GitHub release response of amnezia-client has an unexpected shape."""
