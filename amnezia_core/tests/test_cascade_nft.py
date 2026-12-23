@@ -21,7 +21,7 @@ from amnezia_core.errors import CascadeFormatError
 from amnezia_core.tests.test_cascade import awg, config, socks
 
 A, B, NO_UDP = 1, 2, 3
-EXITS = (Exit(A, awg()), Exit(B, awg()), Exit(NO_UDP, socks(udp=False)))
+EXITS = (Exit(A, awg()), Exit(B, awg()), Exit(NO_UDP, socks()))
 ALL = (A, B, NO_UDP)
 ANN = Client(1, IPv4Address("10.8.1.2"))
 BOB = Client(2, IPv4Address("10.8.1.2"))
@@ -47,7 +47,7 @@ def block(text: str, head: str) -> list[str]:
 
 
 def verdicts(rule: Rule, working: Collection[int] = ALL, **data: Any) -> list[str]:
-    text = ruleset(cascade_config(rule), {rule.number: RuleData(**data)}, working)
+    text = ruleset(cascade_config(rule), {rule.number: RuleData(**data)}, working, {NO_UDP})
     return block(text, f"chain rule_{rule.number}")
 
 
@@ -64,7 +64,7 @@ def every_kind() -> str:
         2: RuleData(clients=(), networks=NETWORKS),
         4: RuleData(clients=(BOB, ANN), shares={BOB: NO_UDP, ANN: A}),
     }
-    return ruleset(cascade_config(*rules), data, ALL)
+    return ruleset(cascade_config(*rules), data, ALL, {NO_UDP})
 
 
 class TestMatching:

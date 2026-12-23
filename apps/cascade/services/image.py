@@ -14,7 +14,7 @@ NAME = "lamnezia-cascade"
 NETWORK = "lamnezia-cascade-net"
 FOLDER = "/opt/amnezia/cascade"
 # Raise it when the Dockerfile or RUN_OPTIONS change.
-IMAGE_VERSION = 1
+IMAGE_VERSION = 2
 
 # To enter the network namespaces of the containers the agent needs the PIDs of the host, both
 # SYS_ capabilities and no AppArmor profile. It reads from Docker the containers and their events.

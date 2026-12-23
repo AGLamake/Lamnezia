@@ -61,7 +61,7 @@ class Bench:
         return Agent(
             self.folder,
             Router(),
-            Checks(self.tunnels, lambda: None, clock, note),
+            Checks(self.tunnels.by_kind, lambda: None, clock, note),
             Attachments(fake, Links(), Guard(), clock, note),
             clock=clock,
             log=note,
@@ -195,6 +195,21 @@ def test_the_policy_when_no_exit_works(bench: Bench, on_failure: OnFailure, verd
 
     assert bench.verdict() == verdict
     assert bench.way() == AGENT
+
+
+def test_udp_goes_on_when_a_proxy_stops_to_carry_it(bench: Bench) -> None:
+    bench.configure(config())
+    assert "udp" not in bench.network.spaces[None].nft
+    bench.network.commands.clear()
+
+    bench.tunnels.tcp_only.add(7)
+    bench.turn(2)
+
+    assert f"meta l4proto udp ct mark set ct mark {TO_SECOND}" in bench.network.spaces[None].nft
+    assert TO_FIRST in bench.verdict()
+    assert bench.network.ran(f"conntrack -D -p udp -m {0x700}/{0xFFFFF00}")
+    assert not bench.network.ran("conntrack -D -m")
+    assert [(way.alive, way.udp) for way in bench.state().exits] == [(True, False), (True, True)]
 
 
 def test_failed_rules_are_tried_again_and_the_connections_dropped_then(bench: Bench) -> None:

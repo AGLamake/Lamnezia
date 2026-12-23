@@ -2,9 +2,11 @@
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import Client
 from django.urls import reverse
 
+from amnezia_core.cascade_exits import Endpoint, SocksExit
 from amnezia_core.keys import KeyPair
 from amnezia_core.vpn_link import encode_vpn_link
 from apps.accounts.models import Role, User
@@ -171,7 +173,61 @@ def test_a_peer_needs_the_cascade_on_the_server(
     assert not Operation.objects.exists()
 
 
-@pytest.mark.parametrize("name", ["exit-add", "exit-import", "exit-place", "exit-remove"])
+PROXY = {"name": "Oslo", "host": "proxy.example.com", "port": "1080"}
+
+
+def added(client: Client, server: Server, **fields: str) -> str:
+    """The page after the proxy form was sent."""
+    url = reverse("cascade:exit-proxy", args=[server.pk])
+    return client.post(url, PROXY | fields, follow=True).content.decode()
+
+
+def test_a_proxy_is_saved_with_its_login_encrypted(signed: Client, server: Server) -> None:
+    page = added(signed, server, username="lisa", password=" pa ss ")
+
+    way = Exit.objects.get()
+    assert (way.kind, way.address) == (ExitKind.SOCKS5, "proxy.example.com:1080")
+    assert way.to_core().way == SocksExit(Endpoint("proxy.example.com", 1080), "lisa", " pa ss ")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT settings FROM cascade_exit")
+        assert "pa ss" not in cursor.fetchone()[0]
+    event = AuditEvent.objects.get(action="cascade.exit_proxy")
+    assert not any(secret in f"{event.data} {page}" for secret in ("lisa", "pa ss"))
+
+
+def test_a_proxy_may_be_open(signed: Client, server: Server) -> None:
+    added(signed, server)
+
+    assert Exit.objects.get().to_core().way == SocksExit(Endpoint("proxy.example.com", 1080))
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"name": "taken"}, "this name already"),
+        ({"host": "socks5://proxy"}, "must be an IPv4 address or a domain name"),
+        ({"host": "2001:db8::1"}, "must be an IPv4 address or a domain name"),
+        ({"port": "70000"}, "65535"),
+        ({"username": "lisa"}, "or neither"),
+        ({"password": "s3cr3t"}, "or neither"),
+        ({"username": "lisa", "password": "s3cr3t" + "я" * 200}, "too long"),
+    ],
+)
+def test_a_bad_proxy_tells_why_without_the_password(
+    signed: Client, server: Server, fields: dict[str, str], message: str
+) -> None:
+    socks_exit("taken")
+
+    page = added(signed, server, **fields)
+
+    assert message in page
+    assert "s3cr3t" not in page
+    assert Exit.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    "name", ["exit-add", "exit-import", "exit-proxy", "exit-place", "exit-remove"]
+)
 def test_a_server_owner_does_not_touch_the_exits(client: Client, server: Server, name: str) -> None:
     owner = UserFactory(role=Role.OWNER)
     server.moderators.add(owner)
@@ -180,7 +236,7 @@ def test_a_server_owner_does_not_touch_the_exits(client: Client, server: Server,
     numbers = [server.pk, way.pk] if name in {"exit-place", "exit-remove"} else [server.pk]
 
     response = client.post(
-        reverse(f"cascade:{name}", args=numbers), {"name": "Mine", "config": CONFIG}
+        reverse(f"cascade:{name}", args=numbers), PROXY | {"name": "Mine", "config": CONFIG}
     )
 
     assert response.status_code in {403, 404}

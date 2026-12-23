@@ -25,6 +25,7 @@ class EntryHealth:
 class ExitHealth:
     name: str
     alive: bool
+    udp: bool = True
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ class CascadeHealth:
                 if entry.number in containers
             ),
             exits=tuple(
-                ExitHealth(exits[way.number], way.alive)
+                ExitHealth(exits[way.number], way.alive, way.udp)
                 for way in state.exits
                 if way.number in exits
             ),

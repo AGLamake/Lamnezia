@@ -69,15 +69,23 @@ class RuleData:
     shares: Mapping[Client, int] = field(default_factory=dict)
 
 
-def ruleset(config: CascadeConfig, data: Mapping[int, RuleData], working: Collection[int]) -> str:
+def ruleset(
+    config: CascadeConfig,
+    data: Mapping[int, RuleData],
+    working: Collection[int],
+    without_udp: Collection[int] = (),
+) -> str:
     """The whole table for one `nft -f`. `working` are the numbers of the exits that pass their
-    checks.
+    checks; for the UDP traffic of a rule those `without_udp` are as failed ones.
 
     CascadeFormatError when a rule has no clients or networks read yet: applied without them it
     would let their traffic past.
     """
     usable = {way.number: way for way in config.exits if way.enabled and way.number in working}
-    parts = [_RulePart(rule, data.get(rule.number, RuleData()), usable) for rule in config.rules]
+    parts = [
+        _RulePart(rule, data.get(rule.number, RuleData()), usable, without_udp)
+        for rule in config.rules
+    ]
     links = [way.link for way in config.exits]
     body = [
         *nft.network_set("private_nets", _PRIVATE_NETWORKS),
@@ -187,7 +195,13 @@ class _RulePart:
     """One rule in the table: its sets, the lines that match its traffic and its own chain,
     which decides the way. Until the choice is made the connection mark is the bare entry."""
 
-    def __init__(self, rule: Rule, data: RuleData, usable: Mapping[int, Exit]) -> None:
+    def __init__(
+        self,
+        rule: Rule,
+        data: RuleData,
+        usable: Mapping[int, Exit],
+        without_udp: Collection[int],
+    ) -> None:
         if rule.selected and data.clients is None:
             raise CascadeFormatError(f"Rule {rule.number} has no clients read.")
         if rule.networks and not data.networks:
@@ -195,7 +209,7 @@ class _RulePart:
         self._rule = rule
         self._data = data
         self._exits = [usable[number] for number in rule.exits if number in usable]
-        self._udp_exits = [way for way in self._exits if way.way.udp]
+        self._udp_exits = [way for way in self._exits if way.number not in without_udp]
         self.name = f"rule_{rule.number}"
 
     def sets(self) -> list[str]:

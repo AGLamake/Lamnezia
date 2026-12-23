@@ -10,10 +10,10 @@ from django.views import View
 from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Section
 from apps.cascade.errors import CascadeError, CascadeErrorCode
-from apps.cascade.forms import ExitImportForm
+from apps.cascade.forms import ExitForm, ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
-from apps.cascade.services.exits import create_managed, import_exit, remove_exit, start_place
+from apps.cascade.services.exits import create_managed, remove_exit, save_exit, start_place
 from apps.operations.models import Operation
 from apps.servers.models import Server
 
@@ -71,16 +71,26 @@ class ExitCreateView(CascadeCardView):
         return create_managed(agent, int(chosen), user=self.member, ip=self.client_ip)
 
 
-class ExitImportView(CascadeCardView):
+class ExitFormView(CascadeCardView):
+    form_class: type[ExitForm]
+
     def act(self, server: Server, **kwargs: int) -> None:
-        form = ExitImportForm(self.request.POST, self.request.FILES)
+        form = self.form_class(self.request.POST, self.request.FILES)
         if not form.is_valid():
             for errors in form.errors.values():
                 messages.error(self.request, " ".join(str(error) for error in errors))
             return
         name = form.cleaned_data["name"]
-        way = import_exit(name, form.way, user=self.member, ip=self.client_ip)
+        way = save_exit(name, form.way, user=self.member, ip=self.client_ip)
         messages.success(self.request, _("The exit “%(name)s” is added.") % {"name": way.name})
+
+
+class ExitImportView(ExitFormView):
+    form_class = ExitImportForm
+
+
+class ExitProxyView(ExitFormView):
+    form_class = ExitProxyForm
 
 
 class ExitPlaceView(CascadeCardView):

@@ -11,6 +11,7 @@ from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.cascade.models import CascadeAgent
 from apps.cascade.services.deployment import INSTALL_KIND
+from apps.cascade.services.image import IMAGE_VERSION
 from apps.operations.models import Operation
 from apps.servers.models import Server
 
@@ -54,7 +55,7 @@ def test_the_card_shows_the_state_of_the_agent(client: Client, server: Server, a
     CascadeAgent.objects.create(
         server=server,
         installed_at=now,
-        image_version=1,
+        image_version=IMAGE_VERSION,
         synced_at=now,
         read_at=now,
         mismatch={"changed": ["config.json"]},
@@ -62,7 +63,10 @@ def test_the_card_shows_the_state_of_the_agent(client: Client, server: Server, a
             "guard": False,
             "error": "nft failed",
             "entries": [{"container": "amnezia-awg2", "attached": False, "error": "gone"}],
-            "exits": [{"name": "Frankfurt", "alive": False}],
+            "exits": [
+                {"name": "Frankfurt", "alive": False, "udp": False},
+                {"name": "Oslo", "alive": True, "udp": False},
+            ],
         },
     )
     client.force_login(admin)
@@ -71,6 +75,7 @@ def test_the_card_shows_the_state_of_the_agent(client: Client, server: Server, a
 
     for part in ("has errors", "config.json", "leak guard", "nft failed", "gone", "Frankfurt"):
         assert part in text
+    assert "Oslo: works, but does not carry UDP" in text
 
 
 def test_an_update_without_an_agent_goes_back_with_a_message(

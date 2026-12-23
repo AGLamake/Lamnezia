@@ -399,6 +399,9 @@ msgstr "Действует от имени"
 msgid "Add"
 msgstr "Добавить"
 
+msgid "Add a SOCKS5 proxy"
+msgstr "Добавить прокси SOCKS5"
+
 msgid "Add a channel"
 msgstr "Добавить канал"
 
@@ -469,6 +472,9 @@ msgstr "Адрес"
 
 msgid "Address in Tor"
 msgstr "Адрес в Tor"
+
+msgid "Address of the proxy"
+msgstr "Адрес прокси"
 
 #, python-format
 msgid "Addresses on %(interface)s: %(addresses)s."
@@ -1458,6 +1464,9 @@ msgstr "Введите двухбуквенный код страны, напр�
 msgid "Enter an IPv4 network or a domain name."
 msgstr "Введите сеть IPv4 или доменное имя."
 
+msgid "Enter both the login and the password, or neither."
+msgstr "Укажите и логин, и пароль либо ни одного из них."
+
 msgid "Enter the address of the list."
 msgstr "Введите адрес списка."
 
@@ -2298,6 +2307,9 @@ msgstr "Лог"
 
 msgid "Log out"
 msgstr "Выйти"
+
+msgid "Login"
+msgstr "Логин"
 
 msgid "Login with"
 msgstr "Вход"
@@ -4224,6 +4236,9 @@ msgstr "VPS под управлением панели: состояние, оп
 msgid "The address of a member server could not be found."
 msgstr "Не удалось найти адрес сервера-участника."
 
+msgid "The address of the proxy must be an IPv4 address or a domain name."
+msgstr "Адрес прокси должен быть адресом IPv4 или доменом."
+
 msgid "The administrator has not set up the Discord application."
 msgstr "Администратор не настроил приложение Discord."
 
@@ -4235,6 +4250,9 @@ msgstr "Агент не смог применить настройки:"
 
 msgid "The agent did not answer in time."
 msgstr "Агент не ответил вовремя."
+
+msgid "The agent finds out by itself whether the proxy carries UDP. If it does not, the UDP traffic of a rule goes as if the exit had failed."
+msgstr "Агент сам узнаёт, передаёт ли прокси UDP. Если нет, трафик UDP по правилу идёт так, будто выход отказал."
 
 msgid "The agent is from an older release of the panel; it is updated within a minute."
 msgstr "Агент от прежней версии панели; он обновится в течение минуты."
@@ -4628,6 +4646,9 @@ msgstr[2] "Режим списка изменён, выключено %(count)d 
 
 msgid "The log of the step shows the reason. Fix it and start the move again."
 msgstr "Причина — в журнале шага. Устраните её и начните перенос снова."
+
+msgid "The login or the password is too long or has a control character."
+msgstr "Логин или пароль слишком длинный либо содержит управляющий символ."
 
 msgid "The machine suits the move."
 msgstr "Машина подходит для переноса."
@@ -7241,6 +7262,9 @@ msgstr "работает"
 
 msgid "works"
 msgstr "работает"
+
+msgid "works, but does not carry UDP"
+msgstr "работает, но не передаёт UDP"
 
 msgid "your device"
 msgstr "ваше устройство"

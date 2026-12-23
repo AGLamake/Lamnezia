@@ -25,6 +25,7 @@ def state() -> dict[str, Any]:
             {
                 "number": 7,
                 "alive": False,
+                "udp": False,
                 "changed_at": NOW,
                 "checked_at": None,
                 "failures": 3,
@@ -45,7 +46,7 @@ def test_reads_what_the_agent_wrote() -> None:
             EntryState(1, True, MOMENT, ""),
             EntryState(2, False, None, "no container"),
         ),
-        exits=(ExitState(7, False, MOMENT, None, 3, 10, 20),),
+        exits=(ExitState(7, False, False, MOMENT, None, 3, 10, 20),),
         rules=(RuleState(3, 2, 9000, 0),),
     )
 

@@ -5,12 +5,14 @@ import sys
 import threading
 from pathlib import Path
 
+from amnezia_core.cascade_exits import AwgExit, SocksExit
 from apps.cascade.agent.agent import POLL, RETRY, Agent
 from apps.cascade.agent.attachments import Attachments
-from apps.cascade.agent.checks import Checks
+from apps.cascade.agent.checks import Checks, Tunnels
 from apps.cascade.agent.docker import Docker
 from apps.cascade.agent.guard import Guard
 from apps.cascade.agent.links import Links
+from apps.cascade.agent.proxies import SocksTunnels
 from apps.cascade.agent.router import Router
 from apps.cascade.agent.tunnels import AwgTunnels
 
@@ -26,7 +28,11 @@ def main(folder: Path = FOLDER) -> None:
     signal.signal(signal.SIGTERM, lambda _signal, _frame: sys.exit(0))
     wake = threading.Event()
     docker = Docker()
-    checks = Checks(AwgTunnels(folder), wake.set, log=_log)
+    tunnels: dict[str, Tunnels] = {
+        AwgExit.KIND: AwgTunnels(folder),
+        SocksExit.KIND: SocksTunnels(folder),
+    }
+    checks = Checks(tunnels, wake.set, log=_log)
     attachments = Attachments(docker, Links(), Guard(), log=_log)
     agent = Agent(folder, Router(), checks, attachments, log=_log)
 

@@ -18,6 +18,8 @@ MAX_EXIT = 0xFFFFE
 
 _MAX_PORT = 65535
 _MIN_MTU, MAX_MTU = 576, 1500
+# Bytes of a login and of a password in SOCKS5 (RFC 1929).
+_MAX_LOGIN = 255
 _KEY = re.compile(r"[A-Za-z0-9+/]{43}=")
 _HOST = re.compile(r"(?!-)[A-Za-z0-9.-]{1,253}(?<!-)")
 _PARAMETER = re.compile(r"[A-Za-z][A-Za-z0-9]*")
@@ -59,7 +61,6 @@ class AwgExit:
 
     KIND = "awg"
     LINK = "ce"
-    udp = True
 
     def __post_init__(self) -> None:
         keys = [self.private_key, self.server_public_key]
@@ -100,13 +101,11 @@ class AwgExit:
 
 @dataclass(frozen=True)
 class SocksExit:
-    """A SOCKS5 proxy. `udp` says whether it carries UDP: the UDP traffic of a rule never goes
-    to a proxy without it."""
+    """A SOCKS5 proxy, open or with a login. Whether it carries UDP the agent finds out itself."""
 
     endpoint: Endpoint
     username: str = field(default="", repr=False)
     password: str = field(default="", repr=False)
-    udp: bool = False
 
     KIND = "socks5"
     LINK = "cs"
@@ -116,13 +115,21 @@ class SocksExit:
             self.username.isprintable() and self.password.isprintable(),
             "The proxy login has a control character.",
         )
+        check(
+            max(len(self.username.encode()), len(self.password.encode())) <= _MAX_LOGIN,
+            "The proxy login is too long.",
+        )
+        check(
+            bool(self.username) == bool(self.password),
+            "The proxy login needs both a name and a password.",
+        )
 
     def to_dict(self) -> dict[str, Any]:
-        return {"username": self.username, "password": self.password, "udp": self.udp}
+        return {"username": self.username, "password": self.password}
 
     @classmethod
     def read(cls, endpoint: Endpoint, data: Fields) -> "SocksExit":
-        return cls(endpoint, data.string("username"), data.string("password"), data.boolean("udp"))
+        return cls(endpoint, data.string("username"), data.string("password"))
 
 
 class ExitKind(StrEnum):

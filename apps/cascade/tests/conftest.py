@@ -99,7 +99,7 @@ def instance_on(server: Server, container: str, *, subnet: str) -> ProtocolInsta
 
 
 def socks_exit(name: str) -> Exit:
-    settings = {"username": "lamp", "password": "s3cret", "udp": False}
+    settings = {"username": "lamp", "password": "s3cret"}
     return Exit.objects.create(
         name=name,
         kind=ExitKind.SOCKS5,

@@ -9,8 +9,9 @@ import pytest
 
 from agent_kit import awg as awg_module
 from amnezia_core.cascade_exits import Endpoint, Exit
-from amnezia_core.tests.test_cascade import KEY, PSK, awg, socks
+from amnezia_core.tests.test_cascade import KEY, PSK, awg
 from apps.cascade.agent import tunnels as module
+from apps.cascade.agent.checks import Answer
 from apps.cascade.agent.tunnels import AwgTunnels
 
 EXIT = Exit(7, awg())
@@ -54,8 +55,8 @@ def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
 
 
 def test_the_interface_is_set_up_once(bench: Bench, tmp_path: Path) -> None:
-    assert bench.tunnels.check(EXIT)
-    assert bench.tunnels.check(EXIT)
+    assert bench.tunnels.check(EXIT) == Answer(alive=True, udp=True)
+    assert bench.tunnels.check(EXIT).alive
 
     assert bench.commands == [
         f"awg setconf ce7 {tmp_path / 'ce7.conf'}",
@@ -94,7 +95,7 @@ def test_a_changed_exit_and_a_lost_interface_are_set_up_again(bench: Bench) -> N
 
 def test_after_a_failure_the_name_is_asked_again(bench: Bench) -> None:
     bench.alive = False
-    assert not bench.tunnels.check(EXIT)
+    assert not bench.tunnels.check(EXIT).alive
     bench.commands.clear()
     bench.addresses = ["203.0.113.77"]
 
@@ -109,7 +110,7 @@ def test_without_dns_the_old_address_stays(bench: Bench) -> None:
     bench.commands.clear()
     bench.addresses, bench.alive = [], True
 
-    assert bench.tunnels.check(EXIT)
+    assert bench.tunnels.check(EXIT).alive
     assert bench.commands == []
 
 
@@ -124,7 +125,7 @@ def test_a_half_made_interface_is_set_up_from_the_start(
         with pytest.raises(subprocess.CalledProcessError):
             bench.tunnels.check(EXIT)
 
-    assert bench.tunnels.check(EXIT)
+    assert bench.tunnels.check(EXIT).alive
     assert "setconf" in bench.commands[0]
 
 
@@ -135,8 +136,3 @@ def test_close_removes_the_interface_and_its_keys(bench: Bench, tmp_path: Path) 
 
     assert bench.links == set()
     assert list(tmp_path.iterdir()) == []
-
-
-def test_another_kind_of_exit_does_not_work(bench: Bench) -> None:
-    assert not bench.tunnels.check(Exit(3, socks()))
-    assert bench.commands == []

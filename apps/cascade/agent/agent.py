@@ -62,6 +62,7 @@ class Agent:
         self._error = ""
         # The exits the loaded rules use; None until the first rules are loaded.
         self._routed: frozenset[int] | None = None
+        self._without_udp: frozenset[int] = frozenset()
         self._stale = False
         self._attach_from = 0.0
         self._containers = threading.Event()
@@ -97,7 +98,8 @@ class Agent:
         if self._config is None:
             return acted
         acted |= self._checks.poll()
-        if self._stale or self._checks.working != self._routed:
+        ways = (self._checks.working, self._checks.without_udp)
+        if self._stale or ways != (self._routed, self._without_udp):
             self._route(self._config)
             acted = True
         settled = self._checks.settled or now >= self._attach_from
@@ -152,11 +154,13 @@ class Agent:
 
     def _route(self, config: CascadeConfig) -> None:
         """Load the rules, then drop the connections of the exits they no longer use."""
-        working = self._checks.working
-        self._router.apply(config, self._files.data(config.rules), working)
-        gone = (self._routed or frozenset()) - working
-        self._routed, self._stale = working, False
-        self._router.forget(gone)
+        working, without_udp = self._checks.working, self._checks.without_udp
+        self._router.apply(config, self._files.data(config.rules), working, without_udp)
+        before = self._routed or frozenset()
+        lost_udp = (without_udp - self._without_udp) & before
+        self._routed, self._without_udp, self._stale = working, without_udp, False
+        self._router.forget(before - working)
+        self._router.forget(lost_udp, udp_only=True)
 
     @property
     def _interval(self) -> int:
@@ -208,6 +212,7 @@ def _exit(way: Exit, watch: Watch, traffic: tuple[int, int]) -> dict[str, Any]:
     return {
         "number": way.number,
         "alive": watch.alive,
+        "udp": watch.alive and watch.udp,
         "changed_at": watch.changed_at,
         "checked_at": watch.health.checked_at,
         "failures": watch.health.failures,

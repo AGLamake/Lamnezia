@@ -45,8 +45,8 @@ def awg(**changes: Any) -> AwgExit:
     return AwgExit(**values | changes)
 
 
-def socks(udp: bool = True) -> SocksExit:
-    return SocksExit(Endpoint("203.0.113.5", 1080), "user", "proxy-password", udp)
+def socks(username: str = "user", password: str = "proxy-password") -> SocksExit:
+    return SocksExit(Endpoint("203.0.113.5", 1080), username, password)
 
 
 def config(**changes: Any) -> CascadeConfig:
@@ -84,7 +84,6 @@ class TestConfig:
             "port": 1080,
             "username": "user",
             "password": "proxy-password",
-            "udp": True,
         }
 
     def test_repr_hides_the_secrets(self) -> None:
@@ -130,6 +129,8 @@ class TestConfig:
             lambda data: data["exits"][0]["awg_params"].update(I1="1\nPrivateKey = x"),
             lambda data: data["exits"][0].update(enabled="yes"),
             lambda data: data["exits"][1].update(password="a\nb"),
+            lambda data: data["exits"][1].update(password=""),
+            lambda data: data["exits"][1].update(password="я" * 128),
             lambda data: data["rules"][2].update(exits=[7, 8]),
             lambda data: data["rules"][2].update(exits=["7", "300"]),
             lambda data: data["rules"][2].update(on_failure="other"),

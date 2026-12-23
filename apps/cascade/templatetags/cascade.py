@@ -1,11 +1,11 @@
-"""Template tags of the cascade card: the exits with their buttons and the import form."""
+"""Template tags of the cascade card: the exits with their buttons and the forms that add one."""
 
 from dataclasses import dataclass
 from typing import Any
 
 from django import template
 
-from apps.cascade.forms import ExitImportForm
+from apps.cascade.forms import ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit, ExitPeer
 from apps.cascade.services.exits import exit_candidates
 
@@ -41,6 +41,7 @@ def cascade_exits(context: template.Context, agent: CascadeAgent) -> dict[str, A
         "rows": [ExitRow(way, peers.get(way.pk), _leads_to(way, agent.server_id)) for way in exits],
         "candidates": exit_candidates(agent.server),
         "form": ExitImportForm(auto_id="exit_%s"),
+        "proxy_form": ExitProxyForm(auto_id="proxy_%s"),
     }
 
 

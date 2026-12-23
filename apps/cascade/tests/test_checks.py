@@ -8,7 +8,7 @@ from amnezia_core.cascade import CascadeConfig
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.tests.test_cascade import awg
 from apps.cascade.agent import checks as module
-from apps.cascade.agent.checks import Checks
+from apps.cascade.agent.checks import Answer, Checks
 from apps.cascade.tests.fake_exits import FakeTunnels, InlinePool
 
 A, B = Exit(7, awg()), Exit(9, awg())
@@ -25,7 +25,7 @@ class Bench:
         self.now = 1000.0
         self.tunnels = FakeTunnels(*alive)
         self.log: list[str] = []
-        self.checks = Checks(self.tunnels, lambda: None, lambda: self.now, self.log.append)
+        self.checks = Checks(self.tunnels.by_kind, lambda: None, lambda: self.now, self.log.append)
 
     def turn(self, times: int = 1) -> frozenset[int]:
         for _ in range(times):
@@ -77,6 +77,32 @@ def test_a_failed_exit_comes_back_after_several_good_checks() -> None:
     assert bench.log == ["exit 7: up", "exit 7: down", "exit 7: up"]
 
 
+def test_udp_is_lost_after_several_failures_and_back_at_once() -> None:
+    bench = Bench(7)
+    bench.checks.configure(config(A))
+    bench.turn()
+    assert bench.checks.without_udp == frozenset()
+
+    bench.tunnels.tcp_only.add(7)
+    bench.turn(2)
+    assert bench.checks.without_udp == frozenset()
+    assert bench.turn() == {7}
+    assert bench.checks.without_udp == {7}
+
+    bench.tunnels.tcp_only.clear()
+    bench.turn()
+    assert bench.checks.without_udp == frozenset()
+
+
+def test_a_new_proxy_without_udp_is_known_at_once() -> None:
+    bench = Bench(7)
+    bench.tunnels.tcp_only.add(7)
+    bench.checks.configure(config(A))
+
+    assert bench.turn() == {7}
+    assert bench.checks.without_udp == {7}
+
+
 def test_an_exit_that_does_not_come_up_is_a_failed_check() -> None:
     bench = Bench(7)
     bench.tunnels.broken.add(7)
@@ -126,13 +152,13 @@ def test_an_exit_is_not_closed_during_its_check(monkeypatch: pytest.MonkeyPatch)
     started, release, done = threading.Event(), threading.Event(), threading.Event()
 
     class Slow(FakeTunnels):
-        def check(self, way: Exit) -> bool:
+        def check(self, way: Exit) -> Answer:
             started.set()
             release.wait(5)
-            return True
+            return Answer(alive=True, udp=True)
 
     tunnels = Slow()
-    checks = Checks(tunnels, done.set, log=lambda _line: None)
+    checks = Checks(tunnels.by_kind, done.set, log=lambda _line: None)
     checks.configure(config(A))
     checks.poll()
     assert started.wait(5)

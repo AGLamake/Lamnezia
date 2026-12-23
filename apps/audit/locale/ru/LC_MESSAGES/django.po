@@ -21,6 +21,9 @@ msgstr "Токен API"
 msgid "Action"
 msgstr "Действие"
 
+msgid "Add SOCKS5 proxy as cascade exit"
+msgstr "Добавление прокси SOCKS5 как выхода каскада"
+
 msgid "Add network list source"
 msgstr "Добавление источника списка сетей"
 

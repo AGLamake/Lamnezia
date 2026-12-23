@@ -13,7 +13,7 @@ from apps.cascade.services import image
 # The image the version below stands for. When this test fails, raise IMAGE_VERSION in
 # apps/cascade/services/image.py (agents need a reinstall), then put the new digest and version
 # here.
-GUARDED = (1, "e1ce110083d07219a26c53df26050a9c59ab54a68acfdf468a49f9f81f20d200")
+GUARDED = (2, "4791fb6a4d6c9468568bc5788f44122ef126dc3576757a94a935934dc5a020f5")
 
 SHARED = ("agent_kit", "amnezia_core", "apps.cascade.agent")
 

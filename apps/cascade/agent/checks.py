@@ -2,7 +2,7 @@
 
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -14,11 +14,19 @@ from amnezia_core.cascade_exits import Exit
 _THREADS = 32
 
 
+@dataclass(frozen=True)
+class Answer:
+    """What a check found: whether the internet answers through the exit, and over UDP too."""
+
+    alive: bool
+    udp: bool
+
+
 class Tunnels(Protocol):
     """What the checks do to the exits; both methods run commands and may raise their errors."""
 
-    def check(self, way: Exit) -> bool:
-        """Bring the exit up if needed; whether the internet answers through it."""
+    def check(self, way: Exit) -> Answer:
+        """Bring the exit up if needed and try the internet through it."""
         ...
 
     def close(self, way: Exit) -> None:
@@ -28,16 +36,23 @@ class Tunnels(Protocol):
 @dataclass
 class Watch:
     """An exit as the rules see it. It is out of use after several failures in a row and back
-    after several good checks, but the first good check of a new one is enough."""
+    after several good checks, but the first good check of a new one is enough. UDP is lost after
+    several failures too and is back at once."""
 
     alive: bool = False
+    udp: bool = False
+    udp_failures: int = 0
     changed_at: int | None = None
     health: Health = field(default_factory=Health)
     good: int = 0
     due: float = 0.0
 
-    def record(self, answered: bool, now: int, config: CascadeConfig) -> bool:
+    def record(self, answer: Answer, now: int, config: CascadeConfig) -> bool:
         """Take the result of a check; True if the exit went up or down."""
+        answered = answer.alive
+        if answered:
+            self.udp_failures = 0 if answer.udp else self.udp_failures + 1
+            self.udp = answer.udp or (self.udp and self.udp_failures < config.failures)
         self.health.record(answered, now)
         self.good = self.good + 1 if answered else 0
         if self.alive:
@@ -50,11 +65,12 @@ class Watch:
 
 
 class Checks:
-    """Runs the checks when they are due. `done` is called from a thread when one has ended."""
+    """Runs the checks when they are due. `tunnels` has the handler of each kind of exit; `done`
+    is called from a thread when a check has ended."""
 
     def __init__(
         self,
-        tunnels: Tunnels,
+        tunnels: Mapping[str, Tunnels],
         done: Callable[[], None],
         clock: Callable[[], float] = time.time,
         log: Callable[[str], None] = print,
@@ -66,13 +82,18 @@ class Checks:
         self._config = CascadeConfig(())
         self._exits: dict[int, Exit] = {}
         self._closing: dict[int, Exit] = {}
-        self._jobs: dict[int, Future[bool]] = {}
+        self._jobs: dict[int, Future[Answer]] = {}
         self._pool = ThreadPoolExecutor(_THREADS, thread_name_prefix="exit")
         self.watches: dict[int, Watch] = {}
 
     @property
     def working(self) -> frozenset[int]:
         return frozenset(number for number, watch in self.watches.items() if watch.alive)
+
+    @property
+    def without_udp(self) -> frozenset[int]:
+        """Working exits that do not carry UDP."""
+        return frozenset(number for number in self.working if not self.watches[number].udp)
 
     @property
     def settled(self) -> bool:
@@ -98,24 +119,25 @@ class Checks:
         for number in ended:
             self._take(number, self._jobs.pop(number), int(now))
         for number in [number for number in self._closing if number not in self._jobs]:
-            self._tunnels.close(self._closing.pop(number))
+            way = self._closing.pop(number)
+            self._tunnels[way.way.KIND].close(way)
         for number, way in self._exits.items():
             watch = self.watches[number]
             if number not in self._jobs and now >= watch.due:
                 watch.due = now + self._config.check_interval
-                self._jobs[number] = self._pool.submit(self._tunnels.check, way)
+                self._jobs[number] = self._pool.submit(self._tunnels[way.way.KIND].check, way)
                 self._jobs[number].add_done_callback(lambda _job: self._done())
         return bool(ended)
 
     def close(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
-    def _take(self, number: int, job: Future[bool], now: int) -> None:
+    def _take(self, number: int, job: Future[Answer], now: int) -> None:
         try:
-            answered = job.result()
+            answer = job.result()
         except (OSError, subprocess.SubprocessError) as error:
             self._log(f"exit {number}: {error}")
-            answered = False
+            answer = Answer(alive=False, udp=False)
         watch = self.watches.get(number)
-        if watch is not None and watch.record(answered, now, self._config):
+        if watch is not None and watch.record(answer, now, self._config):
             self._log(f"exit {number}: {'up' if watch.alive else 'down'}")

@@ -1,5 +1,5 @@
-"""Creating and removing exits: through a panel server with a service peer, or by a client config
-of someone else's server."""
+"""Creating and removing exits: through a panel server with a service peer, by a client config of
+someone else's server, or through a SOCKS5 proxy."""
 
 import json
 from itertools import count
@@ -7,7 +7,7 @@ from itertools import count
 from django.db import transaction
 from django.db.models import QuerySet
 
-from amnezia_core.cascade_exits import AwgExit
+from amnezia_core.cascade_exits import AwgExit, SocksExit
 from amnezia_core.containers import WG_CONTAINERS
 from apps.accounts.models import User
 from apps.audit.services import journal as audit
@@ -22,6 +22,7 @@ from apps.servers.models import Server
 PLACE_KIND = "cascade.exit_place"
 REMOVE_EXIT_KIND = "cascade.exit_remove"
 IMPORT_ACTION = "cascade.exit_import"
+PROXY_ACTION = "cascade.exit_proxy"
 _NAME_LENGTH = 90  # room for a number after it
 
 
@@ -64,16 +65,19 @@ def start_place(agent: CascadeAgent, way: Exit, *, user: User, ip: str | None = 
 
 
 @transaction.atomic
-def import_exit(name: str, way: AwgExit, *, user: User, ip: str | None = None) -> Exit:
-    """Save an exit by a client config; nothing changes on a server until a rule uses it."""
+def save_exit(name: str, way: AwgExit | SocksExit, *, user: User, ip: str | None = None) -> Exit:
+    """Save an exit by a client config or a proxy; nothing changes on a server until a rule uses
+    it."""
+    proxy = isinstance(way, SocksExit)
     created = Exit.objects.create(
         name=name,
-        kind=ExitKind.AWG_CONFIG,
+        kind=ExitKind.SOCKS5 if proxy else ExitKind.AWG_CONFIG,
         host=way.endpoint.host,
         port=way.endpoint.port,
         settings=json.dumps(way.to_dict()),
     )
-    audit.log(IMPORT_ACTION, actor=user, target=created, data={"host": created.host}, ip=ip)
+    action = PROXY_ACTION if proxy else IMPORT_ACTION
+    audit.log(action, actor=user, target=created, data={"host": created.host}, ip=ip)
     return created
 
 

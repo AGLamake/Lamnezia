@@ -22,11 +22,15 @@ class Router:
         ruleset(config, data, ())
 
     def apply(
-        self, config: CascadeConfig, data: Mapping[int, RuleData], working: Collection[int]
+        self,
+        config: CascadeConfig,
+        data: Mapping[int, RuleData],
+        working: Collection[int],
+        without_udp: Collection[int] = (),
     ) -> None:
         """Put the rules in place: the routes that hold the traffic first, what is no longer
         needed goes last. After an error the next call goes on from the same line."""
-        table = ruleset(config, data, working)
+        table = ruleset(config, data, working, without_udp)
         lines = policy_rules(config)
         for line in lines:
             if line not in self._lines:
@@ -37,11 +41,12 @@ class Router:
             self._own.run("ip", *_undo(line))
             self._lines.remove(line)
 
-    def forget(self, exits: Iterable[int]) -> None:
+    def forget(self, exits: Iterable[int], *, udp_only: bool = False) -> None:
         """Drop the connections through these exits: they start again by the rules."""
+        kind = ["-p", "udp"] if udp_only else []
         for number in sorted(exits):
             # It fails when there are none.
-            self._own.ok("conntrack", "-D", "-m", f"{exit_mark(number)}/{EXIT_MASK}")
+            self._own.ok("conntrack", "-D", *kind, "-m", f"{exit_mark(number)}/{EXIT_MASK}")
 
     def traffic(self) -> dict[str, tuple[int, int]]:
         """Bytes out and in of each interface since it came up."""

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client config, a `.conf` file or a `vpn://` link of someone else's server. Removing the exit takes
   its service peers off. A protocol that is an exit is neither removed nor joined to a group.
 
+- **SOCKS5 proxies as cascade exits**, with or without a login, which is kept encrypted. The agent
+  checks whether the proxy carries UDP; if it does not, UDP follows what the rule says for a failed
+  exit. Installed agents need a reinstall for the new image.
+
 - **Network lists** shared by the split routing of the relays and the cascade rules: countries,
   autonomous systems, addresses of lists and own networks. The sources of the groups move to them
   with the networks already downloaded; groups with the same source now share one list. The panel

@@ -47,7 +47,7 @@
           {% empty %}<li class="help-text">{% translate "The server has no AmneziaWG or WireGuard for the cascade to serve." %}</li>{% endfor %}
         </ul>
         {% if state.exits %}<ul id="cascade-exits" class="space-y-1">
-          {% for exit in state.exits %}<li>{% translate "Exit" %} {{ exit.name }}: {% if exit.alive %}{% translate "works" %}{% else %}<span class="text-danger">{% translate "does not work" %}</span>{% endif %}</li>{% endfor %}
+          {% for exit in state.exits %}<li>{% translate "Exit" %} {{ exit.name }}: {% if exit.alive %}{% if exit.udp %}{% translate "works" %}{% else %}{% translate "works, but does not carry UDP" %}{% endif %}{% else %}<span class="text-danger">{% translate "does not work" %}</span>{% endif %}</li>{% endfor %}
         </ul>{% endif %}
       {% endif %}
     {% endif %}

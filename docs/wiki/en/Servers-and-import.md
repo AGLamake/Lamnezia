@@ -346,7 +346,7 @@ attention** and comes as [notifications](Notifications.md#events-and-routing).
 ### Exits
 
 Once the cascade is installed, its section has the list **Exits**, shared by all servers of the
-panel. There are two ways to add an exit.
+panel. There are three ways to add an exit.
 
 - **A server of the panel.** Choose AmneziaWG or WireGuard on another server and press **Make it an
   exit**. The panel adds a service peer to that server; the Amnezia app shows it among the clients
@@ -358,6 +358,18 @@ panel. There are two ways to add an exit.
   choose a `.conf` file. The panel checks the keys, the addresses and the AmneziaWG parameters but
   does not connect to the server. IPv4 is needed. Such a key must work nowhere else, neither on a
   device nor in the rules of two servers at once, or the connections knock each other out.
+- **A SOCKS5 proxy.** Give its address and port in **Add a SOCKS5 proxy**, and the login and password
+  if the proxy asks for them. The panel keeps them encrypted and never shows them again; on the
+  cascade server they are in files that only root reads. SOCKS5 itself encrypts nothing: the login,
+  the password and the addresses of the sites are visible on the way to the proxy.
+
+UDP goes through a proxy only if the proxy supports it. The agent checks this itself, apart from
+whether the proxy works. A proxy without UDP still serves the other traffic, and with UDP the agent
+does what the rule says for a failed exit: blocks it, sends it directly or through the next exit. The
+cascade section shows it as "works, but does not carry UDP".
+
+If the cascade was installed before SOCKS5 proxies appeared, press **Reinstall**: they need the new
+image. While it is built the server downloads the hev-socks5-tunnel program from github.com.
 
 Servers in [groups](Server-groups.md) cannot be made exits, and an exit cannot join a group. A
 protocol that is an exit is not removed until the exit is.

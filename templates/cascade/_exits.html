@@ -39,4 +39,14 @@
     {{ form.upload.as_field_group }}
     <button type="submit" class="btn btn-secondary">{% translate "Import an exit" %}</button>
   </form>
+  <form method="post" action="{% url 'cascade:exit-proxy' server.pk %}" class="space-y-2">
+    {% csrf_token %}
+    {{ proxy_form.name.as_field_group }}
+    {{ proxy_form.host.as_field_group }}
+    {{ proxy_form.port.as_field_group }}
+    {{ proxy_form.username.as_field_group }}
+    {{ proxy_form.password.as_field_group }}
+    <p class="help-text">{% translate "The agent finds out by itself whether the proxy carries UDP. If it does not, the UDP traffic of a rule goes as if the exit had failed." %}</p>
+    <button type="submit" class="btn btn-secondary">{% translate "Add a SOCKS5 proxy" %}</button>
+  </form>
 </div>

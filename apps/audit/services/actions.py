@@ -32,6 +32,7 @@ _LABELS: dict[str, Promise] = {
     "backups.restore_panel": _("Restore panel from archive"),
     "backups.panel_restored": _("Panel restored from archive"),
     "cascade.exit_import": _("Import cascade exit"),
+    "cascade.exit_proxy": _("Add SOCKS5 proxy as cascade exit"),
     "relocation.auto_stop": _("Switch the automatic stop of the old panel"),
     "relocation.abandon": _("Cancel the panel move without the new machine"),
     "relocation.check_target": _("Check the new machine of a panel move"),

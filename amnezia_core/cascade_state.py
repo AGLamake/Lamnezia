@@ -32,10 +32,12 @@ class EntryState:
 
 @dataclass(frozen=True)
 class ExitState:
-    """An exit: whether the rules use it, when that changed last, its checks and its bytes."""
+    """An exit: whether the rules use it, and for UDP too, when that changed last, its checks
+    and its bytes."""
 
     number: int
     alive: bool
+    udp: bool
     changed_at: datetime | None
     checked_at: datetime | None
     failures: int
@@ -47,6 +49,7 @@ class ExitState:
         return cls(
             number=data.integer("number"),
             alive=data.boolean("alive"),
+            udp=data.boolean("udp"),
             changed_at=data.moment("changed_at"),
             checked_at=data.moment("checked_at"),
             failures=data.integer("failures"),
