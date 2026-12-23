@@ -10,6 +10,8 @@ from apps.cascade.forms import ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit, ExitKind, ExitPeer
 from apps.cascade.ru_forms import RuAddressesForm
 from apps.cascade.services.exits import exit_candidates
+from apps.cascade.services.group_rules import group_of, other_members, rules_differ
+from apps.cascade.services.groups import split_group
 from apps.cascade.services.ru_addresses import RuMode, mode_of, ru_rules
 from apps.cascade.services.rule_lines import server_lines
 from apps.cascade.services.warp_rules import WarpMode
@@ -55,11 +57,19 @@ def cascade_exits(context: template.Context, agent: CascadeAgent) -> dict[str, A
 
 @register.inclusion_tag("cascade/_rules.html", takes_context=True)
 def cascade_rules(context: template.Context, agent: CascadeAgent) -> dict[str, Any]:
-    """The rules of the server in order, with their buttons."""
+    """The rules of the server in order, with their buttons, and what its group means for them."""
+    lines = server_lines(agent.server_id)
+    group = group_of(agent.server_id)
+    others = other_members(group, agent.server_id) if group else []
     return {
         "csrf_token": context.get("csrf_token"),
         "server": agent.server,
-        "lines": server_lines(agent.server_id),
+        "lines": lines,
+        "group": group,
+        "others": others,
+        "differs": rules_differ(agent.server_id, others),
+        "idle": split_group(agent.server_id) is not None
+        and any(line.rule.selected for line in lines),
     }
 
 

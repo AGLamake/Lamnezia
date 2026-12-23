@@ -230,6 +230,32 @@ An exit that works again takes new clients, the others do not jump back to it. W
 works, the rule does what it says for a failed exit: blocks or sends straight out. An agent sees only
 its own traffic, not the load other servers put on the same exit.
 
+## Groups and a relay
+
+In a [server group](Server-groups.md) the cascade is installed on every member and the rules belong
+to each server. After the relay moves the clients to another member, that member's rules work. Keep
+them the same:
+
+- **Copy the rules to the group**, under the list of rules, replaces the rules of the other members
+  with those of this server. It is a single copy: after another change press it again. The section
+  says when the rules of the members differ.
+- A member keeps its own rules, and the panel says why, when it has no cascade, is in a split group
+  while a rule is for keys or a plan, or cannot take an exit of a rule. WARP is each server's own:
+  a rule through WARP takes the WARP of the member, which has to be set up there first.
+- A rule for keys or a plan on a member takes the keys of the group, though they were issued on the
+  leading server.
+- In **split** mode a member sees all clients as one, the relay. A rule there works only for all
+  clients: the panel does not add rules for keys or plans, and does not split a group that has
+  them. The relay checks a split member by a ping to `1.1.1.1`, which goes straight out past the
+  rules, so a block rule does not take the member out of the group. The same applies to the pings
+  of the clients to that address.
+
+**A relay on a server with the cascade** (of another group) needs no settings: it works in a
+network of its own and the cascade does not take its traffic, so nothing is counted twice. The
+installation of the cascade lists the relay container among those it would affect, confirm it with
+**Install anyway**. While the agent is down, the leak guard also stops the relay from forwarding,
+and after the relay is reinstalled or updated the agent lets it through in a few seconds.
+
 ## Where the rules are seen
 
 - The page of a key has the row **Exit**: the rules that decide for this key, in order, and

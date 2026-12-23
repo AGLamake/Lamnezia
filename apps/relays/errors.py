@@ -26,9 +26,17 @@ class RelayErrorCode(StrEnum):
     RELAY_BUSY = "relay_busy"
     SPLIT_IMAGE_OUTDATED = "split_image_outdated"
     SPLIT_AGENT_OUTDATED = "split_agent_outdated"
+    SPLIT_KEY_RULES = "split_key_rules"
 
 
 RELAY_ERRORS: dict[RelayErrorCode, ErrorDescription] = {
+    RelayErrorCode.SPLIT_KEY_RULES: ErrorDescription(
+        _("Some servers of the group have cascade rules for keys or plans."),
+        _(
+            "In a split group a server sees all clients as one, so such a rule would match "
+            "nobody. Delete these rules or make them for all clients, then try again."
+        ),
+    ),
     RelayErrorCode.PORT_RESERVED: ErrorDescription(
         _("The port of a group is one the web server of the panel needs."),
         _(

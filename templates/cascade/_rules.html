@@ -2,6 +2,12 @@
 <div id="cascade-rules" class="space-y-3">
   <h3 class="font-medium">{% translate "Rules" %}</h3>
   <p class="help-text">{% translate "The first rule that matches the client and the address decides. Open connections keep their way; new ones follow the changed rules." %}</p>
+  {% if group %}<p class="help-text">{% blocktranslate with name=group.name %}The server is in the group “{{ name }}”. Each server of the group needs the cascade and the same rules, or clients go other ways after a switch.{% endblocktranslate %}</p>{% endif %}
+  {% if differs %}<p class="text-sm text-warning-soft-fg">{% translate "Other servers of the group have different rules." %}</p>{% endif %}
+  {% if idle %}<p class="text-sm text-warning-soft-fg">{% translate "The group routes split: rules for keys and plans match nobody here." %}</p>{% endif %}
+  {% if others %}<form method="post" action="{% url 'cascade:rules-copy' server.pk %}" data-confirm="{% translate "Replace the rules of the other servers of the group with these?" %}">
+    {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Copy the rules to the group" %}</button>
+  </form>{% endif %}
   {% if lines %}<ol class="space-y-3">
     {% for line in lines %}
     <li class="space-y-1">

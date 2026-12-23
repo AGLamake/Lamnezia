@@ -15,6 +15,7 @@ from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.ru_forms import RuAddressesForm
 from apps.cascade.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
 from apps.cascade.services.exits import create_managed, remove_exit, save_exit, start_place
+from apps.cascade.services.group_rules import copy_rules
 from apps.cascade.services.ru_addresses import RuMode, set_ru_mode
 from apps.cascade.services.warp import start_renewal, start_setup
 from apps.cascade.services.warp_rules import WarpMode
@@ -62,6 +63,20 @@ class CascadeUpdateView(CascadeActionView):
 
 class CascadeRemoveView(CascadeActionView):
     kind = REMOVE_KIND
+
+
+class RulesCopyView(CascadeCardView):
+    """Give the rules of the server to the other servers of its group."""
+
+    def act(self, server: Server, **kwargs: int) -> None:
+        copied = copy_rules(server, user=self.member, ip=self.client_ip)
+        if copied.servers:
+            names = ", ".join(target.name for target in copied.servers)
+            text = _("The rules are copied to: %(servers)s.")
+            messages.success(self.request, text % {"servers": names})
+        for target, reason in copied.skipped:
+            text = _("The server %(server)s keeps its rules: %(reason)s.")
+            messages.warning(self.request, text % {"server": target.name, "reason": reason})
 
 
 class ExitCreateView(CascadeCardView):

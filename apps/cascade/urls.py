@@ -18,6 +18,7 @@ from apps.cascade.views import (
     ExitProxyView,
     ExitRemoveView,
     RuAddressesView,
+    RulesCopyView,
     WarpRenewView,
     WarpView,
 )
@@ -32,6 +33,7 @@ urlpatterns = [
     path("<int:pk>/rules/<int:rule_id>/", RuleFormView.as_view(), name="rule-edit"),
     path("<int:pk>/rules/<int:rule_id>/move/", RuleMoveView.as_view(), name="rule-move"),
     path("<int:pk>/rules/<int:rule_id>/delete/", RuleDeleteView.as_view(), name="rule-delete"),
+    path("<int:pk>/rules/copy/", RulesCopyView.as_view(), name="rules-copy"),
     path("<int:pk>/ru-addresses/", RuAddressesView.as_view(), name="ru-addresses"),
     path("<int:pk>/install/", CascadeInstallView.as_view(), name="install"),
     path("<int:pk>/update/", CascadeUpdateView.as_view(), name="update"),

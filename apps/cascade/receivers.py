@@ -22,6 +22,7 @@ from apps.cascade.models import (
     RuleList,
 )
 from apps.cascade.services.deployment import blocked_by
+from apps.cascade.services.groups import holders
 from apps.keys.models import AccessKey
 from apps.keys.signals import key_replaced
 from apps.netlists.services.update import update_soon
@@ -122,8 +123,7 @@ def on_rule_list_added(
 
 def _sync_choosers(sources: Iterable[str]) -> None:
     """Sync the servers of these instances that have a rule for some of their clients only."""
-    instances = [pk for pk in map(ProtocolInstance.pk_of, sources) if pk is not None]
-    rules = CascadeRule.objects.filter(server__instances__in=instances)
+    rules = CascadeRule.objects.filter(server__instances__in=holders(list(sources)))
     request_sync(rules.exclude(audience=RuleAudience.ALL).values_list("server_id", flat=True))
 
 

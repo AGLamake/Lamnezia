@@ -30,7 +30,7 @@ from apps.relays.services.deployment import (
     sync_relays,
 )
 from apps.relays.services.image import IMAGE_VERSION, agent_digest
-from apps.relays.services.routing import start_routing
+from apps.relays.services.routing import split_blockers, start_routing
 from apps.relays.services.service_peers import ServicePeerPlacement
 from apps.relays.tests.fake_relay import FakeRelayServer
 from apps.servers.models import Server
@@ -351,3 +351,14 @@ def test_the_minute_sync_writes_peers_the_signals_missed(  # noqa: PLR0913, PLR0
 
     assert f"PublicKey = {key.public_key}" in relay_fake.files[PEERS].decode()
     assert not Operation.objects.filter(kind=deployment.UPDATE_KIND).exists()
+
+
+def test_a_split_that_something_blocks_is_refused(
+    installed: ServerGroup, admin: User, start: Start, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(split_blockers, "_providers", [lambda: [(installed.pk, "second")]])
+
+    with pytest.raises(RelayError) as caught:
+        route(installed, GroupRouting.SPLIT, admin, start)
+
+    assert caught.value.code == RelayErrorCode.SPLIT_KEY_RULES

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Cascade in server groups**: **Copy the rules to the group** gives the other members the rules of
+  a server, and the section says when they differ. Rules for keys and plans on a member take the
+  keys of the group. A split group takes no such rules, and the ping the relay checks a split member
+  with goes past the rules.
+
 - **Server survival**: a wiki page in English and Russian on how servers are blocked from Russia and
   what in the panel helps against it, with every claim marked as confirmed, observation or opinion
   and linked to its source. The relay and XRay guides link to it.

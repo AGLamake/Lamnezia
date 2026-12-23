@@ -19,6 +19,7 @@ from apps.cascade.models import (
     RuleAction,
     RuleAudience,
 )
+from apps.cascade.services.groups import held_sources, split_group
 from apps.cascade.services.rules import MAX_EXITS, RuleDraft
 from apps.core.fields import http_url
 from apps.keys.models import AccessKey, KeyStatus
@@ -198,6 +199,15 @@ class RuleForm(forms.Form):
             self.add_error("keys", _("Choose at least one key."))
         if data["audience"] == RuleAudience.PLAN and data["plan"] is None:
             self.add_error("plan", _("Choose a plan."))
+        # Last: an error on the audience drops it from the data.
+        chosen = data.get("audience", RuleAudience.ALL) != RuleAudience.ALL
+        group = split_group(self._server.pk) if chosen else None
+        if group is not None:
+            message = _(
+                "The group “%(group)s” routes split: the server sees all its clients as one, so "
+                "a rule works only for all clients."
+            )
+            self.add_error("audience", message % {"group": group.name})
 
     @staticmethod
     def _lists(data: dict[str, Any]) -> Iterator[NetworkList]:
@@ -277,6 +287,6 @@ def _initial(rule: CascadeRule) -> dict[str, Any]:
 def _keys_of(server: Server) -> Any:
     """The keys the agent can tell apart: those of AmneziaWG and WireGuard."""
     instances = ProtocolInstance.objects.filter(server=server, container__in=WG_CONTAINERS)
-    sources = [instance.source for instance in instances.only("pk")]
+    sources = held_sources(instances.only("pk"))
     keys = AccessKey.objects.filter(source__in=sources).exclude(status=KeyStatus.REVOKED)
     return keys.select_related("user").order_by("name", "pk")

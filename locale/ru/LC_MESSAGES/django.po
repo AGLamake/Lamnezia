@@ -1232,6 +1232,9 @@ msgstr "Скопируйте ссылку и вставьте её в Amnezia VP
 msgid "Copy the panel to the new machine"
 msgstr "Скопировать панель на новую машину"
 
+msgid "Copy the rules to the group"
+msgstr "Скопировать правила в группу"
+
 msgid "Copy the token now: the panel keeps only its hash and will not show it again."
 msgstr "Скопируйте токен сейчас: панель хранит только его хеш и больше его не покажет."
 
@@ -1970,6 +1973,9 @@ msgstr "За 7 дней"
 
 msgid "In GB, both ways and through all servers together. Empty: no limit."
 msgstr "В ГБ, в обе стороны и через все серверы вместе. Пусто — без лимита."
+
+msgid "In a split group a server sees all clients as one, so such a rule would match nobody. Delete these rules or make them for all clients, then try again."
+msgstr "В раздельной группе сервер видит всех клиентов как одного, поэтому такое правило не подойдёт никому. Удалите эти правила или задайте их для всех клиентов и повторите."
 
 msgid "In effect"
 msgstr "Действует"
@@ -3151,6 +3157,9 @@ msgstr "В сетях Docker, которые каскад закрывает о�
 msgid "Other operations run on the panel."
 msgstr "В панели идут другие операции."
 
+msgid "Other servers of the group have different rules."
+msgstr "У других серверов группы правила отличаются."
+
 msgid "Other sessions are signed out when the password changes."
 msgstr "При смене пароля остальные сеансы завершаются."
 
@@ -3610,6 +3619,9 @@ msgstr "Заменить все данные этой панели архиво�
 
 msgid "Replace all data of this panel with the archive? A safety archive of the current state is made first."
 msgstr "Заменить все данные этой панели архивом? Сначала будет сделан страховочный архив текущего состояния."
+
+msgid "Replace the rules of the other servers of the group with these?"
+msgstr "Заменить правила остальных серверов группы этими?"
 
 msgid "Reply templates"
 msgstr "Шаблоны ответов"
@@ -4155,6 +4167,9 @@ msgstr "Некоторые провайдеры блокируют или реж
 msgid "Some providers block or throttle UDP on some ports. The panel opens a few ports of the server for a short time; measure them here from the network you use the VPN in, with the VPN off, and tell the support which port works best."
 msgstr "Некоторые провайдеры блокируют или режут UDP на части портов. Панель ненадолго открывает несколько портов сервера; замерьте их здесь из той сети, где пользуетесь VPN, с выключенным VPN, и сообщите в поддержку, какой порт быстрее."
 
+msgid "Some servers of the group have cascade rules for keys or plans."
+msgstr "У некоторых серверов группы есть правила каскада для ключей или тарифов."
+
 #, python-format
 msgid "Someone asked to reset the password of account %(username)s on %(domain)s."
 msgstr "Кто-то запросил сброс пароля учётной записи %(username)s на %(domain)s."
@@ -4684,8 +4699,15 @@ msgstr[2] "Группа сохранена; %(count)d ключей перене�
 msgid "The group no longer exists: nothing to do."
 msgstr "Группы больше нет: делать нечего."
 
+msgid "The group routes split: rules for keys and plans match nobody here."
+msgstr "У группы раздельный режим: правила для ключей и тарифов здесь не подходят никому."
+
 msgid "The group still has other servers."
 msgstr "В группе ещё есть другие серверы."
+
+#, python-format
+msgid "The group “%(group)s” routes split: the server sees all its clients as one, so a rule works only for all clients."
+msgstr "У группы «%(group)s» раздельный режим: сервер видит всех её клиентов как одного, поэтому правило действует только для всех клиентов."
 
 msgid "The host could not read the request."
 msgstr "Хост не смог прочитать запрос."
@@ -5331,11 +5353,19 @@ msgstr "Правило удалено."
 msgid "The rule is saved and goes to the server by itself."
 msgstr "Правило сохранено и само попадёт на сервер."
 
+#, python-format
+msgid "The rules are copied to: %(servers)s."
+msgstr "Правила скопированы на: %(servers)s."
+
 msgid "The same notifications in this browser or the installed app, even when the panel is closed. A click opens the page they are about."
 msgstr "Те же уведомления в этом браузере или установленном приложении, даже когда панель закрыта. Нажатие открывает страницу, о которой уведомление."
 
 msgid "The schedule, its password and the storage are set in the .env of the panel; the password never goes into the archive. See the wiki page on the panel archive."
 msgstr "Расписание, его пароль и хранилище задаются в .env панели; пароль в архив не попадает. Подробнее — на странице вики об архиве панели."
+
+#, python-format
+msgid "The server %(server)s keeps its rules: %(reason)s."
+msgstr "Сервер %(server)s оставил свои правила: %(reason)s."
 
 #, python-format
 msgid "The server address is now <strong>%(host)s</strong>. The vpn:// link of every key carries the address, so the clients must import their keys again."
@@ -5439,6 +5469,10 @@ msgstr "Сервер состоит в группе серверов: чтобы
 #, python-format
 msgid "The server is in the group %(name)s: its servers are clones, so the settings change for the whole group on its page. Here they are read only."
 msgstr "Сервер входит в группу %(name)s: её серверы — клоны, поэтому настройки меняются для всей группы на её странице. Здесь они только для чтения."
+
+#, python-format
+msgid "The server is in the group “%(name)s”. Each server of the group needs the cascade and the same rules, or clients go other ways after a switch."
+msgstr "Сервер входит в группу «%(name)s». Каждому серверу группы нужны каскад и одинаковые правила, иначе после переключения клиенты пойдут другими путями."
 
 msgid "The server is leaving the group now."
 msgstr "Сервер сейчас выходит из группы."
@@ -6283,6 +6317,12 @@ msgstr "сборка между релизами"
 #
 msgid "a member runs on the relay server"
 msgstr "участник группы работает на сервере ретранслятора"
+
+msgid "a rule needs an exit this server cannot use (its own, or WARP it lacks)"
+msgstr "правилу нужен выход, который этот сервер не может использовать (свой собственный или WARP, которого у него нет)"
+
+msgid "a split group takes rules for all clients only"
+msgstr "в раздельной группе возможны только правила для всех клиентов"
 
 msgid "a useful material"
 msgstr "полезный материал"
@@ -7496,6 +7536,9 @@ msgstr "текст (русский)"
 
 msgid "the cascade agent does not answer"
 msgstr "агент каскада не отвечает"
+
+msgid "the cascade is not installed"
+msgstr "каскад не установлен"
 
 msgid "the clients get no answer from it"
 msgstr "клиенты не получают от него ответа"

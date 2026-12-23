@@ -172,6 +172,23 @@ class Rule:
 
 
 @dataclass(frozen=True)
+class RelayCheck:
+    """The ping a relay of a server group sends through an entry to see that the server works:
+    it goes straight out, past the rules, or a rule that blocks would take the server out."""
+
+    entry: int
+    source: IPv4Address
+    target: IPv4Address
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"entry": self.entry, "source": str(self.source), "target": str(self.target)}
+
+    @classmethod
+    def read(cls, data: Fields) -> "RelayCheck":
+        return cls(data.integer("entry"), data.address("source"), data.address("target"))
+
+
+@dataclass(frozen=True)
 class CascadeConfig:
     """Everything the agent of a server needs, the rules in the order they are tried.
 
@@ -184,6 +201,7 @@ class CascadeConfig:
     check_interval: int = DEFAULT_CHECK_INTERVAL
     failures: int = DEFAULT_FAILURES
     recovery: int = DEFAULT_RECOVERY
+    relay_checks: tuple[RelayCheck, ...] = ()
 
     def __post_init__(self) -> None:
         check(
@@ -203,6 +221,11 @@ class CascadeConfig:
         known = {way_out.number for way_out in self.exits}
         for rule in self.rules:
             check(known.issuperset(rule.exits), f"Rule {rule.number} has an unknown exit.")
+        entries = {entry.number for entry in self.entries}
+        check(
+            entries.issuperset(ping.entry for ping in self.relay_checks),
+            "A relay check has an unknown entry.",
+        )
 
     def to_json(self) -> str:
         data = {
@@ -214,12 +237,16 @@ class CascadeConfig:
             "exits": [way_out.to_dict() for way_out in self.exits],
             "rules": [rule.to_dict() for rule in self.rules],
         }
+        if self.relay_checks:
+            data["relay_checks"] = [ping.to_dict() for ping in self.relay_checks]
         return json.dumps(data, indent=2) + "\n"
 
     @classmethod
     def from_json(cls, text: str) -> "CascadeConfig":
         data = Fields.document(text, FORMAT_VERSION, CascadeFormatError)
+        pings = data.objects("relay_checks") if data.has("relay_checks") else ()
         return cls(
+            relay_checks=tuple(map(RelayCheck.read, pings)),
             entries=tuple(Entry.read(item) for item in data.objects("entries")),
             exits=tuple(Exit.read(item) for item in data.objects("exits")),
             rules=tuple(Rule.read(item) for item in data.objects("rules")),

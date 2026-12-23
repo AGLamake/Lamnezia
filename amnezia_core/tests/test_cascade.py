@@ -1,6 +1,7 @@
 import ast
 import json
 import sys
+from dataclasses import replace
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from amnezia_core.cascade import (
     CascadeConfig,
     Entry,
     OnFailure,
+    RelayCheck,
     Rule,
 )
 from amnezia_core.cascade_exits import AwgExit, Endpoint, Exit, SocksExit
@@ -256,3 +258,14 @@ def test_the_agent_can_run_the_module(name: str) -> None:
     allowed = {f"amnezia_core.{module}" for module in AGENT_MODULES}
     foreign = {name for name in imported if name.split(".")[0] not in sys.stdlib_module_names}
     assert foreign <= allowed | {"agent_kit"}
+
+
+def test_the_checks_of_relays_are_written_and_read() -> None:
+    check = RelayCheck(1, IPv4Address("10.8.1.254"), IPv4Address("1.1.1.1"))
+
+    text = config(relay_checks=(check,)).to_json()
+
+    assert CascadeConfig.from_json(text).relay_checks == (check,)
+    assert "relay_checks" not in config().to_json()
+    with pytest.raises(CascadeFormatError, match="relay check"):
+        config(relay_checks=(replace(check, entry=9),))

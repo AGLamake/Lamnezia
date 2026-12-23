@@ -16,6 +16,7 @@ from apps.cascade.errors import CascadeError, CascadeErrorCode
 from apps.cascade.models import CascadeRule, Exit
 from apps.cascade.services import guard_scripts
 from apps.cascade.services.clients import clients_of
+from apps.cascade.services.groups import held_sources, relay_checks
 from apps.cascade.services.image import agent_digest
 from apps.protocols.models import ProtocolInstance
 from apps.servers.models import Server
@@ -43,8 +44,10 @@ class CascadePlan:
         )
         found = Exit.objects.filter(rules__in=rules).select_related("instance__server")
         exits = found.distinct().order_by("pk")
+        instances = {ENTRY_NUMBERS[item.container]: item.pk for item in entry_instances(server)}
         try:
             config = CascadeConfig(
+                relay_checks=relay_checks(instances),
                 entries=entries(server),
                 exits=tuple(way.to_core_for(server.pk) for way in exits),
                 rules=tuple(rule.to_core() for rule in rules),
@@ -69,7 +72,8 @@ class CascadePlan:
 
 def _rule_files(server: Server, rules: Iterable[CascadeRule]) -> dict[str, bytes]:
     numbers = {
-        instance.source: ENTRY_NUMBERS[instance.container] for instance in entry_instances(server)
+        source: ENTRY_NUMBERS[instance.container]
+        for source, instance in held_sources(entry_instances(server)).items()
     }
     files = {}
     for rule in rules:

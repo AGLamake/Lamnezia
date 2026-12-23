@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from agent_kit.tests.nft_check import check_ruleset
-from amnezia_core.cascade import Action, CascadeConfig, OnFailure, Rule
+from amnezia_core.cascade import Action, CascadeConfig, OnFailure, RelayCheck, Rule
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.cascade_files import Client
 from amnezia_core.cascade_nft import (
@@ -299,3 +299,19 @@ def test_no_exits_and_no_rules_is_a_valid_table() -> None:
 
 def test_every_kind_of_rule_passes_the_nft_syntax_check() -> None:
     check_ruleset(every_kind())
+
+
+def test_the_ping_of_a_relay_goes_directly_before_any_rule() -> None:
+    check = RelayCheck(1, IPv4Address("10.8.1.254"), IPv4Address("1.1.1.1"))
+    wanted = config(
+        exits=EXITS, rules=(Rule(1, Action.BLOCK, everywhere=True),), relay_checks=(check,)
+    )
+
+    text = ruleset(wanted, {}, ALL)
+
+    steer = block(text, "chain steer")
+    ping = (
+        'iifname "lcx1" ip saddr 10.8.1.254 ip daddr 1.1.1.1 icmp type echo-request goto directly'
+    )
+    assert steer.index(ping) < steer.index("goto rule_1")
+    check_ruleset(text)

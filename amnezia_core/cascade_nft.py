@@ -13,7 +13,7 @@ that has no interface, meets an unreachable route.
 from collections.abc import Collection, Iterable, Mapping
 
 from agent_kit import nft
-from amnezia_core.cascade import CascadeConfig, Entry
+from amnezia_core.cascade import CascadeConfig, Entry, RelayCheck
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.cascade_rule_nft import (
     DIRECT_MARK,
@@ -68,7 +68,7 @@ def ruleset(
         *chain("directly", [f"ct mark set ct mark or {DIRECT_MARK:#x} goto chosen"]),
         *(line for part in parts for line in chain(part.name, part.verdicts())),
         *chain("zones", _zones(config.entries), "filter hook prerouting priority raw"),
-        *chain("steer", _steer(config.entries, parts), "filter hook prerouting priority mangle"),
+        *chain("steer", _steer(config, parts), "filter hook prerouting priority mangle"),
         *chain("pass", _FORWARD, "filter hook forward priority filter", policy="drop"),
         *chain("own", _INPUT, "filter hook input priority filter", policy="drop"),
         *chain(
@@ -176,17 +176,28 @@ def _zones(entries: Iterable[Entry]) -> list[str]:
     return [f'iifname "{entry.link}" ct original zone set {entry.number}' for entry in entries]
 
 
-def _steer(entries: Iterable[Entry], parts: Iterable[RulePart]) -> list[str]:
+def _steer(config: CascadeConfig, parts: Iterable[RulePart]) -> list[str]:
     return [
         f'iifname != "lcx*" meta mark set ct mark and {ENTRY_MASK:#x} accept',
         "ct state invalid drop",
         f"ip daddr {_LINK_LOCAL} drop",
         f"ct mark and {EXIT_MASK:#x} != 0x0 goto chosen",
-        *(f'iifname "{entry.link}" ct mark set {entry.number:#x}' for entry in entries),
+        *(f'iifname "{entry.link}" ct mark set {entry.number:#x}' for entry in config.entries),
         "ct mark 0x0 drop",
+        *_pings(config.entries, config.relay_checks),
         "ip daddr @private_nets goto directly",
         *(line for part in parts for line in part.matches()),
         "goto directly",
+    ]
+
+
+def _pings(entries: Iterable[Entry], pings: Iterable[RelayCheck]) -> list[str]:
+    """The checks of a relay, which go past the rules."""
+    links = {entry.number: entry.link for entry in entries}
+    return [
+        f'iifname "{links[ping.entry]}" ip saddr {ping.source} ip daddr {ping.target} '
+        "icmp type echo-request goto directly"
+        for ping in pings
     ]
 
 

@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.models import User
 from apps.audit.services import journal as audit
+from apps.core.services.providers import Providers
 from apps.groups.models import GroupRouting, ServerGroup
 from apps.groups.services.replication import backends
 from apps.netlists.services.update import update_soon
@@ -29,6 +30,9 @@ from apps.relays.services.traffic import expect_group_on_clone, relay_target_nam
 from apps.ssh.errors import SshError
 from apps.traffic.services.poller import TrafficPoller
 from apps.traffic.services.targets import poll_targets
+
+# (group, name of its server) for each thing that stands against splitting that group.
+split_blockers: Providers[tuple[int, str]] = Providers()
 
 
 def start_routing(
@@ -50,6 +54,9 @@ def start_routing(
         refusal = relay.split_refusal
         if routing == GroupRouting.SPLIT and refusal is not None:
             raise RelayError(refusal, str(relay.server))
+        blocking = sorted(name for pk, name in split_blockers if pk == group.pk)
+        if routing == GroupRouting.SPLIT and blocking:
+            raise RelayError(RelayErrorCode.SPLIT_KEY_RULES, ", ".join(blocking))
         running = Operation.objects.filter(
             kind__in=KINDS,
             status__in=(OperationStatus.PENDING, OperationStatus.RUNNING),

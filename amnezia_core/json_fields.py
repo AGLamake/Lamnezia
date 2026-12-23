@@ -4,7 +4,7 @@ import json
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from enum import StrEnum
-from ipaddress import IPv4Interface, IPv4Network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import Any, TypeVar
 
 from amnezia_core.errors import AmneziaFormatError
@@ -81,6 +81,12 @@ class Fields:
             return kind(self.string(key))
         except ValueError as problem:
             raise self._error(f"{key!r} has an unknown value.") from problem
+
+    def address(self, key: str) -> IPv4Address:
+        try:
+            return IPv4Address(self.string(key))
+        except ValueError as problem:
+            raise self._error(f"{key!r} is not an IPv4 address.") from problem
 
     def interface(self, key: str) -> IPv4Interface:
         try:

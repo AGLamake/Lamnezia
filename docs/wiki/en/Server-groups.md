@@ -471,6 +471,8 @@ services block. Keep two or three exits at different hosting providers for the f
 - The relay remains a single point of failure, now also for the processor.
 - Lists are not exact: a Russian network may serve a foreign service and the other way round. Own
   entries correct that.
+- [Cascade](Cascade.md#groups-and-a-relay) rules for keys and plans do not work on the members:
+  delete them or make them for all clients before the split.
 - The relay sees the destination addresses of the users while a connection lasts (conntrack); it
   writes nothing to disk and gives the panel nothing of it.
 
