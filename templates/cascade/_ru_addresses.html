@@ -1,0 +1,16 @@
+{% load i18n %}
+<div id="cascade-ru" class="space-y-2">
+  <h3 class="font-medium">{% translate "Russian addresses" %}</h3>
+  <p class="help-text">{% translate "Sites may give the address of the server away to those who block it. Dropping them or sending them through another exit is a measure against that. It rests on observations of users, not on proof." %}</p>
+  <form method="post" action="{% url 'cascade:ru-addresses' server.pk %}" class="flex flex-wrap items-end gap-2">
+    {% csrf_token %}
+    {{ form.mode.as_field_group }}
+    {{ form.way.as_field_group }}
+    <button type="submit" class="btn btn-secondary">{% translate "Apply" %}</button>
+  </form>
+  <p class="text-sm text-warning-soft-fg">{% if dropped %}{% translate "Russian addresses are dropped: some Russian sites and services do not open for the clients of this server." %}{% else %}{% translate "With “drop” some Russian sites and services stop opening for the clients of this server." %}{% endif %}</p>
+  {% if number > 1 %}<p class="text-sm text-warning-soft-fg">{% blocktranslate %}The rule for Russian addresses is number {{ number }}: the rules above it take these addresses first. Apply the choice again to move it to the top.{% endblocktranslate %}</p>{% endif %}
+  {% if network_list and not network_list.size %}<p class="text-sm text-warning-soft-fg">{% translate "The list of Russian networks is not downloaded yet: until it is, the choice does not reach the server." %}{% if network_list.failure %} {{ network_list.get_failure_display }}{% endif %}</p>{% endif %}
+  <p class="help-text">{% translate "The list is that of the RIPE NCC delegations to Russia, the one split routing takes; a Russian site hosted abroad is not in it. While the chosen exit does not work, these addresses are blocked." %}</p>
+  <p class="help-text">{% translate "Works for AmneziaWG and WireGuard clients only, not for XRay. A relay cannot do it, as it only forwards: set it on each server behind the relay." %}</p>
+</div>

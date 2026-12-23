@@ -143,6 +143,43 @@ since the last reading is not counted when the agent restarts.
 The incoming speed is limited through the `ifb` module of the kernel. Without it the agent drops the
 extra packets instead, and the real speed may be well below the limit; the page of the exits says so.
 
+## Russian addresses
+
+Russian sites and services see the address of the server a visitor came from, and it may reach those
+who block it. This measure rests on **observations, not on proof**: some users report that the blocks
+of a server stopped once it no longer reached Russian resources, but there is no test with logs and a
+control group. It does not guarantee against a block.
+
+Once the cascade agent is installed, its section has the choice **Russian addresses**:
+
+| Mode | What happens to the traffic to Russian addresses |
+| --- | --- |
+| **as usual** | No rule of its own: the other rules decide, and without them the traffic goes straight out. |
+| **drop** | It is blocked. |
+| **through an exit of the cascade** | It goes through the chosen exit, such as [Cloudflare WARP](#cloudflare-warp). While the exit does not work, it is blocked. |
+
+**With “drop” some Russian sites and services stop opening** for the clients of this server (banks,
+government services and others). Tell your users. If they need those sites, send them through an exit,
+or set up split tunneling in the client so that they go past the VPN.
+
+The panel does this with a rule for all clients and the Russian networks, and puts it first. It is in
+the list of rules. If another rule is moved above it, the panel says so, as that rule takes these
+addresses first; **Apply** moves the rule back to the top. “As usual” deletes it. A rule that has
+other networks besides this list is yours, and the panel does not change it.
+
+The list is the delegations of the RIPE NCC to Russia, the one split routing of a relay takes by
+default. It is shared: the panel downloads it once a day, and both get the update. A Russian site on a
+foreign host or CDN is not in it. Until the list is downloaded, the choice does not reach the server.
+
+Limits:
+
+- AmneziaWG and WireGuard clients only. **The cascade does not serve XRay**, whose traffic goes as
+  before.
+- **A relay cannot do this**, as it only forwards packets (DNAT). Set the mode on each server behind
+  the relay. In a group in split mode the Russian addresses leave straight from the relay and never
+  reach the member.
+- Services on the same server, such as AmneziaDNS, reach the network by themselves, past the rules.
+
 ## Rules
 
 **Add a rule** is in the **Cascade** section of the server page. The rules work from top to bottom:

@@ -27,6 +27,8 @@ _COUNTRY_URL = (
 _ASN_URL = (
     "https://raw.githubusercontent.com/ipverse/as-ip-blocks/master/as/{code}/ipv4-aggregated.txt"
 )
+# Delegations of the RIPE NCC: the addresses of Russia that split routing and the cascade take.
+RIPE_DELEGATIONS_URL = "https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-latest"
 _COUNTRY = re.compile(r"[A-Z]{2}")
 _ASN = re.compile(r"(?:AS)?([0-9]{1,10})")
 

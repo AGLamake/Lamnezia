@@ -11,7 +11,14 @@ from django.utils.translation import gettext_lazy as _
 from amnezia_core.containers import WG_CONTAINERS
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.split_lists import SourceFormat, SplitListError
-from apps.cascade.models import CascadeRule, Exit, FailurePolicy, RuleAction, RuleAudience
+from apps.cascade.models import (
+    CascadeRule,
+    Exit,
+    ExitQuerySet,
+    FailurePolicy,
+    RuleAction,
+    RuleAudience,
+)
 from apps.cascade.services.rules import MAX_EXITS, RuleDraft
 from apps.core.fields import http_url
 from apps.keys.models import AccessKey, KeyStatus
@@ -25,6 +32,10 @@ _EVERYWHERE = "all"
 _CHOSEN = "chosen"
 _WHERE = ((_EVERYWHERE, _("all traffic")), (_CHOSEN, _("chosen networks")))
 _CODES = re.compile(r"[\s,;]+")
+EXIT_NOT_READY = _(
+    "The exit server does not know this server yet: press “Add the peer” next to the exit on the "
+    "server page and wait for the operation."
+)
 
 
 class _KeysField(forms.ModelMultipleChoiceField):  # type: ignore[type-arg]
@@ -107,7 +118,7 @@ class RuleForm(forms.Form):
         super().__init__(*args, **kwargs)
         self._server = server
         self.fields["keys"].queryset = _keys_of(server)  # type: ignore[attr-defined]
-        exits = Exit.objects.offered_to(server.pk).exclude(instance__server=server)
+        exits = exits_of(server)
         for number, name in enumerate(EXIT_FIELDS, start=1):
             label = _("Exit") if number == 1 else _("Next exit %(number)d") % {"number": number}
             self.fields[name] = forms.ModelChoiceField(exits, label=label, required=False)
@@ -217,14 +228,22 @@ class RuleForm(forms.Form):
         return exits
 
     def _check_exit(self, field: str, way: Exit) -> None:
-        try:
-            way.to_core_for(self._server.pk)
-        except CascadeFormatError:
-            message = _(
-                "The exit server does not know this server yet: press “Add the peer” next to the "
-                "exit on the server page and wait for the operation."
-            )
-            self.add_error(field, message)
+        if not ready_for(way, self._server):
+            self.add_error(field, EXIT_NOT_READY)
+
+
+def exits_of(server: Server) -> "ExitQuerySet":
+    """The exits a rule of the server may name."""
+    return Exit.objects.offered_to(server.pk).exclude(instance__server=server)
+
+
+def ready_for(way: Exit, server: Server) -> bool:
+    """Whether the agent of the server would take the exit now."""
+    try:
+        way.to_core_for(server.pk)
+    except CascadeFormatError:
+        return False
+    return True
 
 
 _DEFAULTS = {

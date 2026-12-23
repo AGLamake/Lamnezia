@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Russian addresses of a server**: the **Cascade** section chooses what happens to the traffic of
+  the AmneziaWG and WireGuard clients to Russia: as usual, dropped, or through an exit such as WARP,
+  and blocked while that exit fails. The list of networks is the one split routing takes and is
+  updated with it. With “drop” some Russian sites stop opening. The ground for the measure is
+  observations of users, not proof. XRay clients are not covered, and a relay cannot do it.
+
 - **Cascade agent on a server**: the **Cascade** section of the server page installs, updates and
   removes an agent which takes the traffic of the AmneziaWG and WireGuard clients and sends it on by
   the rules of the panel. A guard on the server keeps the clients from going out with its address

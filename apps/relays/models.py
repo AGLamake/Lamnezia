@@ -250,10 +250,6 @@ class SplitSample(models.Model):
         return f"{self.group_id} @ {self.at:%Y-%m-%d %H:%M}"
 
 
-# Delegations of the RIPE NCC region by country, updated daily: the default source of the list.
-RIPE_DELEGATIONS_URL = "https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-latest"
-
-
 class SplitSource(models.Model):
     """A network list a split group uses (docs/SPLIT.md 4.5). The panel keeps the list fresh while
     one of its uses is enabled (apps/netlists/services/update.py)."""

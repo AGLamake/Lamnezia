@@ -3791,6 +3791,12 @@ msgstr "Работает %(ago)s."
 msgid "Russian"
 msgstr "Русский"
 
+msgid "Russian addresses"
+msgstr "Российские адреса"
+
+msgid "Russian addresses are dropped: some Russian sites and services do not open for the clients of this server."
+msgstr "Российские адреса отбрасываются: часть российских сайтов и служб не открывается у клиентов этого сервера."
+
 msgid "SNI from the neighbours of the server"
 msgstr "SNI от соседей сервера"
 
@@ -3834,6 +3840,9 @@ msgstr "Сохранение состояния каскада"
 
 msgid "Saved."
 msgstr "Сохранено."
+
+msgid "Saved. The change goes to the server by itself."
+msgstr "Сохранено. Изменение само попадёт на сервер."
 
 msgid "Saving…"
 msgstr "Сохраняем…"
@@ -4115,6 +4124,9 @@ msgstr "С %(since)s"
 
 msgid "Since the plan was assigned"
 msgstr "С назначения тарифа"
+
+msgid "Sites may give the address of the server away to those who block it. Dropping them or sending them through another exit is a measure against that. It rests on observations of users, not on proof."
+msgstr "Сайты могут передать адрес сервера тем, кто его блокирует. Отбросить их или отправить через другой выход — мера против этого. Она опирается на наблюдения пользователей, а не на доказательства."
 
 msgid "Size"
 msgstr "Объём"
@@ -4839,12 +4851,18 @@ msgstr "В списке меньше половины прежних сетей.
 msgid "The list is downloaded by HTTP or HTTPS."
 msgstr "Список скачивается по HTTP или HTTPS."
 
+msgid "The list is that of the RIPE NCC delegations to Russia, the one split routing takes; a Russian site hosted abroad is not in it. While the chosen exit does not work, these addresses are blocked."
+msgstr "Список — распределения RIPE NCC для России, тот же, что берёт раздельный режим; российского сайта на зарубежном хостинге в нём нет. Пока выбранный выход не работает, эти адреса блокируются."
+
 #, python-format
 msgid "The list mode is changed and %(count)d list is turned off: turn on only a list that suits the new mode."
 msgid_plural "The list mode is changed and %(count)d lists are turned off: turn on only lists that suit the new mode."
 msgstr[0] "Режим списка изменён, выключен %(count)d список: включите только список, подходящий новому режиму."
 msgstr[1] "Режим списка изменён, выключено %(count)d списка: включите только списки, подходящие новому режиму."
 msgstr[2] "Режим списка изменён, выключено %(count)d списков: включите только списки, подходящие новому режиму."
+
+msgid "The list of Russian networks is not downloaded yet: until it is, the choice does not reach the server."
+msgstr "Список российских сетей ещё не скачан: до тех пор выбор не доходит до сервера."
 
 msgid "The log of the step shows the reason. Fix it and start the move again."
 msgstr "Причина — в журнале шага. Устраните её и начните перенос снова."
@@ -5298,6 +5316,10 @@ msgstr "Роль изменена."
 #, python-format
 msgid "The rule for %(address)s is not at work: the address may be gone from the server. Until it is back, the clients go out from the main address."
 msgstr "Правило для %(address)s не работает: возможно, адрес пропал с сервера. Пока он не вернётся, клиенты выходят с основного адреса."
+
+#, python-format
+msgid "The rule for Russian addresses is number %(number)s: the rules above it take these addresses first. Apply the choice again to move it to the top."
+msgstr "Правило для российских адресов — номер %(number)s: правила выше забирают эти адреса раньше. Примените выбор ещё раз, чтобы поднять его наверх."
 
 #, python-format
 msgid "The rule for WARP is number %(number)d."
@@ -6134,6 +6156,9 @@ msgstr "С классом table-cards строки на телефоне ста�
 msgid "With the ticked users"
 msgstr "С отмеченными"
 
+msgid "With “drop” some Russian sites and services stop opening for the clients of this server."
+msgstr "При «отбросить» часть российских сайтов и служб перестаёт открываться у клиентов этого сервера."
+
 msgid "Without an SMTP server the panel uses LAMNEZIA_EMAIL_URL from the server settings."
 msgstr "Без SMTP-сервера панель берёт LAMNEZIA_EMAIL_URL из настроек сервера."
 
@@ -6142,6 +6167,9 @@ msgstr "Бессрочно"
 
 msgid "Without traffic"
 msgstr "Без трафика"
+
+msgid "Works for AmneziaWG and WireGuard clients only, not for XRay. A relay cannot do it, as it only forwards: set it on each server behind the relay."
+msgstr "Действует только для клиентов AmneziaWG и WireGuard, не для XRay. Через ретранслятор это сделать нельзя, он лишь перенаправляет пакеты: задайте режим на каждом сервере за ним."
 
 msgid "Write a clean AmneziaWG"
 msgstr "Записать чистый AmneziaWG"
@@ -6316,6 +6344,9 @@ msgstr "ответы резолверов"
 
 msgid "as in the plan"
 msgstr "как в тарифе"
+
+msgid "as usual"
+msgstr "как обычно"
 
 msgid "author"
 msgstr "автор"
@@ -6524,6 +6555,9 @@ msgstr "готово"
 #, python-format
 msgid "download %(mbit)s Mbit/s"
 msgstr "скачивание %(mbit)s Мбит/с"
+
+msgid "drop"
+msgstr "отбросить"
 
 msgid "due today"
 msgstr "сегодня"
@@ -7478,6 +7512,9 @@ msgstr "трафик исчерпан"
 
 msgid "this one"
 msgstr "этот"
+
+msgid "through an exit of the cascade"
+msgstr "через выход каскада"
 
 msgid "through exits"
 msgstr "через выходы"

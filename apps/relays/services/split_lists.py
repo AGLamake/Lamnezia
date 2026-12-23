@@ -23,12 +23,12 @@ from amnezia_core.split_lists import Direction, ListMode, Target, listed_network
 from apps.accounts.models import User
 from apps.audit.services import journal as audit
 from apps.groups.models import GroupListMode, ServerGroup
-from apps.netlists.models import ListFormat, NetworkList
+from apps.netlists.models import RIPE_DELEGATIONS_URL, ListFormat, NetworkList
 from apps.netlists.services.consumers import ListConsumer, StaleList, register
 from apps.netlists.services.lists import list_at
 from apps.notifications.events import Event
 from apps.notifications.services.delivery import emit
-from apps.relays.models import RIPE_DELEGATIONS_URL, SplitSource
+from apps.relays.models import SplitSource
 from apps.relays.receivers import request_sync
 
 LIST_MODE_ACTION = "relays.split_list_mode"

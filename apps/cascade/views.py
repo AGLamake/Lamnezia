@@ -12,8 +12,10 @@ from apps.accounts.services.access import Section
 from apps.cascade.errors import CascadeError, CascadeErrorCode
 from apps.cascade.forms import ExitForm, ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit
+from apps.cascade.ru_forms import RuAddressesForm
 from apps.cascade.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
 from apps.cascade.services.exits import create_managed, remove_exit, save_exit, start_place
+from apps.cascade.services.ru_addresses import RuMode, set_ru_mode
 from apps.cascade.services.warp import start_renewal, start_setup
 from apps.cascade.services.warp_rules import WarpMode
 from apps.operations.models import Operation
@@ -132,6 +134,21 @@ class WarpRenewView(CascadeCardView):
     def act(self, server: Server, **kwargs: int) -> Operation:
         way = get_object_or_404(Exit, server=server)
         return start_renewal(way, user=self.member, ip=self.client_ip)
+
+
+class RuAddressesView(CascadeCardView):
+    """Choose what happens to the Russian addresses the clients of the server ask for."""
+
+    def act(self, server: Server, **kwargs: int) -> None:
+        _agent_of(server)
+        form = RuAddressesForm(self.request.POST, server=server)
+        if not form.is_valid():
+            for errors in form.errors.values():
+                messages.error(self.request, " ".join(str(error) for error in errors))
+            return
+        mode, way = RuMode(form.cleaned_data["mode"]), form.cleaned_data["way"]
+        set_ru_mode(server, mode, way, user=self.member, ip=self.client_ip)
+        messages.success(self.request, _("Saved. The change goes to the server by itself."))
 
 
 def _agent_of(server: Server) -> CascadeAgent:

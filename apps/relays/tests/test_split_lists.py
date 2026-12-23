@@ -9,13 +9,12 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.groups.models import GroupListMode, GroupRouting, ServerGroup
 from apps.groups.tests.conftest import succeeded
-from apps.netlists.models import ListFailure, ListFormat, NetworkList
+from apps.netlists.models import RIPE_DELEGATIONS_URL, ListFailure, ListFormat, NetworkList
 from apps.netlists.services.lists import list_at
 from apps.netlists.services.update import ListUpdate
 from apps.notifications.events import Event
 from apps.protocols.tests.awg_case import OnCommit, Start
 from apps.relays.models import (
-    RIPE_DELEGATIONS_URL,
     Relay,
     SplitDirection,
     SplitEntry,

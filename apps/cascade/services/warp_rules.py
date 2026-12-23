@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy
 from apps.accounts.models import User
 from apps.cascade.errors import CascadeError, CascadeErrorCode
 from apps.cascade.models import CascadeRule, Exit, FailurePolicy, RuleAction, RuleAudience
+from apps.cascade.services.ru_addresses import keep_first
 from apps.cascade.services.rules import (
     MAX_EXITS,
     RuleDraft,
@@ -44,6 +45,8 @@ def apply_mode(way: Exit, server_id: int, mode: WarpMode, ctx: OperationContext)
     elif mode != WarpMode.ADD:
         rule = _own_rule(way, server_id, ctx.user)
         place_rule(rule, first=mode == WarpMode.ALL, user=ctx.user)
+        keep_first(server_id, user=ctx.user)
+        rule.refresh_from_db(fields=["position"])
         ctx.log(_("The rule for WARP is number %(number)d.") % {"number": rule.position})
 
 
