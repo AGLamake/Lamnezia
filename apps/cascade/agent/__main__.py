@@ -47,6 +47,7 @@ def main(folder: Path = FOLDER) -> None:
             wake.clear()
             wake.wait(POLL if agent.step() else RETRY)
     finally:
+        agent.close()
         checks.close()
 
 

@@ -268,3 +268,37 @@ def test_a_client_sees_no_cascade_page(client: Client, server: Server) -> None:
     delete = reverse("cascade:rule-delete", args=[server.pk, rule.pk])
     assert client.post(delete).status_code == 403
     assert CascadeRule.objects.exists()
+
+
+def test_a_rule_for_domains_alone_keeps_them_checked(page: Client, server: Server) -> None:
+    text = "Example.org.\n\n пример.рф\nexample.org"
+
+    assert add(page, server, **CHOSEN, domains=text) == []
+
+    rule = CascadeRule.objects.get()
+    assert rule.domains == ["example.org", "xn--e1afmkfd.xn--p1ai"]
+    core = rule.to_core()
+    assert (core.domains, core.networks) == (True, False)
+    edit = page.get(reverse("cascade:rule-edit", args=[server.pk, rule.pk]))
+    assert edit.context["form"]["domains"].value() == "\n".join(rule.domains)
+    card = page.get(reverse("servers:detail", args=[server.pk]))
+    assert "2 " in card.content.decode()
+
+
+@pytest.mark.parametrize(
+    "line", ["https://example.org/a", "example", "a b.org", "x.org/#/0.0.0.0", "*.example.org"]
+)
+def test_a_line_that_is_no_domain_is_not_saved(page: Client, server: Server, line: str) -> None:
+    assert add(page, server, **CHOSEN, domains=f"example.org\n{line}") == ["domains"]
+    assert not CascadeRule.objects.exists()
+
+
+def test_the_card_says_when_the_resolver_does_not_run(page: Client, server: Server) -> None:
+    health = CascadeHealth(guard=True, resolver="missing")
+    assert not health.works
+    assert CascadeHealth.load(health.to_dict()) == health
+    CascadeAgent.objects.filter(server=server).update(health=health.to_dict())
+
+    card = page.get(reverse("servers:detail", args=[server.pk]))
+
+    assert 'id="cascade-resolver"' in card.content.decode()

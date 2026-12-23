@@ -9,17 +9,21 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from agent_kit.files import ChangedFiles, write_state
 from amnezia_core.cascade import FORMAT_VERSION, CascadeConfig
+from amnezia_core.cascade_rule_nft import RuleData
 from amnezia_core.cascade_state import CascadeState
 from amnezia_core.errors import CascadeFormatError
 from apps.cascade.agent.attachments import Attachment, Attachments
 from apps.cascade.agent.balancer import Balancer
 from apps.cascade.agent.checks import Checks, Watch
 from apps.cascade.agent.docker import DockerError
+from apps.cascade.agent.names import Names
 from apps.cascade.agent.report import client_part, entry_part, exit_part, rule_part
+from apps.cascade.agent.resolvers import Resolvers
 from apps.cascade.agent.router import Router
 from apps.cascade.agent.rule_files import RuleFiles
 
@@ -48,6 +52,7 @@ class Agent:
         *,
         clock: Callable[[], float] = time.time,
         log: Callable[[str], None] = print,
+        names: Names | None = None,
     ) -> None:
         self._folder = folder
         self._router = router
@@ -57,6 +62,7 @@ class Agent:
         self._log = log
         self._changes = ChangedFiles(folder)
         self._files = RuleFiles(folder)
+        self._names = names or Names(Resolvers(folder, clock, log), clock)
         self._balancer = Balancer(router)
         # The counters of this run start from zero: the panel is told since when.
         self._started = int(clock())
@@ -73,6 +79,10 @@ class Agent:
         self._containers = threading.Event()
         self._sync_due = 0.0
         self._report_due = 0.0
+
+    def close(self) -> None:
+        """Stop the resolvers."""
+        self._names.close()
 
     def containers_changed(self) -> None:
         """Look at the containers in the next step; called from the thread of the events."""
@@ -103,10 +113,13 @@ class Agent:
         if self._config is None:
             return acted
         acted |= self._checks.poll()
+        if self._names.stale():
+            self._stale = acted = True
         ways = (self._checks.working, self._checks.without_udp)
         if self._stale or ways != (self._routed, self._without_udp):
             self._route(self._config, now)
             acted = True
+        self._names.poll()
         settled = self._settled(now)
         if settled and (self._containers.is_set() or now >= self._sync_due):
             # Cleared first: an event during the work asks for another look, and so does a failure.
@@ -178,7 +191,13 @@ class Agent:
         data = self._files.data(config.rules)
         if self._settled(now):
             self._balancer.place(config, data, working, now)
-        self._router.apply(config, self._balancer.fill(data), working, without_udp)
+        self._router.apply(
+            config,
+            self._balancer.fill(data),
+            working,
+            without_udp,
+            lambda: self._names.serve(config, data, working, without_udp),
+        )
         before = self._routed or frozenset()
         lost_udp = (without_udp - self._without_udp) & before
         self._routed, self._without_udp, self._stale = working, without_udp, False
@@ -193,6 +212,11 @@ class Agent:
         if self._stale:
             self._router.rebalance(config, self._balancer.fill(data), working, without_udp)
             self._stale = False
+
+    def _rule_part(self, number: int, read: RuleData) -> dict[str, object]:
+        if read.domains:
+            read = replace(read, addresses=self._router.addresses(number))
+        return rule_part(number, read, self._balancer.shares(number))
 
     @property
     def _interval(self) -> int:
@@ -214,9 +238,7 @@ class Agent:
             )
             for way in config.exits
         ]
-        rules = [
-            rule_part(number, read, self._balancer.shares(number)) for number, read in data.items()
-        ]
+        rules = [self._rule_part(number, read) for number, read in data.items()]
         state: dict[str, object] = {
             "version": FORMAT_VERSION,
             "updated_at": now,
@@ -226,6 +248,7 @@ class Agent:
             "entries": entries,
             "exits": exits,
             "rules": rules,
+            **self._names.state(),
         }
         if config.exits:
             try:

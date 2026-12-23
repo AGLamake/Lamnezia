@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Cascade rules by domain**: a rule takes domains, with their subdomains, besides networks. The
+  agent answers the DNS of the clients of such rules and keeps no query log, looks the domains up
+  through the exit of the rule, and reads no SNI. Clients with their own DoH or DoT, AmneziaDNS and
+  split groups are matched only by the addresses the server finds itself. Agents need a reinstall.
+
 - **Cascade in server groups**: **Copy the rules to the group** gives the other members the rules of
   a server, and the section says when they differ. Rules for keys and plans on a member take the
   keys of the group. A split group takes no such rules, and the ping the relay checks a split member

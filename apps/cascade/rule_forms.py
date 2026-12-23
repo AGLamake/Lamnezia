@@ -19,6 +19,7 @@ from apps.cascade.models import (
     RuleAction,
     RuleAudience,
 )
+from apps.cascade.rule_fields import DomainsField, KeysField
 from apps.cascade.services.groups import held_sources, split_group
 from apps.cascade.services.rules import MAX_EXITS, RuleDraft
 from apps.core.fields import http_url
@@ -31,17 +32,12 @@ from apps.servers.models import Server
 EXIT_FIELDS = tuple(f"exit_{number}" for number in range(1, MAX_EXITS + 1))
 _EVERYWHERE = "all"
 _CHOSEN = "chosen"
-_WHERE = ((_EVERYWHERE, _("all traffic")), (_CHOSEN, _("chosen networks")))
+_WHERE = ((_EVERYWHERE, _("all traffic")), (_CHOSEN, _("chosen networks and domains")))
 _CODES = re.compile(r"[\s,;]+")
 EXIT_NOT_READY = _(
     "The exit server does not know this server yet: press “Add the peer” next to the exit on the "
     "server page and wait for the operation."
 )
-
-
-class _KeysField(forms.ModelMultipleChoiceField):  # type: ignore[type-arg]
-    def label_from_instance(self, obj: Any) -> str:
-        return " · ".join(str(part) for part in (obj.name, obj.user, obj.client_ip) if part)
 
 
 class RuleForm(forms.Form):
@@ -54,7 +50,7 @@ class RuleForm(forms.Form):
         choices=RuleAudience.choices,
         widget=forms.Select(attrs={"x-model": "audience"}),
     )
-    keys = _KeysField(
+    keys = KeysField(
         AccessKey.objects.none(),
         label=_("Keys"),
         required=False,
@@ -82,6 +78,7 @@ class RuleForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 4, "spellcheck": "false"}),
         help_text=_("IPv4 networks or addresses, one per line."),
     )
+    domains = DomainsField()
     lists = forms.ModelMultipleChoiceField(
         NetworkList.objects.filter(kind__in=(ListKind.URL, ListKind.OWN)),
         label=_("Lists of the panel"),
@@ -162,8 +159,10 @@ class RuleForm(forms.Form):
         everywhere = data["where"] == _EVERYWHERE
         lists = () if everywhere else tuple(self._lists(data))
         networks = () if everywhere else data["networks"]
-        if not (everywhere or lists or networks):
-            self.add_error("where", _("Choose at least one country, system, network or list."))
+        domains = () if everywhere else data["domains"]
+        if not (everywhere or lists or networks or domains):
+            message = _("Choose at least one country, system, network, domain or list.")
+            self.add_error("where", message)
         exits = self._exits(data) if data["action"] == RuleAction.EXITS else ()
         if self.errors:
             return data
@@ -176,6 +175,7 @@ class RuleForm(forms.Form):
             plan=data["plan"] if audience == RuleAudience.PLAN else None,
             keys=tuple(data["keys"]) if audience == RuleAudience.KEYS else (),
             networks=networks,
+            domains=domains,
             lists=lists,
             exits=exits,
             balance=bool(exits) and data["balance"],
@@ -276,6 +276,7 @@ def _initial(rule: CascadeRule) -> dict[str, Any]:
         "countries": ", ".join(str(item) for item in lists if item.kind == ListKind.COUNTRY),
         "systems": ", ".join(str(item) for item in lists if item.kind == ListKind.ASN),
         "networks": "\n".join(rule.networks),
+        "domains": "\n".join(rule.domains),
         "lists": shared,
         "action": rule.action,
         "balance": rule.balance,

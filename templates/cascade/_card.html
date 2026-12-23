@@ -42,6 +42,8 @@
       {% if state %}
         {% if not state.guard %}<p class="text-sm text-danger-soft-fg">{% translate "The leak guard is not in place: clients may go out with the address of the server." %}</p>{% endif %}
         {% if state.error %}<p class="text-sm text-danger-soft-fg">{% translate "The agent could not apply the settings:" %} <span class="font-mono">{{ state.error }}</span></p>{% endif %}
+        {% if state.domains_off %}<p id="cascade-resolver" class="text-sm text-danger-soft-fg">{% translate "The resolver of the domain rules does not run, so they do not work:" %} <span class="font-mono">{{ state.resolver_error|default:state.resolver }}</span></p>
+        {% elif state.resolver_error %}<p id="cascade-resolver" class="text-sm text-warning-soft-fg">{% translate "The server could not look up the domains of the rules:" %} <span class="font-mono">{{ state.resolver_error }}</span></p>{% endif %}
         <ul id="cascade-entries" class="space-y-1">
           {% for entry in state.entries %}<li>{{ entry.title }}: {% if entry.attached %}{% translate "clients go through the cascade" %}{% else %}<span class="text-danger">{% translate "not attached, its clients have no way out" %}</span>{% endif %}{% if entry.error %} · <span class="font-mono">{{ entry.error }}</span>{% endif %}</li>
           {% empty %}<li class="help-text">{% translate "The server has no AmneziaWG or WireGuard for the cascade to serve." %}</li>{% endfor %}

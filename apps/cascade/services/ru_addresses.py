@@ -28,7 +28,7 @@ class RuMode(models.TextChoices):
 
 def ru_rules(server_id: int) -> list[CascadeRule]:
     """The rules that drop the Russian addresses of all clients or send them through exits, in
-    order. A rule with other networks besides them is the administrator's own."""
+    order. A rule with other networks or domains besides them is the administrator's own."""
     found = CascadeRule.objects.filter(
         server=server_id,
         audience=RuleAudience.ALL,
@@ -37,7 +37,11 @@ def ru_rules(server_id: int) -> list[CascadeRule]:
         lists__url=RIPE_DELEGATIONS_URL,
         lists__format=ListFormat.RIPE,
     ).order_by("position", "pk")
-    return [rule for rule in found if not rule.networks and rule.list_uses.count() == 1]
+    return [
+        rule
+        for rule in found
+        if not (rule.networks or rule.domains) and rule.list_uses.count() == 1
+    ]
 
 
 def mode_of(rule: CascadeRule | None) -> RuMode:

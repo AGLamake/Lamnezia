@@ -131,6 +131,10 @@ class CascadeState:
     rules: tuple[RuleState, ...]
     started: datetime | None = None
     clients: tuple[ClientState, ...] | None = None
+    # Whether the resolvers of the domain rules run (`amnezia_core.relay.ResolverStatus`), and
+    # why not or how the lookups of the agent failed. Never a name.
+    resolver: str = "off"
+    resolver_error: str = ""
 
     @classmethod
     def parse(cls, text: str) -> "CascadeState":
@@ -146,6 +150,8 @@ class CascadeState:
             exits=tuple(ExitState.read(item) for item in data.objects("exits")),
             rules=tuple(RuleState.read(item) for item in data.objects("rules")),
             started=data.moment("started") if data.has("started") else None,
+            resolver=data.string("resolver") if data.has("resolver") else "off",
+            resolver_error=(data.string("resolver_error") if data.has("resolver_error") else ""),
             clients=(
                 tuple(ClientState.read(item) for item in data.objects("clients"))
                 if data.has("clients")

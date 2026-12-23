@@ -14,7 +14,6 @@ IPv4 only.
 """
 
 import json
-import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -27,10 +26,9 @@ from ipaddress import (
     summarize_address_range,
 )
 
+from amnezia_core.domain_names import domain_name
 from amnezia_core.errors import AmneziaFormatError
 
-_LABEL = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
-_DOMAIN_LENGTH = 253
 # The fields of a record of the delegation statistics: registry|cc|type|start|value|date|status.
 _RIPE_FIELDS = 7
 _RIPE_STATUSES = frozenset({"allocated", "assigned"})
@@ -157,14 +155,9 @@ class Target:
 
 def _domain(value: str) -> str:
     try:
-        name = value.rstrip(".").encode("idna").decode("ascii").lower()
-    except UnicodeError:
+        return domain_name(value)
+    except ValueError:
         raise SplitListError("Not a network or a domain name.") from None
-    labels = name.split(".")
-    valid = len(labels) > 1 and all(_LABEL.match(label) for label in labels)
-    if not valid or len(name) > _DOMAIN_LENGTH or labels[-1].isdigit():
-        raise SplitListError("Not a network or a domain name.")
-    return name
 
 
 class ListMode(StrEnum):

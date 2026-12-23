@@ -6,6 +6,9 @@ exit bits as the packet mark, answers take the entry byte, and `ip rule` turns e
 routing table. So a new set of rules moves new connections only. After an exit failed or is gone
 the agent deletes its connections by `exit_mark` and `EXIT_MASK`; they start again by the rules.
 
+With domain rules the DNS queries of their clients are redirected to the resolvers of the agent,
+which fill the sets of those rules (`cascade_dns`).
+
 Nothing leaks past the rules: a packet of a client without a mark, or with the mark of an exit
 that has no interface, meets an unreachable route.
 """
@@ -14,18 +17,20 @@ from collections.abc import Collection, Iterable, Mapping
 
 from agent_kit import nft
 from amnezia_core.cascade import CascadeConfig, Entry, RelayCheck
+from amnezia_core.cascade_dns import resolves, source
+from amnezia_core.cascade_dns_nft import passing, redirect_chains
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.cascade_rule_nft import (
     DIRECT_MARK,
     ENTRY_MASK,
     EXIT_MASK,
+    TABLE,
     RuleData,
     RulePart,
     chain,
     exit_mark,
 )
 
-TABLE = "lamnezia_cascade"
 # The interface of the agent container to the internet.
 UPLINK = "eth0"
 
@@ -52,15 +57,20 @@ def ruleset(
     data: Mapping[int, RuleData],
     working: Collection[int],
     without_udp: Collection[int] = (),
+    *,
+    resolving: bool = False,
 ) -> str:
     """The whole table for one `nft -f`. `working` are the numbers of the exits that pass their
-    checks; for the UDP traffic of a rule those `without_udp` are as failed ones.
+    checks; for the UDP traffic of a rule those `without_udp` are as failed ones. `resolving`:
+    the resolvers run, so the queries of the clients of domain rules are redirected to them.
 
     CascadeFormatError when a rule has no clients or networks read yet: applied without them it
     would let their traffic past.
     """
     parts = _parts(config, data, working, without_udp)
     links = [way.link for way in config.exits]
+    asked = resolving and resolves(config)
+    lookups = passing(config, parts) if asked else []
     body = [
         *nft.network_set("private_nets", _PRIVATE_NETWORKS),
         *(line for part in parts for line in part.sets()),
@@ -68,9 +78,15 @@ def ruleset(
         *chain("directly", [f"ct mark set ct mark or {DIRECT_MARK:#x} goto chosen"]),
         *(line for part in parts for line in chain(part.name, part.verdicts())),
         *chain("zones", _zones(config.entries), "filter hook prerouting priority raw"),
-        *chain("steer", _steer(config, parts), "filter hook prerouting priority mangle"),
+        *chain("steer", _steer(config, parts, lookups), "filter hook prerouting priority mangle"),
         *chain("pass", _FORWARD, "filter hook forward priority filter", policy="drop"),
-        *chain("own", _INPUT, "filter hook input priority filter", policy="drop"),
+        *chain(
+            "own",
+            [*_INPUT, *([_REDIRECTED] if asked else [])],
+            "filter hook input priority filter",
+            policy="drop",
+        ),
+        *(redirect_chains(config, parts, working, without_udp, ENTRY_MASK) if asked else []),
         *chain(
             "leave",
             [f"oifname {{ {', '.join(_quoted([UPLINK, *links]))} }} masquerade"],
@@ -113,6 +129,9 @@ def policy_rules(config: CascadeConfig) -> tuple[str, ...]:
     for way in config.exits:
         mark = f"{exit_mark(way.number):#x}/{EXIT_MASK:#x}"
         lines += _marked_table(_EXIT_PREFERENCE, mark, _exit_table(way))
+    if resolves(config):
+        for way in config.exits:
+            lines += _query_source(way)
     return tuple(lines)
 
 
@@ -137,6 +156,15 @@ def _exit_table(way: Exit) -> int:
     return _EXIT_TABLES + way.number
 
 
+def _query_source(way: Exit) -> list[str]:
+    """What the resolver sends from this address leaves through the exit."""
+    address = source(way.number)
+    return [
+        f"addr add {address}/32 dev lo",
+        f"rule add pref {_EXIT_PREFERENCE} from {address} lookup {_exit_table(way)}",
+    ]
+
+
 def _marked_table(preference: int, mark: str, table: int) -> list[str]:
     return [
         f"route replace unreachable default metric 9999 table {table}",
@@ -156,6 +184,8 @@ _FORWARD = (
 
 # Nothing opens a connection to the agent itself: neither a client nor a foreign exit.
 _INPUT = ('iifname "lo" accept', "ct state established,related accept")
+# Only the DNS queries of clients are redirected to the agent.
+_REDIRECTED = 'iifname "lcx*" ct status dnat accept'
 
 
 def _parts(
@@ -176,7 +206,7 @@ def _zones(entries: Iterable[Entry]) -> list[str]:
     return [f'iifname "{entry.link}" ct original zone set {entry.number}' for entry in entries]
 
 
-def _steer(config: CascadeConfig, parts: Iterable[RulePart]) -> list[str]:
+def _steer(config: CascadeConfig, parts: Iterable[RulePart], lookups: Iterable[str]) -> list[str]:
     return [
         f'iifname != "lcx*" meta mark set ct mark and {ENTRY_MASK:#x} accept',
         "ct state invalid drop",
@@ -185,6 +215,7 @@ def _steer(config: CascadeConfig, parts: Iterable[RulePart]) -> list[str]:
         *(f'iifname "{entry.link}" ct mark set {entry.number:#x}' for entry in config.entries),
         "ct mark 0x0 drop",
         *_pings(config.entries, config.relay_checks),
+        *lookups,
         "ip daddr @private_nets goto directly",
         *(line for part in parts for line in part.matches()),
         "goto directly",

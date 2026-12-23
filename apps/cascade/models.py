@@ -426,6 +426,9 @@ class CascadeRule(models.Model):
     networks = models.JSONField(
         _("networks"), default=list, blank=True, help_text=_("Unless the rule takes all traffic.")
     )
+    domains = models.JSONField(
+        _("domains"), default=list, blank=True, help_text=_("Unless the rule takes all traffic.")
+    )
     lists = models.ManyToManyField(
         "netlists.NetworkList",
         verbose_name=_("network lists"),
@@ -467,8 +470,17 @@ class CascadeRule(models.Model):
             on_failure=cascade.OnFailure(self.on_failure),
             selected=self.selected,
             everywhere=self.everywhere,
-            networks=not self.everywhere,
+            networks=self.by_networks,
+            domains=not self.everywhere and bool(self.domains),
         )
+
+    @property
+    def by_networks(self) -> bool:
+        """Whether the rule matches networks: not one for all traffic or for domains alone. A
+        rule left with nothing counts, so it is refused rather than matching nothing."""
+        if self.everywhere:
+            return False
+        return bool(self.networks) or bool(self.lists.all()) or not self.domains
 
     @property
     def selected(self) -> bool:

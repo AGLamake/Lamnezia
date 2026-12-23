@@ -11,6 +11,8 @@ from amnezia_core.cascade_files import (
     Client,
     clients_file,
     clients_text,
+    domains_file,
+    domains_text,
     networks_file,
     networks_text,
 )
@@ -74,3 +76,19 @@ def test_a_file_never_read_is_not_an_empty_one(tmp_path: Path) -> None:
     files.refresh([RULE])
 
     assert files.data([RULE])[1].clients is None
+
+
+def test_the_domains_are_read_and_a_broken_line_is_not_repeated(tmp_path: Path) -> None:
+    rule = Rule(2, Action.DIRECT, domains=True)
+    files = RuleFiles(tmp_path)
+    write(tmp_path, domains_file(2), domains_text(["example.org"]), 1)
+
+    assert files.refresh([rule])
+    assert files.data([rule])[2].domains == ("example.org",)
+
+    write(tmp_path, domains_file(2), "secret name\n", 2)
+    files.refresh([rule])
+
+    assert files.data([rule])[2].domains == ("example.org",)
+    assert domains_file(2) in files.error
+    assert "secret" not in files.error

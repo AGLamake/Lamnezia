@@ -59,6 +59,8 @@ class FakeNetwork:
         self.received: dict[tuple[int, str], int] = {}
         # The indexes of the interfaces of exits that are up.
         self.indexes: dict[str, int] = {}
+        # What the domains of each rule have resolved to: seconds left by address.
+        self.names: dict[int, dict[str, int]] = {}
 
     def container(self, pid: int) -> Space:
         """A container that has just started."""
@@ -125,6 +127,9 @@ class FakeNetwork:
                 ]
             case ("ip", "-j", "link", "show", "dev", link):
                 return [{"ifindex": self.indexes[link]}] if link in self.indexes else []
+            case ("nft", "-j", "list", "set", "ip", _table, name) if name.startswith("names_"):
+                _demand(f"set {name} {{" in space.nft, command)
+                return _timed(self.names.get(int(name.removeprefix("names_")), {}))
             case ("nft", "-j", "list", "set", "ip", _table, name):
                 return _set(self.counted if name == SENT else self.received)
         raise AssertionError(command)
@@ -178,6 +183,12 @@ def _set(counted: dict[tuple[int, str], int]) -> Any:
         {"elem": {"val": {"concat": [mark, ip]}, "counter": {"bytes": total}}}
         for (mark, ip), total in counted.items()
     ]
+    return {"nftables": [{"set": {"elem": elements}}]}
+
+
+def _timed(found: dict[str, int]) -> Any:
+    """The answer of `nft -j list set` for a set with timeouts."""
+    elements = [{"elem": {"val": address, "expires": left}} for address, left in found.items()]
     return {"nftables": [{"set": {"elem": elements}}]}
 
 

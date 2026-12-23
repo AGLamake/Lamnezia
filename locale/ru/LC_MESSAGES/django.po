@@ -7,6 +7,13 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #, python-format
+msgid "%(count)d domain"
+msgid_plural "%(count)d domains"
+msgstr[0] "%(count)d домен"
+msgstr[1] "%(count)d домена"
+msgstr[2] "%(count)d доменов"
+
+#, python-format
 msgid "%(count)d entry is restored."
 msgid_plural "%(count)d entries are restored."
 msgstr[0] "Возвращена %(count)d запись."
@@ -345,6 +352,10 @@ msgstr "Отозванный ключ сразу перестаёт работа
 
 msgid "A rule of the cascade uses the exit."
 msgstr "Выход используется в правиле каскада."
+
+#, python-format
+msgid "A rule takes up to %(limit)d domains."
+msgstr "В правиле может быть не больше %(limit)d доменов."
 
 msgid "A server is either standalone or a member of one group. Let it leave first."
 msgstr "Сервер либо одиночный, либо участник одной группы. Сначала выведите его из группы."
@@ -1083,8 +1094,8 @@ msgstr "Выберите тариф."
 msgid "Choose an exit."
 msgstr "Выберите выход."
 
-msgid "Choose at least one country, system, network or list."
-msgstr "Укажите хотя бы одну страну, автономную систему, сеть или список."
+msgid "Choose at least one country, system, network, domain or list."
+msgstr "Укажите хотя бы одну страну, автономную систему, сеть, домен или список."
 
 msgid "Choose at least one key."
 msgstr "Выберите хотя бы один ключ."
@@ -1464,6 +1475,9 @@ msgstr "Не работает"
 
 msgid "Domain"
 msgstr "Домен"
+
+msgid "Domains"
+msgstr "Домены"
 
 msgid "Done"
 msgstr "Готово"
@@ -2341,6 +2355,10 @@ msgstr "Лимиты"
 msgid "Limits of the exit"
 msgstr "Лимиты выхода"
 
+#, python-format
+msgid "Line %(number)d is not a domain name."
+msgstr "Строка %(number)d — не доменное имя."
+
 msgid "Link"
 msgstr "Ссылка"
 
@@ -3008,6 +3026,9 @@ msgstr "Одна ссылка для v2rayN, v2RayTun, Hiddify и других �
 
 msgid "One network per line."
 msgstr "По одной сети в строке."
+
+msgid "One per line; subdomains are included. Works for clients that resolve names through this server: with their own DNS, DoH or AmneziaDNS only the addresses the server finds for these exact names match."
+msgstr "По одному в строке, поддомены входят. Работает для клиентов, которые узнают адреса через этот сервер: при своём DNS, DoH или AmneziaDNS совпадают только адреса, которые сервер нашёл сам для этих имён."
 
 msgid "One row is one permission. Without an object it covers the resource in your whole zone; with one, only that server, user or key. Users and keys can also be managed: issuing and revoking keys, extending access and changing the plan. Empty rows are skipped."
 msgstr "Одна строка — одно право. Без объекта оно действует на ресурс во всей вашей зоне, с объектом — только на этот сервер, пользователя или ключ. Пользователями и ключами можно ещё и управлять: выдавать и отзывать ключи, продлевать доступ и менять тариф. Пустые строки пропускаются."
@@ -5329,6 +5350,9 @@ msgstr "Обращение закрыто: можно добавить толь�
 msgid "The request is left for the host; the update starts in a few seconds. The panel restarts during the update and may not answer for a minute."
 msgstr "Запрос передан хосту; обновление начнётся через несколько секунд. Во время обновления панель перезапускается и может не отвечать около минуты."
 
+msgid "The resolver of the domain rules does not run, so they do not work:"
+msgstr "Резолвер правил по доменам не запущен, поэтому они не действуют:"
+
 msgid "The resolver runs only while the relay keeps some group in split routing."
 msgstr "Резолвер работает, только пока ретранслятор держит какую-нибудь группу в раздельном режиме."
 
@@ -5398,6 +5422,9 @@ msgstr "Сервер не может связаться с Cloudflare для р�
 
 msgid "The server connects to port 443 of every address of its /24, a few at a time and with a pause. Only that /24 is touched, but the hoster may take it for a port scan and send a complaint."
 msgstr "Сервер подключается к порту 443 каждого адреса своей /24, по несколько сразу и с паузой. Затрагивается только эта /24, но хостер может принять это за сканирование портов и прислать жалобу."
+
+msgid "The server could not look up the domains of the rules:"
+msgstr "Сервер не смог найти адреса доменов из правил:"
 
 msgid "The server could not understand the request. Go back and try again."
 msgstr "Сервер не понял запрос. Вернитесь назад и попробуйте ещё раз."
@@ -6471,8 +6498,8 @@ msgstr "проверка новой машины"
 msgid "chosen keys"
 msgstr "выбранные ключи"
 
-msgid "chosen networks"
-msgstr "выбранные сети"
+msgid "chosen networks and domains"
+msgstr "выбранные сети и домены"
 
 msgid "client interface unknown: update the relay"
 msgstr "клиентский интерфейс: неизвестно, обновите ретранслятор"
@@ -6585,6 +6612,9 @@ msgstr "домен"
 
 msgid "domain checked at"
 msgstr "домен проверен"
+
+msgid "domains"
+msgstr "домены"
 
 msgid "done"
 msgstr "готово"

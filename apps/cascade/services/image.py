@@ -14,7 +14,7 @@ NAME = "lamnezia-cascade"
 NETWORK = "lamnezia-cascade-net"
 FOLDER = "/opt/amnezia/cascade"
 # Raise it when the Dockerfile or RUN_OPTIONS change.
-IMAGE_VERSION = 2
+IMAGE_VERSION = 3
 
 # To enter the network namespaces of the containers the agent needs the PIDs of the host, both
 # SYS_ capabilities and no AppArmor profile. It reads from Docker the containers and their events.
@@ -50,7 +50,10 @@ def agent_source() -> bytes:
         _APPS / "__init__.py",
         _HERE / "__init__.py",
         *(path for path in agent.glob("*.py") if path.name != "__main__.py"),
-        *(_CORE / name for name in ("__init__.py", "errors.py", "json_fields.py")),
+        *(
+            _CORE / name
+            for name in ("__init__.py", "domain_names.py", "errors.py", "json_fields.py")
+        ),
         *_CORE.glob("cascade*.py"),
     ]
     return agent_bundle(agent / "__main__.py", modules)

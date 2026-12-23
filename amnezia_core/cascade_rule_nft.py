@@ -10,10 +10,18 @@ from amnezia_core.cascade_exits import MAX_EXIT, Exit
 from amnezia_core.cascade_files import Client
 from amnezia_core.errors import CascadeFormatError
 
+TABLE = "lamnezia_cascade"
 ENTRY_MASK = 0xFF
 EXIT_MASK = 0xFFFFF00
 _EXIT_SHIFT = 8
 DIRECT_MARK = (MAX_EXIT + 1) << _EXIT_SHIFT
+# How long an address a domain resolved to stays in the set without being resolved again.
+_NAME_TIMEOUT = "24h"
+
+
+def names_set(rule: int) -> str:
+    """The set of the addresses of the domains of a rule."""
+    return f"names_{rule}"
 
 
 def exit_mark(number: int) -> int:
@@ -28,13 +36,14 @@ def exit_number(mark: int) -> int:
 
 @dataclass(frozen=True)
 class RuleData:
-    """What the files of a rule hold: its clients, its networks and the addresses its domains
-    resolved to. `shares` maps the clients of a balanced rule to their exits, and
-    `newcomers` is the exit for those who have none yet."""
+    """What the files of a rule hold: its clients, its networks and its domains. `addresses`
+    are those the domains resolved to, with the seconds each has left. `shares` maps the clients
+    of a balanced rule to their exits, and `newcomers` is the exit for those who have none yet."""
 
     clients: tuple[Client, ...] | None = None
     networks: tuple[IPv4Network, ...] = ()
-    addresses: tuple[IPv4Address, ...] = ()
+    domains: tuple[str, ...] = ()
+    addresses: Mapping[IPv4Address, int] = field(default_factory=dict)
     shares: Mapping[Client, int] = field(default_factory=dict)
     newcomers: int | None = None
 
@@ -54,6 +63,8 @@ class RulePart:
             raise CascadeFormatError(f"Rule {rule.number} has no clients read.")
         if rule.networks and not data.networks:
             raise CascadeFormatError(f"Rule {rule.number} has no networks read.")
+        if rule.domains and not data.domains:
+            raise CascadeFormatError(f"Rule {rule.number} has no domains read.")
         self._rule = rule
         self._data = data
         self._exits = [usable[number] for number in rule.exits if number in usable]
@@ -64,21 +75,24 @@ class RulePart:
         rule, data, lines = self._rule, self._data, list[str]()
         if rule.selected:
             clients = [_client(client) for client in sorted(set(data.clients or ()))]
-            lines += _set(f"set {self._set('clients')}", "mark . ipv4_addr", clients)
+            lines += _set(f"set {self._set('clients')}", ["type mark . ipv4_addr"], clients)
         if rule.networks:
             networks = [str(network) for network in collapse_addresses(data.networks)]
             lines += nft.network_set(self._set("nets"), networks)
         if rule.domains:
-            addresses = [str(address) for address in sorted(set(data.addresses))]
-            lines += _set(f"set {self._set('names')}", "ipv4_addr", addresses)
+            lines += self._names()
         for name, elements in self._shares().items():
-            lines += _set(f"map {name}", "mark . ipv4_addr : mark", elements)
+            lines += _set(f"map {name}", ["type mark . ipv4_addr : mark"], elements)
         return lines
+
+    def who(self) -> str:
+        """The match of the clients of the rule; empty for a rule for everyone."""
+        return f"ct mark . ip saddr @{self._set('clients')} " if self._rule.selected else ""
 
     def matches(self) -> list[str]:
         """The lines that send the traffic of the rule to its chain."""
         rule = self._rule
-        who = f"ct mark . ip saddr @{self._set('clients')} " if rule.selected else ""
+        who = self.who()
         if rule.everywhere:
             return [f"{who}goto {self.name}"]
         kinds = [("nets", rule.networks), ("names", rule.domains)]
@@ -126,6 +140,14 @@ class RulePart:
             lines.insert(0, shared)
         return lines
 
+    def _names(self) -> list[str]:
+        """The set the resolver adds the addresses of the domains to; the agent puts back what
+        is in it when it loads the table again."""
+        head = ["type ipv4_addr", "flags timeout", f"timeout {_NAME_TIMEOUT}"]
+        found = sorted(self._data.addresses.items())
+        elements = [f"{address} timeout {max(left, 1)}s" for address, left in found]
+        return _set(f"set {names_set(self._rule.number)}", head, elements)
+
     def _shares(self) -> dict[str, list[str]]:
         """The maps of a balanced rule by name: the exit of each client as the whole mark."""
         if not self._rule.balance:
@@ -155,8 +177,8 @@ def _client(client: Client) -> str:
     return f"{client.entry:#x} . {client.address}"
 
 
-def _set(head: str, kind: str, elements: Sequence[str]) -> list[str]:
-    lines = [f"\t{head} {{", f"\t\ttype {kind}"]
+def _set(head: str, kind: Sequence[str], elements: Sequence[str]) -> list[str]:
+    lines = [f"\t{head} {{", *(f"\t\t{line}" for line in kind)]
     if elements:
         lines.append("\t\telements = { " + ",\n\t\t\t".join(elements) + " }")
     return [*lines, "\t}"]

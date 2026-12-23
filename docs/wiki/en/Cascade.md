@@ -192,9 +192,9 @@ straight out. A new rule goes to the end; **Move up** and **Move down** change t
 all clients and all traffic leaves nothing for the rules below it, so keep it last.
 
 - **Whose traffic**: all clients of the server, chosen keys, or the clients with a plan.
-- **Where to**: all traffic, or chosen networks. Those are countries (`RU, KZ`), autonomous systems
-  (`AS13335`), own networks, lists the panel already has and the address of one more list. The rule
-  matches an address found in any of them.
+- **Where to**: all traffic, or chosen networks and domains. Those are countries (`RU, KZ`),
+  autonomous systems (`AS13335`), own networks, lists the panel already has, the address of one more
+  list and [domains](#rules-by-domain). The rule matches an address found in any of them.
 - **What to do**: send through exits, straight out, or block.
 - **While the exit does not work**: block, go straight out, or take the next exit. With "straight
   out" the sites see the address of this server. The next exit needs two to five exits; they are
@@ -215,6 +215,43 @@ the keys or the plan of a user change. A key that is reissued or moved to Amnezi
 its rules. A rule with no clients left applies to nobody. A new key, or one with another address or
 plan, gets into its rule in a few seconds; until then its traffic follows the other rules and
 without them goes straight out. A plan that has a rule cannot be deleted.
+
+### Rules by domain
+
+The **Domains** field takes one name per line (`example.com`, internationalized names too), up to
+500 per rule. Subdomains are included. The agent does not read SNI and does not look into the
+traffic: it learns the addresses of the domains from DNS.
+
+- The agent takes over the DNS queries of the clients who have a domain rule and answers them with
+  its own `dnsmasq`. The addresses of the domains of the rules go into nftables sets, and the rule
+  applies to them. An address stays in its set for a day after the last answer with it.
+- The agent also looks the domains of the rules up every 10 minutes, so a rule works before the
+  first query of a client.
+- The queries about the domains of a rule go the way of its traffic: through the exit. The other
+  queries of a client go as all its traffic does by the rules for all traffic, and without such a
+  rule straight out from the server. `1.1.1.1` and `1.0.0.1` are asked, without encryption.
+- **There is no query log**: `dnsmasq` writes and caches nothing, and the names the clients ask for
+  are kept nowhere.
+
+**Where a domain rule does not work, or only in part**:
+
+- A client with its **own DNS over HTTPS or TLS** (DoH, DoT, "Private DNS" on Android, secure DNS in
+  a browser) or with the **AmneziaDNS** service asks past the agent. Only the addresses the agent
+  found itself apply to it: those of the exact domains of the rule, not of subdomains, and possibly
+  others than the client gets when the site hands out addresses by the place of the query. Only
+  plain DNS in the tunnel gives a reliable result.
+- **A split group**: the clients ask the resolver of the relay, so only the lookups of the agents
+  fill the sets on the members. The limits are the same as above.
+- One address of a CDN serves many sites: other sites on the same address go through the exit too.
+- **An exit without UDP** (some SOCKS proxies): DNS queries go straight out from the server, the
+  traffic goes through the exit. A site may give an address chosen for the country of the server.
+- When all exits of a rule fail and it blocks, the queries about its domains do not get through
+  either.
+- For a few seconds after the agent starts the sets are empty, and the traffic of the domains follows
+  the other rules. So it does while the resolver is not running: the **Cascade** section then says
+  why.
+
+An agent in an older image needs a **reinstall**: that image has no `dnsmasq` with nftables support.
 
 ### Sharing the clients
 

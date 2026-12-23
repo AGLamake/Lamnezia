@@ -40,6 +40,7 @@ class RuleDraft:
     plan: Plan | None = None
     keys: tuple[AccessKey, ...] = ()
     networks: tuple[str, ...] = ()
+    domains: tuple[str, ...] = ()
     lists: tuple[NetworkList, ...] = ()
     exits: tuple[Exit, ...] = ()
     balance: bool = False
@@ -56,6 +57,7 @@ def save_rule(
         rule.position = _last_position(rule.server_id) + 1
     rule.audience, rule.plan = draft.audience, draft.plan
     rule.everywhere, rule.networks = draft.everywhere, list(draft.networks)
+    rule.domains = list(draft.domains)
     rule.action, rule.on_failure = draft.action, draft.on_failure
     rule.balance = draft.balance
     rule.save()

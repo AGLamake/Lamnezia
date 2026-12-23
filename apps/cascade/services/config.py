@@ -10,7 +10,14 @@ from django.db.models import QuerySet
 from django.utils.crypto import salted_hmac
 
 from amnezia_core.cascade import CascadeConfig, Entry
-from amnezia_core.cascade_files import clients_file, clients_text, networks_file, networks_text
+from amnezia_core.cascade_files import (
+    clients_file,
+    clients_text,
+    domains_file,
+    domains_text,
+    networks_file,
+    networks_text,
+)
 from amnezia_core.containers import WG_CONTAINERS
 from apps.cascade.errors import CascadeError, CascadeErrorCode
 from apps.cascade.models import CascadeRule, Exit
@@ -79,8 +86,10 @@ def _rule_files(server: Server, rules: Iterable[CascadeRule]) -> dict[str, bytes
     for rule in rules:
         if rule.selected:
             files[clients_file(rule.pk)] = clients_text(clients_of(rule, numbers)).encode()
-        if not rule.everywhere:
+        if rule.by_networks:
             files[networks_file(rule.pk)] = networks_text(rule.all_networks).encode()
+        if not rule.everywhere and rule.domains:
+            files[domains_file(rule.pk)] = domains_text(rule.domains).encode()
     return files
 
 

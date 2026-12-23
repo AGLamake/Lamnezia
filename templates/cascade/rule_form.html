@@ -24,6 +24,7 @@
     {{ form.countries.as_field_group }}
     {{ form.systems.as_field_group }}
     {{ form.networks.as_field_group }}
+    {{ form.domains.as_field_group }}
     {% if form.lists.field.queryset.exists %}{{ form.lists.as_field_group }}{% endif %}
     {{ form.list_url.as_field_group }}
     {{ form.list_format.as_field_group }}

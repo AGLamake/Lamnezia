@@ -26,6 +26,7 @@ ALL = (A, B, NO_UDP)
 ANN = Client(1, IPv4Address("10.8.1.2"))
 BOB = Client(2, IPv4Address("10.8.1.2"))
 NETWORKS = (IPv4Network("5.9.0.0/16"), IPv4Network("5.8.0.0/16"))
+DOMAINS = ("example.com",)
 TO_A, TO_B, TO_NO_UDP = (
     f"ct mark set ct mark or {mark} goto chosen" for mark in ("0x100", "0x200", "0x300")
 )
@@ -60,7 +61,8 @@ def every_kind() -> str:
         Rule(6, Action.EXITS, (NO_UDP, B), on_failure=OnFailure.NEXT, everywhere=True),
     )
     data = {
-        1: RuleData(networks=NETWORKS, addresses=(IPv4Address("9.9.9.9"),)),
+        1: RuleData(networks=NETWORKS, domains=DOMAINS, addresses={IPv4Address("9.9.9.9"): 600}),
+        3: RuleData(domains=DOMAINS),
         2: RuleData(clients=(), networks=NETWORKS),
         4: RuleData(clients=(BOB, ANN), shares={BOB: NO_UDP, ANN: A}),
     }
@@ -106,16 +108,18 @@ class TestMatching:
     def test_a_rule_without_its_last_client_matches_nobody(self) -> None:
         assert block(every_kind(), "set clients_2") == ["type mark . ipv4_addr"]
 
-    @pytest.mark.parametrize("fields", [{"selected": True, "everywhere": True}, {"networks": True}])
+    @pytest.mark.parametrize(
+        "fields", [{"selected": True, "everywhere": True}, {"networks": True}, {"domains": True}]
+    )
     def test_a_rule_without_its_files_is_refused(self, fields: dict[str, Any]) -> None:
         with pytest.raises(CascadeFormatError):
             ruleset(cascade_config(Rule(5, Action.BLOCK, **fields)), {}, ALL)
 
     def test_the_order_of_the_data_does_not_matter(self) -> None:
         rule = Rule(5, Action.BLOCK, selected=True, networks=True, domains=True)
-        addresses = (IPv4Address("9.9.9.9"), IPv4Address("1.1.1.1"))
-        there = RuleData((ANN, BOB), NETWORKS, addresses)
-        back = RuleData((BOB, ANN), NETWORKS[::-1], addresses[::-1])
+        addresses = {IPv4Address("9.9.9.9"): 60, IPv4Address("1.1.1.1"): 90}
+        there = RuleData((ANN, BOB), NETWORKS, DOMAINS, addresses)
+        back = RuleData((BOB, ANN), NETWORKS[::-1], DOMAINS, dict(reversed(addresses.items())))
 
         texts = {ruleset(cascade_config(rule), {5: data}, ALL) for data in (there, back)}
 

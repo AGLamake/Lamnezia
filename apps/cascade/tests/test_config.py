@@ -97,3 +97,30 @@ def test_a_mismatch_names_changed_missing_and_foreign_files() -> None:
     assert found == CascadeMismatch(("config.json",), ("networks-1.txt",), ("networks-2.txt",))
     assert CascadeMismatch.load(found.to_dict()) == found
     assert not CascadeMismatch.load({})
+
+
+def test_the_domains_of_a_rule_go_to_a_file_of_their_own(server: Server) -> None:
+    rule = CascadeRule.objects.create(
+        server=server, action=RuleAction.BLOCK, everywhere=False, domains=["b.example", "a.example"]
+    )
+
+    files = CascadePlan.of(server).files
+
+    assert files[f"domains-{rule.pk}.txt"].decode().split() == ["a.example", "b.example"]
+    assert f"networks-{rule.pk}.txt" not in files
+    written = json.loads(files["config.json"])["rules"][0]
+    assert (written["domains"], written["networks"]) == (True, False)
+
+
+def test_a_stored_line_that_is_no_domain_never_reaches_the_server(server: Server) -> None:
+    CascadeRule.objects.create(
+        server=server,
+        action=RuleAction.DIRECT,
+        everywhere=False,
+        domains=["a.b\nserver=/#/1.2.3.4"],
+    )
+
+    with pytest.raises(CascadeError) as caught:
+        CascadePlan.of(server)
+
+    assert caught.value.code == CascadeErrorCode.BAD_CONFIG

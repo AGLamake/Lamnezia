@@ -6,6 +6,7 @@ from typing import Any
 
 from amnezia_core.cascade import DEFAULT_FAILURES
 from amnezia_core.cascade_state import CascadeState, ExitState, Limiting, RuleState
+from amnezia_core.relay import ResolverStatus
 from apps.protocols.models import CONTAINER_TITLES
 
 
@@ -49,7 +50,8 @@ class ExitHealth:
 
 @dataclass(frozen=True)
 class CascadeHealth:
-    """`error` is why the agent could not apply the last config or rules."""
+    """`error` is why the agent could not apply the last config or rules; `resolver` is the
+    status of the resolvers of the domain rules (`amnezia_core.relay.ResolverStatus`)."""
 
     guard: bool
     error: str = ""
@@ -57,6 +59,8 @@ class CascadeHealth:
     exits: tuple[ExitHealth, ...] = ()
     # The exits the balanced rules gave to the clients: by rule, then by container and address.
     shares: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
+    resolver: str = ResolverStatus.OFF
+    resolver_error: str = ""
 
     @classmethod
     def of(
@@ -71,6 +75,8 @@ class CascadeHealth:
         return cls(
             guard=state.guard,
             error=state.error,
+            resolver=state.resolver,
+            resolver_error=state.resolver_error,
             entries=tuple(
                 EntryHealth(containers[entry.number], entry.attached, entry.error)
                 for entry in state.entries
@@ -89,7 +95,13 @@ class CascadeHealth:
     @property
     def works(self) -> bool:
         """The clients of every entry go through the agent, and nothing leaks past it."""
-        return self.guard and not self.error and all(entry.attached for entry in self.entries)
+        attached = all(entry.attached for entry in self.entries)
+        return self.guard and not self.error and attached and not self.domains_off
+
+    @property
+    def domains_off(self) -> bool:
+        """The resolvers should run and do not: the domain rules match almost nothing."""
+        return self.resolver in (ResolverStatus.MISSING, ResolverStatus.FAILED)
 
     def share(self, rule: int, container: str, address: str) -> int | None:
         """The exit a balanced rule gave to this client; None until it has one."""
@@ -113,6 +125,8 @@ class CascadeHealth:
             entries=tuple(EntryHealth(**item) for item in data["entries"]),
             exits=tuple(ExitHealth(**item) for item in data["exits"]),
             shares=data.get("shares", {}),
+            resolver=data.get("resolver", ResolverStatus.OFF),
+            resolver_error=data.get("resolver_error", ""),
         )
 
 

@@ -236,3 +236,20 @@ def test_a_server_outside_a_group_copies_nothing(server: Server, admin: User) ->
     installed(server)
 
     assert copy_rules(server, user=admin) == Copied()
+
+
+def test_the_copy_takes_the_domains_of_a_rule(
+    leader: ProtocolInstance, follower: ProtocolInstance, admin: User
+) -> None:
+    CascadeRule.objects.create(
+        server=leader.server, action=RuleAction.BLOCK, everywhere=False, domains=["a.example"]
+    )
+    CascadeRule.objects.create(
+        server=follower.server, action=RuleAction.BLOCK, everywhere=False, domains=["b.example"]
+    )
+    assert rules_differ(leader.server_id, [follower.server])
+
+    copy_rules(leader.server, user=admin)
+
+    assert CascadeRule.objects.get(server=follower.server).domains == ["a.example"]
+    assert not rules_differ(leader.server_id, [follower.server])

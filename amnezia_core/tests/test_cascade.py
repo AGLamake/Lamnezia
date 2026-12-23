@@ -228,12 +228,15 @@ class TestRuleFiles:
 AGENT_MODULES = (
     "cascade",
     "cascade_balance",
+    "cascade_dns",
+    "cascade_dns_nft",
     "cascade_exits",
     "cascade_files",
     "cascade_load",
     "cascade_nft",
     "cascade_rule_nft",
     "cascade_state",
+    "domain_names",
     "errors",
     "json_fields",
 )

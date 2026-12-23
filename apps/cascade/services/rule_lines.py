@@ -48,6 +48,9 @@ class RuleLine:
         if own:
             counted = ngettext("%(count)d own network", "%(count)d own networks", own)
             parts.append(counted % {"count": own})
+        if named := len(self.rule.domains):
+            counted = ngettext("%(count)d domain", "%(count)d domains", named)
+            parts.append(counted % {"count": named})
         return ", ".join(parts)
 
     @property

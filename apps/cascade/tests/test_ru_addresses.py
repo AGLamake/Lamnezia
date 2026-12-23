@@ -89,6 +89,12 @@ def test_a_rule_with_more_networks_is_not_taken_over(server: Server, admin: User
     assert CascadeRule.objects.count() == 1
 
 
+def test_a_rule_with_domains_too_is_not_taken_over(server: Server, admin: User) -> None:
+    set_ru_mode(server, RuMode.DROP, None, user=admin)
+    CascadeRule.objects.update(domains=["example.org"])
+    assert ru_rules(server.pk) == []
+
+
 def test_an_exit_must_be_named(page: Client, server: Server) -> None:
     choose(page, server, mode="exit")
     assert not CascadeRule.objects.exists()
