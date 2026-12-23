@@ -626,6 +626,9 @@ msgstr "На ретрансляторе уже идёт другая опера�
 msgid "Another program or container listens on it, see the step log. Free the port."
 msgstr "Его слушает другая программа или контейнер, см. журнал шага. Освободите порт."
 
+msgid "Another rule takes all remaining traffic already."
+msgstr "Весь оставшийся трафик уже забирает другое правило."
+
 msgid "Another test of this server is running. Try again in a few minutes."
 msgstr "Сейчас идёт другой замер этого сервера. Попробуйте через несколько минут."
 
@@ -860,6 +863,9 @@ msgstr "Кем"
 
 msgid "By day"
 msgstr "По дням"
+
+msgid "By installing it you accept the terms of Cloudflare:"
+msgstr "Устанавливая WARP, вы принимаете условия Cloudflare:"
 
 msgid "By key"
 msgstr "По ключам"
@@ -1132,6 +1138,15 @@ msgstr "Закрывает все обращения инцидента и со�
 msgid "Cloud metadata service for VPN clients"
 msgstr "Метаданные облака для клиентов VPN"
 
+msgid "Cloudflare WARP"
+msgstr "Cloudflare WARP"
+
+msgid "Cloudflare answered the registration in WARP in an unknown way."
+msgstr "Cloudflare ответил на регистрацию в WARP в неизвестном формате."
+
+msgid "Cloudflare refused the registration in WARP."
+msgstr "Cloudflare отказал в регистрации в WARP."
+
 msgid "Code for the bot"
 msgstr "Код для бота"
 
@@ -1307,6 +1322,9 @@ msgstr "Удалить все бэкапы"
 
 msgid "Delete link"
 msgstr "Удалить ссылку"
+
+msgid "Delete or narrow the rule for all clients and all traffic, then try again."
+msgstr "Удалите или сузьте правило для всех клиентов и всего трафика и повторите."
 
 msgid "Delete the channel"
 msgstr "Удалить канал"
@@ -2017,6 +2035,9 @@ msgstr "Установка AmneziaWG группы серверов"
 msgid "Install AmneziaWG of the group on a server without a relay."
 msgstr "Установите AmneziaWG группы на сервер без ретранслятора."
 
+msgid "Install WARP"
+msgstr "Установить WARP"
+
 msgid "Install an authenticator app: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or another one."
 msgstr "Установите приложение-аутентификатор: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS или другое."
 
@@ -2025,6 +2046,9 @@ msgstr "Установить и вступить"
 
 msgid "Install anyway"
 msgstr "Всё равно установить"
+
+msgid "Install curl"
+msgstr "Установка curl"
 
 msgid "Install nftables"
 msgstr "Установка nftables"
@@ -2263,6 +2287,9 @@ msgstr "Выйти из группы"
 
 msgid "Leave the list of the server? The other owners keep it, and it disappears from your panel."
 msgstr "Выйти из списка сервера? Он останется у других владельцев и пропадёт из вашей панели."
+
+msgid "Leave the old registration at Cloudflare"
+msgstr "Прежняя регистрация остаётся в Cloudflare"
 
 #, python-format
 msgid "Leave the service peer of %(group)s for later"
@@ -2807,6 +2834,9 @@ msgstr "Сервис ботов ещё не присылал отчёт об э�
 
 msgid "No requests found."
 msgstr "Обращений не найдено."
+
+msgid "No rule of the server can take WARP as a spare exit."
+msgstr "Ни одно правило сервера не может взять WARP запасным выходом."
 
 msgid "No rule uses the exit, so no server checks it."
 msgstr "Выход не используется ни в одном правиле, поэтому серверы его не проверяют."
@@ -3445,6 +3475,18 @@ msgstr "Последние решения"
 msgid "Refund"
 msgstr "Вернуть деньги"
 
+msgid "Register again"
+msgstr "Зарегистрировать заново"
+
+msgid "Register in Cloudflare WARP"
+msgstr "Регистрация в Cloudflare WARP"
+
+msgid "Register in Cloudflare WARP again"
+msgstr "Повторная регистрация в Cloudflare WARP"
+
+msgid "Register in WARP again? The open connections through it break."
+msgstr "Зарегистрировать WARP заново? Открытые через него соединения прервутся."
+
 msgid "Registered"
 msgstr "Зарегистрирован"
 
@@ -3708,6 +3750,18 @@ msgstr "Строк"
 msgid "Rows per page"
 msgstr "Строк на странице"
 
+#, python-format
+msgid "Rule %(number)d goes through WARP when its exits fail."
+msgstr "Правило %(number)d идёт через WARP, когда его выходы не работают."
+
+#, python-format
+msgid "Rule %(number)d has WARP already."
+msgstr "В правиле %(number)d уже есть WARP."
+
+#, python-format
+msgid "Rule %(number)d is left as it is: it shares its clients or is full."
+msgstr "Правило %(number)d не изменено: оно распределяет клиентов или в нём нет места."
+
 msgid "Rules"
 msgstr "Правила"
 
@@ -3811,6 +3865,12 @@ msgstr "Разделы"
 
 msgid "Security"
 msgstr "Безопасность"
+
+msgid "See the step log for the code. After many attempts wait an hour and try again."
+msgstr "Код ответа — в журнале шага. После многих попыток подождите час и повторите."
+
+msgid "See the step log; install the package `curl` by hand and try again."
+msgstr "Посмотрите журнал шага; установите пакет `curl` вручную и повторите."
 
 msgid "See the step log; install the package `nftables` by hand and try again."
 msgstr "Посмотрите журнал шага; установите пакет `nftables` вручную и повторите."
@@ -3946,8 +4006,14 @@ msgstr "Включение защиты от утечек"
 msgid "Set the port of the group in the protocol settings of the server, then join."
 msgstr "Установите порт группы в настройках протокола сервера, затем вступайте."
 
+msgid "Set the rules"
+msgstr "Настройка правил"
+
 msgid "Set the subnet of the group in the protocol settings of the server, then join."
 msgstr "Установите подсеть группы в настройках протокола сервера, затем вступайте."
+
+msgid "Set up Cloudflare WARP as a cascade exit"
+msgstr "Настройка Cloudflare WARP как выхода каскада"
 
 msgid "Settings"
 msgstr "Настройки"
@@ -4307,6 +4373,9 @@ msgstr "Замеров"
 
 msgid "Thank you! The staff will review your suggestion."
 msgstr "Спасибо! Персонал рассмотрит ваше предложение."
+
+msgid "That needs a rule through other exits, with fewer than five of them and without sharing the clients. Add one, then try again."
+msgstr "Нужно правило через другие выходы: меньше пяти выходов и без распределения клиентов. Добавьте его и повторите."
 
 msgid "The Amnezia app calls AmneziaWG 2.0 outdated and offers to reinstall the container, which removes all its clients. Move it to 3.1 here instead: the keys stay."
 msgstr "Приложение Amnezia называет AmneziaWG 2.0 устаревшим и предлагает переустановить контейнер, а это удаляет всех его клиентов. Вместо этого переведите его на 3.1 здесь: ключи сохранятся."
@@ -5061,6 +5130,9 @@ msgstr "Контейнер протокола удалён с сервера."
 msgid "The protocol of the exit is removed from its server."
 msgstr "Протокол выхода удалён с его сервера."
 
+msgid "The provider may block api.cloudflareclient.com. Try again later, or make a WARP config for WireGuard elsewhere and import it as an exit."
+msgstr "Провайдер может блокировать api.cloudflareclient.com. Повторите позже или создайте конфиг WARP для WireGuard в другом месте и импортируйте его как выход."
+
 msgid "The quarantine has ended: nothing to do."
 msgstr "Карантин уже окончен: делать нечего."
 
@@ -5227,6 +5299,10 @@ msgstr "Роль изменена."
 msgid "The rule for %(address)s is not at work: the address may be gone from the server. Until it is back, the clients go out from the main address."
 msgstr "Правило для %(address)s не работает: возможно, адрес пропал с сервера. Пока он не вернётся, клиенты выходят с основного адреса."
 
+#, python-format
+msgid "The rule for WARP is number %(number)d."
+msgstr "Правило для WARP — номер %(number)d."
+
 msgid "The rule is deleted."
 msgstr "Правило удалено."
 
@@ -5264,6 +5340,9 @@ msgstr "Сервер отвечает."
 
 msgid "The server becomes the leading one: keys of the group are issued on it, and the current leading server may then leave. The panel first checks that the server is a clone of the group. Continue?"
 msgstr "Сервер станет ведущим: ключи группы будут выдаваться на нём, а текущий ведущий сможет выйти. Сначала панель проверит, что сервер — клон группы. Продолжить?"
+
+msgid "The server cannot reach Cloudflare to register in WARP."
+msgstr "Сервер не может связаться с Cloudflare для регистрации в WARP."
 
 msgid "The server connects to port 443 of every address of its /24, a few at a time and with a pause. Only that /24 is touched, but the hoster may take it for a port scan and send a complaint."
 msgstr "Сервер подключается к порту 443 каждого адреса своей /24, по несколько сразу и с паузой. Затрагивается только эта /24, но хостер может принять это за сканирование портов и прислать жалобу."
@@ -5407,6 +5486,9 @@ msgstr "Ссылка для входа неверна, уже использов
 
 msgid "The signature of the release is not valid for the keys of this version."
 msgstr "Подпись релиза не подходит к ключам этой версии."
+
+msgid "The sites see an address of Cloudflare instead of the server. While WARP does not work, its traffic is blocked and does not go straight out."
+msgstr "Сайты видят адрес Cloudflare вместо адреса сервера. Пока WARP не работает, его трафик блокируется и не идёт напрямую."
 
 msgid "The staff member has as many users as allowed."
 msgstr "У сотрудника уже столько пользователей, сколько разрешено."
@@ -5711,6 +5793,9 @@ msgstr[0] "Попробуйте снова через %(minutes)s минуту."
 msgstr[1] "Попробуйте снова через %(minutes)s минуты."
 msgstr[2] "Попробуйте снова через %(minutes)s минут."
 
+msgid "Try again later. If it repeats, Cloudflare has changed the service: update the panel."
+msgstr "Повторите позже. Если ошибка повторяется, Cloudflare изменил сервис: обновите панель."
+
 msgid "Turn off"
 msgstr "Выключить"
 
@@ -5901,6 +5986,10 @@ msgstr "Версии"
 
 msgid "View"
 msgstr "Просмотр"
+
+#, python-format
+msgid "WARP is reached at %(address)s."
+msgstr "Адрес WARP: %(address)s."
 
 msgid "Wait for it to finish, see the operations page, then try again."
 msgstr "Дождитесь её окончания на странице операций и повторите."
@@ -6376,6 +6465,9 @@ msgstr "создан"
 
 msgid "created by"
 msgstr "создал"
+
+msgid "curl could not be installed on the server."
+msgstr "Не удалось установить curl на сервер."
 
 msgid "current"
 msgstr "текущий"
@@ -6901,6 +6993,9 @@ msgstr "on — интерфейс склеивает пакеты; off — об�
 msgid "online"
 msgstr "онлайн"
 
+msgid "only add the exit, no rules"
+msgstr "только добавить выход, без правил"
+
 msgid "only notify"
 msgstr "только уведомить"
 
@@ -7225,6 +7320,9 @@ msgstr "список сайтов приложения Amnezia (JSON)"
 msgid "source"
 msgstr "источник"
 
+msgid "spare exit of the rules"
+msgstr "запасной выход в правилах"
+
 msgid "speed limit, Mbit/s"
 msgstr "ограничение скорости, Мбит/с"
 
@@ -7414,6 +7512,9 @@ msgstr "трафик"
 #, python-format
 msgid "traffic goes to %(server)s"
 msgstr "трафик идёт на %(server)s"
+
+msgid "traffic no other rule takes"
+msgstr "трафик, который не забрали другие правила"
 
 msgid "traffic of an exit by day"
 msgstr "трафик выхода за день"

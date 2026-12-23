@@ -7,9 +7,10 @@ from typing import Any
 from django import template
 
 from apps.cascade.forms import ExitImportForm, ExitProxyForm
-from apps.cascade.models import CascadeAgent, Exit, ExitPeer
+from apps.cascade.models import CascadeAgent, Exit, ExitKind, ExitPeer
 from apps.cascade.services.exits import exit_candidates
 from apps.cascade.services.rule_lines import server_lines
+from apps.cascade.services.warp_rules import WarpMode
 
 register = template.Library()
 
@@ -34,12 +35,15 @@ class ExitRow:
 
 @register.inclusion_tag("cascade/_exits.html", takes_context=True)
 def cascade_exits(context: template.Context, agent: CascadeAgent) -> dict[str, Any]:
-    """Every exit of the panel and the forms that add one."""
+    """The exits the server may use and the forms that add one."""
     peers = {peer.exit_id: peer for peer in agent.exit_peers.select_related("exit__instance")}
-    exits = Exit.objects.select_related("instance__server")
+    exits = Exit.objects.offered_to(agent.server_id).select_related("instance__server")
+    warp = any(way.kind == ExitKind.WARP for way in exits)
     return {
         "csrf_token": context.get("csrf_token"),
         "server": agent.server,
+        "warp": warp,
+        "warp_modes": [mode for mode in WarpMode if not (warp and mode == WarpMode.ADD)],
         "rows": [ExitRow(way, peers.get(way.pk), _leads_to(way, agent.server_id)) for way in exits],
         "candidates": exit_candidates(agent.server),
         "form": ExitImportForm(auto_id="exit_%s"),

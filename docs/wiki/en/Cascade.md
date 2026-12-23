@@ -36,7 +36,7 @@ attention** and comes as [notifications](Notifications.md#events-and-routing).
 ## Exits
 
 Once the cascade is installed, its section has the list **Exits**, shared by all servers of the
-panel. There are three ways to add an exit.
+panel. There are four ways to add an exit.
 
 - **A server of the panel.** Choose AmneziaWG or WireGuard on another server and press **Make it an
   exit**. The panel adds a service peer to that server; the Amnezia app shows it among the clients
@@ -52,6 +52,8 @@ panel. There are three ways to add an exit.
   if the proxy asks for them. The panel keeps them encrypted and never shows them again; on the
   cascade server they are in files that only root reads. SOCKS5 itself encrypts nothing: the login,
   the password and the addresses of the sites are visible on the way to the proxy.
+- **Cloudflare WARP.** The server goes out through the network of Cloudflare, and the sites see its
+  address. How to install it is [below](#cloudflare-warp).
 
 UDP goes through a proxy only if the proxy supports it. The agent checks this itself, apart from
 whether the proxy works. A proxy without UDP still serves the other traffic, and with UDP the agent
@@ -70,6 +72,49 @@ exit that a rule uses is not removed. If the exit server does not answer, there 
 **Remove from the panel only**: the peers stay on that server, delete them later in the Amnezia app.
 
 Do not send two servers with the cascade through each other: the traffic would go in circles.
+
+### Cloudflare WARP
+
+Choose a mode in **Cloudflare WARP** and press **Install WARP**. The panel registers the server in
+WARP and adds the exit "WARP" with the name of the server; no account is needed. By installing WARP
+you accept the [terms of Cloudflare](https://www.cloudflare.com/application/terms/). Each server has
+its own registration, and only that server can use the exit. Nothing is installed on the server but
+`curl`, if it is missing.
+
+| Mode | What the panel does |
+| --- | --- |
+| **only add the exit, no rules** | You make the rules yourself. |
+| **all traffic** | Puts a rule for all clients and all traffic through WARP first. The rules below it have no effect. |
+| **traffic no other rule takes** | Puts the same rule last. If another rule already takes all the remaining traffic, the panel asks you to delete or narrow it. |
+| **spare exit of the rules** | Adds WARP as the last exit to the rules that go through other exits. Rules that share their clients or have five exits are not changed. |
+
+You can change the mode later: choose another one and press **Apply**. The mode "spare exit" keeps
+the rule made by "all traffic" or "traffic no other rule takes" but moves it to the end; delete it if
+you do not need it.
+
+**While WARP does not work, its traffic is blocked** and does not go out with the address of the
+server, neither after a failure nor before the first check. With the spare exit the order is: the
+exits of the rule → WARP → block. That includes the rules that went straight out on a failure before.
+You can choose otherwise in the rule itself.
+
+- **Register again** changes the registration and keeps the rules. Press it if WARP stopped working
+  while other exits work.
+- **Remove the exit** takes WARP out of the panel and deletes the registration at Cloudflare. Take it
+  out of the rules first. If the server or Cloudflare does not answer, the registration stays at
+  Cloudflare; that does no harm to the server.
+
+The registration uses an undocumented API, that of the WARP app, so Cloudflare may change it.
+
+**If the server cannot register**, make a WARP config for WireGuard elsewhere, for example with
+[wgcf](https://github.com/ViRb3/wgcf), and paste it into **Import an exit**.
+
+**If the provider blocks WireGuard to Cloudflare**, the exit is shown as not working. Then run a WARP
+client for the MASQUE protocol with a SOCKS5 proxy yourself, for example
+[usque](https://github.com/Diniboy1123/usque), and add it as a [SOCKS5 proxy](#exits). The panel does
+not install it.
+
+WARP is only for the AmneziaWG and WireGuard clients. The traffic of XRay clients does not go through
+it.
 
 ### State of the exits
 

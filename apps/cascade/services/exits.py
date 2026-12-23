@@ -1,5 +1,5 @@
 """Creating and removing exits: through a panel server with a service peer, by a client config of
-someone else's server, or through a SOCKS5 proxy."""
+someone else's server, or through a SOCKS5 proxy. Cloudflare WARP is set up in warp.py."""
 
 import json
 from itertools import count
@@ -53,7 +53,7 @@ def create_managed(
     if instance is None:
         raise CascadeError(CascadeErrorCode.EXIT_TAKEN, str(instance_id))
     way = Exit.objects.create(
-        name=_free_name(instance.server.name), kind=ExitKind.MANAGED, instance=instance
+        name=free_name(instance.server.name), kind=ExitKind.MANAGED, instance=instance
     )
     return start_place(agent, way, user=user, ip=ip)
 
@@ -86,9 +86,10 @@ def remove_exit(
     server: Server, way: Exit, *, user: User, ip: str | None = None, forget: bool = False
 ) -> Operation | None:
     """Remove the exit: through a panel server by an operation that takes its service peers off,
-    any other at once. `forget` leaves the peers on a server that does not answer."""
+    WARP by one that ends its registration, any other at once. `forget` leaves the peers on a
+    server that does not answer."""
     check_unused(way)
-    if way.instance is not None:
+    if way.instance is not None or way.kind == ExitKind.WARP:
         return _start(REMOVE_EXIT_KIND, server, way, user=user, ip=ip, forget=forget)
     audit.log(REMOVE_EXIT_KIND, actor=user, target=way, ip=ip)
     delete_exit(way)
@@ -105,7 +106,7 @@ def _start(
     return operation
 
 
-def _free_name(name: str) -> str:
+def free_name(name: str) -> str:
     """The name of the server, numbered when an exit has it already."""
     name = name[:_NAME_LENGTH]
     taken = set(Exit.objects.filter(name__startswith=name).values_list("name", flat=True))

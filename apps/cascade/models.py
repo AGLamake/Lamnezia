@@ -112,6 +112,13 @@ class ExitKind(models.TextChoices):
     MANAGED = "managed", _("server of the panel")
     AWG_CONFIG = "awg_config", _("AmneziaWG by a client config")
     SOCKS5 = "socks5", _("SOCKS5 proxy")
+    WARP = "warp", _("Cloudflare WARP")
+
+
+class ExitQuerySet(models.QuerySet["Exit"]):
+    def offered_to(self, server_id: int) -> "ExitQuerySet":
+        """The exits the rules of the server may name: not the WARP of another server."""
+        return self.filter(models.Q(server=None) | models.Q(server=server_id))
 
 
 class Exit(models.Model):
@@ -130,9 +137,20 @@ class Exit(models.Model):
         null=True,
         blank=True,
     )
+    # The only server that uses a WARP exit: its registration has one key, and two servers with the
+    # same key would cut each other off. Any other exit has none.
+    server = models.OneToOneField(
+        "servers.Server",
+        verbose_name=_("server"),
+        on_delete=models.CASCADE,
+        related_name="warp_exit",
+        null=True,
+        blank=True,
+    )
     host = models.CharField(_("host"), max_length=253, blank=True)
     port = models.PositiveIntegerField(_("port"), null=True, blank=True)
-    # JSON of `AwgExit.to_dict` or `SocksExit.to_dict` (amnezia_core/cascade_exits.py).
+    # JSON of `AwgExit.to_dict` or `SocksExit.to_dict` (amnezia_core/cascade_exits.py); a WARP exit
+    # has its registration there too (services/warp_api.py).
     settings = EncryptedTextField(_("settings"), blank=True)
     enabled = models.BooleanField(_("enabled"), default=True)
     # Bytes both ways, through all servers together.
@@ -156,6 +174,8 @@ class Exit(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(cascade_exits.MAX_SPEED)],
         help_text=_("Each way, on each server with the cascade. Empty: no limit."),
     )
+
+    objects = ExitQuerySet.as_manager()
 
     class Meta:
         verbose_name = _("exit")
@@ -208,6 +228,8 @@ class Exit(models.Model):
     def to_core_for(self, server_id: int) -> cascade_exits.Exit:
         """The exit as the agent of the server gets it: through a panel server each agent goes as
         a peer of its own. CascadeFormatError if the agent would not take it."""
+        if self.server_id not in (None, server_id):
+            raise CascadeFormatError(f"The exit {self} belongs to another server.")
         if self.instance is None:
             return self.to_core()
         if self.instance.server_id == server_id:
@@ -429,7 +451,8 @@ class RuleExit(models.Model):
     """An exit of a rule and its turn there. An exit a rule uses is not deleted."""
 
     rule = models.ForeignKey(CascadeRule, on_delete=models.CASCADE, related_name="steps")
-    exit = models.ForeignKey(Exit, on_delete=models.PROTECT, related_name="steps")
+    # Not PROTECT: with its server a WARP exit goes together with the rules that use it.
+    exit = models.ForeignKey(Exit, on_delete=models.RESTRICT, related_name="steps")
     position = models.PositiveSmallIntegerField(_("position"), default=0)
 
     class Meta:

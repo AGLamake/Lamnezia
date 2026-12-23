@@ -20,6 +20,12 @@ class CascadeErrorCode(StrEnum):
     EXIT_IN_USE = "cascade_exit_in_use"
     EXIT_REMOVED = "cascade_exit_removed"
     EXIT_SUBNET = "cascade_exit_subnet"
+    WARP_NO_CURL = "cascade_warp_no_curl"
+    WARP_UNREACHABLE = "cascade_warp_unreachable"
+    WARP_REFUSED = "cascade_warp_refused"
+    WARP_ANSWER = "cascade_warp_answer"
+    WARP_REST_TAKEN = "cascade_warp_rest_taken"
+    WARP_NO_RULES = "cascade_warp_no_rules"
 
 
 CASCADE_ERRORS: dict[CascadeErrorCode, ErrorDescription] = {
@@ -80,6 +86,36 @@ CASCADE_ERRORS: dict[CascadeErrorCode, ErrorDescription] = {
     CascadeErrorCode.EXIT_SUBNET: ErrorDescription(
         _("The exit server has another client subnet than the panel knows."),
         _("Import the protocol of that server again, then try again."),
+    ),
+    CascadeErrorCode.WARP_NO_CURL: ErrorDescription(
+        _("curl could not be installed on the server."),
+        _("See the step log; install the package `curl` by hand and try again."),
+    ),
+    CascadeErrorCode.WARP_UNREACHABLE: ErrorDescription(
+        _("The server cannot reach Cloudflare to register in WARP."),
+        _(
+            "The provider may block api.cloudflareclient.com. Try again later, or make a WARP "
+            "config for WireGuard elsewhere and import it as an exit."
+        ),
+    ),
+    CascadeErrorCode.WARP_REFUSED: ErrorDescription(
+        _("Cloudflare refused the registration in WARP."),
+        _("See the step log for the code. After many attempts wait an hour and try again."),
+    ),
+    CascadeErrorCode.WARP_ANSWER: ErrorDescription(
+        _("Cloudflare answered the registration in WARP in an unknown way."),
+        _("Try again later. If it repeats, Cloudflare has changed the service: update the panel."),
+    ),
+    CascadeErrorCode.WARP_REST_TAKEN: ErrorDescription(
+        _("Another rule takes all remaining traffic already."),
+        _("Delete or narrow the rule for all clients and all traffic, then try again."),
+    ),
+    CascadeErrorCode.WARP_NO_RULES: ErrorDescription(
+        _("No rule of the server can take WARP as a spare exit."),
+        _(
+            "That needs a rule through other exits, with fewer than five of them and without "
+            "sharing the clients. Add one, then try again."
+        ),
     ),
 }
 

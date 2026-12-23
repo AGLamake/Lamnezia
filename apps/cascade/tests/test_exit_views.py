@@ -64,7 +64,7 @@ def test_the_card_offers_the_other_servers_and_makes_one_an_exit(
     operation = Operation.objects.get(kind=PLACE_KIND)
     assert response["Location"] == reverse("operations:detail", args=[operation.pk])
     text = card(signed, server)
-    assert "<option" not in text
+    assert "exit_instance" not in text
     assert "no service peer for this server yet" in text
 
 

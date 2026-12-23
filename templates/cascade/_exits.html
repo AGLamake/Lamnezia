@@ -11,6 +11,11 @@
           {% csrf_token %}<button type="submit" class="btn btn-secondary">{% if row.placed %}{% translate "Put the peer again" %}{% else %}{% translate "Add the peer" %}{% endif %}</button>
         </form>
       {% endif %}
+      {% if row.exit.server_id %}
+        <form method="post" action="{% url 'cascade:warp-renew' server.pk %}" data-confirm="{% translate "Register in WARP again? The open connections through it break." %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Register again" %}</button>
+        </form>
+      {% endif %}
       <form method="post" action="{% url 'cascade:exit-remove' server.pk row.exit.pk %}" data-confirm="{% translate "Remove the exit? Its service peers are taken off the exit server too." %}">
         {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Remove the exit" %}</button>
       </form>
@@ -32,6 +37,17 @@
       <button type="submit" class="btn btn-secondary">{% translate "Make it an exit" %}</button>
     </form>
   {% endif %}
+  <form method="post" action="{% url 'cascade:warp' server.pk %}" class="space-y-2">
+    {% csrf_token %}
+    <div class="flex flex-wrap items-end gap-2">
+      <div>
+        <label for="warp_mode" class="label">{% translate "Cloudflare WARP" %}</label>
+        <select id="warp_mode" name="mode" class="input">{% for mode in warp_modes %}<option value="{{ mode.value }}">{{ mode.label }}</option>{% endfor %}</select>
+      </div>
+      <button type="submit" class="btn btn-secondary">{% if warp %}{% translate "Apply" %}{% else %}{% translate "Install WARP" %}{% endif %}</button>
+    </div>
+    <p class="help-text">{% translate "The sites see an address of Cloudflare instead of the server. While WARP does not work, its traffic is blocked and does not go straight out." %}{% if not warp %} {% translate "By installing it you accept the terms of Cloudflare:" %} <a href="https://www.cloudflare.com/application/terms/" class="link" target="_blank" rel="noopener noreferrer">cloudflare.com</a>{% endif %}</p>
+  </form>
   <form method="post" action="{% url 'cascade:exit-import' server.pk %}" enctype="multipart/form-data" class="space-y-2">
     {% csrf_token %}
     {{ form.name.as_field_group }}

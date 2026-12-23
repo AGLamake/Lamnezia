@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   differ and notifies with `cascade_down`, `cascade_up`, `cascade_settings_differ` and
   `cascade_settings_match`. Without rules the clients go straight out.
 
+- **Cloudflare WARP as a cascade exit**: one button registers the server in WARP and sends through it
+  all traffic, the traffic no other rule takes, or the traffic of the rules whose exits fail. While
+  WARP does not work, its traffic is blocked instead of going straight out. XRay clients are not
+  covered.
+
 - **Sharing and limits of the cascade exits**: a rule can share its clients among several exits: a new
   client goes to the least loaded one and stays there. An exit can have a limit of traffic per month,
   which switches it off or only notifies with `cascade_exit_limit`, and a speed limit.

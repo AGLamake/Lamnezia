@@ -3,7 +3,7 @@
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.cascade.models import CascadeAgent, Exit
+from apps.cascade.models import CascadeAgent, Exit, ExitKind
 from apps.cascade.services.deployment import (
     INSTALL_KIND,
     REMOVE_KIND,
@@ -12,6 +12,8 @@ from apps.cascade.services.deployment import (
 )
 from apps.cascade.services.exit_peers import ExitPeers
 from apps.cascade.services.exits import PLACE_KIND, REMOVE_EXIT_KIND
+from apps.cascade.services.warp import RENEW_WARP_KIND, WARP_KIND, WarpSetup, server_of
+from apps.cascade.services.warp_rules import WarpMode
 from apps.operations.services.context import OperationContext
 from apps.operations.services.registry import operations
 
@@ -47,14 +49,32 @@ def place_exit(ctx: OperationContext) -> None:
 @operations.register(REMOVE_EXIT_KIND, gettext_lazy("Remove a cascade exit"))
 def remove_exit(ctx: OperationContext) -> None:
     way = _exit(ctx)
-    if way is not None:
+    if way is None:
+        return
+    if way.kind == ExitKind.WARP:
+        WarpSetup(server_of(way), ctx).remove(way)
+    else:
         ExitPeers(way, ctx).remove(forget=ctx.params["forget"])
+
+
+@operations.register(WARP_KIND, gettext_lazy("Set up Cloudflare WARP as a cascade exit"))
+def set_up_warp(ctx: OperationContext) -> None:
+    agent = _agent(ctx)
+    if agent is not None:
+        WarpSetup(agent.server, ctx).set_up(WarpMode(ctx.params["mode"]))
+
+
+@operations.register(RENEW_WARP_KIND, gettext_lazy("Register in Cloudflare WARP again"))
+def renew_warp(ctx: OperationContext) -> None:
+    way = _exit(ctx)
+    if way is not None:
+        WarpSetup(server_of(way), ctx).renew(way)
 
 
 def _exit(ctx: OperationContext) -> Exit | None:
     """None when the exit was removed before the operation started."""
     with ctx.step(_("Find the exit")):
-        exits = Exit.objects.select_related("instance__server")
+        exits = Exit.objects.select_related("instance__server", "server")
         way = exits.filter(pk=ctx.params["exit_id"]).first()
         if way is None:
             ctx.log(_("The exit is no longer in the panel: nothing to do."))

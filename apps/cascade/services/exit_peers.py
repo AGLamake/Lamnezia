@@ -9,7 +9,7 @@ from contextlib import ExitStack, contextmanager
 from ipaddress import IPv4Address, IPv4Network
 
 from django.db import transaction
-from django.db.models import ProtectedError
+from django.db.models import RestrictedError
 from django.utils.translation import gettext as _
 
 from amnezia_core.containers import WG_CONTAINERS
@@ -112,7 +112,7 @@ def delete_exit(way: Exit) -> None:
     try:
         with transaction.atomic():
             way.delete()
-    except ProtectedError as error:
+    except RestrictedError as error:
         raise CascadeError(CascadeErrorCode.EXIT_IN_USE, str(way)) from error
 
 

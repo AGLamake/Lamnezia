@@ -2,7 +2,7 @@
 import and remove the exits."""
 
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext as _
 from django.views import View
@@ -14,6 +14,8 @@ from apps.cascade.forms import ExitForm, ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
 from apps.cascade.services.exits import create_managed, remove_exit, save_exit, start_place
+from apps.cascade.services.warp import start_renewal, start_setup
+from apps.cascade.services.warp_rules import WarpMode
 from apps.operations.models import Operation
 from apps.servers.models import Server
 
@@ -113,6 +115,23 @@ class ExitRemoveView(CascadeCardView):
                 self.request, _("The exit “%(name)s” is removed.") % {"name": way.name}
             )
         return operation
+
+
+class WarpView(CascadeCardView):
+    """Set up WARP on the server, or choose another traffic for it."""
+
+    def act(self, server: Server, **kwargs: int) -> Operation:
+        chosen = self.request.POST.get("mode", "")
+        if chosen not in WarpMode:
+            raise Http404
+        agent = _agent_of(server)
+        return start_setup(agent, WarpMode(chosen), user=self.member, ip=self.client_ip)
+
+
+class WarpRenewView(CascadeCardView):
+    def act(self, server: Server, **kwargs: int) -> Operation:
+        way = get_object_or_404(Exit, server=server)
+        return start_renewal(way, user=self.member, ip=self.client_ip)
 
 
 def _agent_of(server: Server) -> CascadeAgent:

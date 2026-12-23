@@ -17,6 +17,8 @@ from apps.cascade.views import (
     ExitPlaceView,
     ExitProxyView,
     ExitRemoveView,
+    WarpRenewView,
+    WarpView,
 )
 
 app_name = "cascade"
@@ -35,6 +37,8 @@ urlpatterns = [
     path("<int:pk>/exits/add/", ExitCreateView.as_view(), name="exit-add"),
     path("<int:pk>/exits/import/", ExitImportView.as_view(), name="exit-import"),
     path("<int:pk>/exits/proxy/", ExitProxyView.as_view(), name="exit-proxy"),
+    path("<int:pk>/exits/warp/", WarpView.as_view(), name="warp"),
+    path("<int:pk>/exits/warp/renew/", WarpRenewView.as_view(), name="warp-renew"),
     path("<int:pk>/exits/<int:exit_id>/place/", ExitPlaceView.as_view(), name="exit-place"),
     path("<int:pk>/exits/<int:exit_id>/remove/", ExitRemoveView.as_view(), name="exit-remove"),
 ]

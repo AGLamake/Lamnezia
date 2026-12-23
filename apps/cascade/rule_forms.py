@@ -12,7 +12,7 @@ from amnezia_core.containers import WG_CONTAINERS
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.split_lists import SourceFormat, SplitListError
 from apps.cascade.models import CascadeRule, Exit, FailurePolicy, RuleAction, RuleAudience
-from apps.cascade.services.rules import RuleDraft
+from apps.cascade.services.rules import MAX_EXITS, RuleDraft
 from apps.core.fields import http_url
 from apps.keys.models import AccessKey, KeyStatus
 from apps.netlists.models import ListFormat, ListKind, NetworkList
@@ -20,7 +20,7 @@ from apps.plans.models import Plan
 from apps.protocols.models import ProtocolInstance
 from apps.servers.models import Server
 
-EXIT_FIELDS = tuple(f"exit_{number}" for number in range(1, 6))
+EXIT_FIELDS = tuple(f"exit_{number}" for number in range(1, MAX_EXITS + 1))
 _EVERYWHERE = "all"
 _CHOSEN = "chosen"
 _WHERE = ((_EVERYWHERE, _("all traffic")), (_CHOSEN, _("chosen networks")))
@@ -107,7 +107,7 @@ class RuleForm(forms.Form):
         super().__init__(*args, **kwargs)
         self._server = server
         self.fields["keys"].queryset = _keys_of(server)  # type: ignore[attr-defined]
-        exits = Exit.objects.exclude(instance__server=server)
+        exits = Exit.objects.offered_to(server.pk).exclude(instance__server=server)
         for number, name in enumerate(EXIT_FIELDS, start=1):
             label = _("Exit") if number == 1 else _("Next exit %(number)d") % {"number": number}
             self.fields[name] = forms.ModelChoiceField(exits, label=label, required=False)
