@@ -33,6 +33,14 @@
   <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
 </form>
 
+{% if cascade_lines %}
+  <section id="plan-cascade" class="card space-y-2">
+    <h2 class="font-medium">{% translate "Cascade rules for this plan" %}</h2>
+    <ul class="space-y-1">
+      {% for line in cascade_lines %}<li><a href="{% url 'cascade:rule-edit' line.rule.server_id line.rule.pk %}" class="hover:underline">{{ line.rule.server.name }}, {% blocktranslate with number=line.number %}rule {{ number }}{% endblocktranslate %}</a>: {{ line.where }} → {{ line.outcome }}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
 {% if staff_block %}{% include "accounts/staff/_block.html" with block=staff_block %}{% endif %}
 
 {% if plan %}

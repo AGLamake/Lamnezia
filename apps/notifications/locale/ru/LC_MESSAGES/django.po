@@ -78,6 +78,12 @@ msgstr "Каскад снова отвечает"
 msgid "Cascade agent does not answer"
 msgstr "Каскад не отвечает"
 
+msgid "Cascade exit does not work"
+msgstr "Выход каскада не работает"
+
+msgid "Cascade exit works again"
+msgstr "Выход каскада снова работает"
+
 msgid "Cascade has other settings"
 msgstr "В каскаде другие настройки"
 
@@ -560,12 +566,20 @@ msgid "The body is signed with it in the X-Lamnezia-Signature header."
 msgstr "Им подписывается тело запроса в заголовке X-Lamnezia-Signature."
 
 #, python-brace-format
+msgid "The cascade on the server {server} ({host}) cannot reach the internet through the exit {exit} since {since}. The clients go on as their rules say for a failed exit."
+msgstr "Каскад на сервере {server} ({host}) не может выйти в интернет через выход {exit} с {since}. Трафик клиентов идёт так, как правила велят при отказе выхода."
+
+#, python-brace-format
 msgid "The cascade on the server {server} ({host}) has other settings than the panel wrote: clients may go out through another exit. The panel writes its settings again at once; the server card lists the files that differ."
 msgstr "У каскада на сервере {server} ({host}) не те настройки, что записала панель: клиенты могут выходить через другой выход. Панель сразу записывает свои настройки заново; отличающиеся файлы перечислены на странице сервера."
 
 #, python-brace-format
 msgid "The cascade on the server {server} ({host}) has the settings the panel wrote again."
 msgstr "У каскада на сервере {server} ({host}) снова настройки, записанные панелью."
+
+#, python-brace-format
+msgid "The cascade on the server {server} ({host}) reaches the internet through the exit {exit} again. It had not worked since {since}."
+msgstr "Каскад на сервере {server} ({host}) снова выходит в интернет через выход {exit}. Выход не работал с {since}."
 
 msgid "The channel is deleted."
 msgstr "Канал удалён."
@@ -1014,6 +1028,14 @@ msgstr "{server}: в каскаде другие настройки"
 #, python-brace-format
 msgid "{server}: the cascade settings match again"
 msgstr "{server}: настройки каскада снова совпали"
+
+#, python-brace-format
+msgid "{server}: the exit {exit} does not work"
+msgstr "{server}: выход {exit} не работает"
+
+#, python-brace-format
+msgid "{server}: the exit {exit} works again"
+msgstr "{server}: выход {exit} снова работает"
 
 #, python-brace-format
 msgid ""

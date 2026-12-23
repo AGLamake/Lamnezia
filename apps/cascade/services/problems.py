@@ -39,6 +39,11 @@ def _problem(agent: CascadeAgent) -> CascadeProblem | None:
     elif agent.mismatch_stays:
         level, kind = "warning", "mismatch"
         text = _("Cascade on %(name)s: other settings stay after the panel wrote them again") % name
+    elif state is not None and state.exits_down:
+        names = ", ".join(way.name for way in state.exits_down)
+        numbers = "-".join(str(way.number) for way in state.exits_down)
+        level, kind = "warning", f"exit-{numbers}"
+        text = _("Cascade on %(name)s: exits do not work: %(exits)s") % {**name, "exits": names}
     else:
         return None
     return CascadeProblem(agent.server_id, level, text, f"cascade-{kind}:{agent.pk}")

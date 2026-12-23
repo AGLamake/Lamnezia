@@ -45,6 +45,7 @@
       <div><dt>{% translate "Owner" %}</dt><dd>{% if key.user and can_users %}<a href="{% url 'dashboard:user' key.user.pk %}" class="hover:underline">{{ key.user }}</a>{% else %}{{ key.user|default:"—" }}{% endif %}</dd></div>
       <div><dt>{% translate "Server" %}</dt><dd>{{ instance_title }}</dd></div>
       <div><dt>{% translate "IP address" %}</dt><dd class="font-mono">{{ key.client_ip|default:"—" }}</dd></div>
+      {% if cascade_route %}<div id="key-exit"><dt>{% translate "Exit" %}</dt><dd>{% for line in cascade_route.lines %}<span class="block">{{ line.where }}: <a href="{% url 'cascade:rule-edit' line.rule.server_id line.rule.pk %}" class="hover:underline">{{ line.outcome }}</a></span>{% endfor %}{% if cascade_route.rest %}<span class="block">{% if cascade_route.lines %}{% translate "the rest: straight out" %}{% else %}{% translate "straight out" %}{% endif %}</span>{% endif %}</dd></div>{% endif %}
       <div><dt>{% translate "Created" %}</dt><dd>{{ key.created_at|date:"SHORT_DATETIME_FORMAT" }}</dd></div>
       <div><dt>{% translate "First viewed by the owner" %}</dt><dd>{{ key.first_viewed_at|date:"SHORT_DATETIME_FORMAT"|default:"—" }}</dd></div>
       <div><dt>{% translate "Public key" %}</dt><dd class="w-full break-all text-left font-mono text-xs sm:w-auto sm:text-right">{{ key.public_key }}</dd></div>

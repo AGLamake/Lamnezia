@@ -14,6 +14,7 @@
 | **Features** | **Возможности** |
 | [Servers and import](en/Servers-and-import.md) | [Серверы и импорт](ru/Servers-and-import.md) |
 | [Server groups and relay](en/Server-groups.md) | [Группы серверов и ретранслятор](ru/Server-groups.md) |
+| [Cascade](en/Cascade.md) | [Каскад](ru/Cascade.md) |
 | [Protocols](en/Protocols.md) | [Протоколы](ru/Protocols.md) |
 | [Ports](en/Ports.md) | [Порты](ru/Ports.md) |
 | [Keys](en/Keys.md) | [Ключи](ru/Keys.md) |

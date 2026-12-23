@@ -81,6 +81,8 @@
 | `cascade_up` | Панель снова читает состояние агента каскада после сбоя (`cascade_down`). Один раз за сбой, даже если `cascade_down` не получил ни один канал. | `server`, `host`, `last_seen` — время последнего чтения до сбоя или пустая строка |
 | `cascade_settings_differ` | Файлы агента каскада отличаются от записанных панелью (список — на странице сервера). Один раз за расхождение; панель сразу записывает свои настройки заново. | `server`, `host` |
 | `cascade_settings_match` | Файлы агента каскада снова совпали с панелью после `cascade_settings_differ`. Один раз за расхождение, даже если `cascade_settings_differ` не получил ни один канал. | `server`, `host` |
+| `cascade_exit_down` | Выход из правил сервера не работает: агент каскада несколько раз подряд не вышел через него в интернет. Клиенты идут так, как правило велит при отказе выхода. Один раз на отказ для каждого сервера. | `server`, `host`, `exit` — название выхода, `since` — чтение, которое нашло отказ |
+| `cascade_exit_up` | Выход из `cascade_exit_down` снова работает. Один раз на отказ, даже если о `cascade_exit_down` не узнал ни один канал. | `server`, `host`, `exit`, `since` |
 | `cascade_list_stale` | Список сетей для правил каскада не принят: не скачался, не разобрался или в нём меньше половины прежних сетей. Правила работают с прежними сетями; правило, список которого ещё ни разу не скачан, до агента не доходит. Раз в сутки на сервер и список, пока список не обновляется. | `server`, `host`, `source` — хост адреса списка либо страна или автономная система, `days` — дней с последнего удачного списка, `error` |
 | `relay_resolver_failed` | Резолвер ретранслятора с раздельными группами не работает (ошибка или нет unbound в образе) уже 10 минут. Один раз за сбой. | `relay`, `host`, `since` — с какого момента не работает, `error` — причина |
 | `relay_resolver_works` | Резолвер из `relay_resolver_failed` снова работает. Один раз за сбой. | `relay`, `host`, `since` |
@@ -214,6 +216,10 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "cascade_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_exit_down"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_exit_down"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_exit_up"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_exit_up"}}}},
     {"if": {"properties": {"event": {"const": "cascade_list_stale"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_list_stale"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
@@ -609,6 +615,16 @@
       "type": "object",
       "required": ["server", "host"],
       "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_exit_down": {
+      "type": "object",
+      "required": ["server", "host", "exit", "since"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "exit": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
+    },
+    "cascade_exit_up": {
+      "type": "object",
+      "required": ["server", "host", "exit", "since"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "exit": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
     },
     "cascade_list_stale": {
       "type": "object",

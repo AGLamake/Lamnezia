@@ -87,6 +87,8 @@
 | Каскад снова отвечает | `cascade_up` | `server`, `host`, `last_seen` |
 | В каскаде другие настройки | `cascade_settings_differ` | `server`, `host` |
 | Настройки каскада снова совпали | `cascade_settings_match` | `server`, `host` |
+| Выход каскада не работает | `cascade_exit_down` | `server`, `host`, `exit`, `since` |
+| Выход каскада снова работает | `cascade_exit_up` | `server`, `host`, `exit`, `since` |
 | Список каскада не обновлён | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Резолвер ретранслятора не работает | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Резолвер ретранслятора снова работает | `relay_resolver_works` | `relay`, `host`, `since` |
@@ -101,9 +103,9 @@
 | Ретранслятор снова принимает клиентов | `relay_clients_accepted` | `group`, `relay` |
 | Отчёт персоналу | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
-`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up` и `cascade_up`
-приходят один раз, когда закончился соответствующий сбой (`server_down`, `member_unreachable`,
-`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`). Панель помнит сбой отдельно
+`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up`, `cascade_up`
+и `cascade_exit_up` приходят один раз, когда закончился соответствующий сбой (`server_down`, `member_unreachable`,
+`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`, `cascade_exit_down`). Панель помнит сбой отдельно
 от уведомлений, поэтому пара приходит, даже если на событие сбоя не подписан ни один канал.
 Удаление сервера, ретранслятора или каскада забывает его сбой без уведомления о
 восстановлении; так же забывается отставание сервера, который вышел из группы: догонять ему

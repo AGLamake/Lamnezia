@@ -1,0 +1,38 @@
+{% extends "servers/base.html" %}
+{% load access i18n %}
+{% block title %}{% translate "Exits" %} · {{ site_name }}{% endblock %}
+
+{% block breadcrumbs %}<li><a href="{% url 'servers:list' %}">{% translate "Servers" %}</a></li><li aria-current="page">{% translate "Exits" %}</li>{% endblock %}
+
+{% block content %}
+{% can "servers" "manage" as manage %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% translate "Exits" %}</h1>
+    <p class="page-lead">{% translate "Where the cascade sends the traffic of the clients. Add and remove exits in the Cascade section of a server page." %}</p>
+  </div>
+</div>
+
+{% for card in cards %}
+<section class="card space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="font-medium">{{ card.exit.name }}</h2>
+      <p class="help-text">{{ card.exit.get_kind_display }} · <span class="font-mono">{{ card.exit.address }}</span></p>
+    </div>
+    {% if manage and card.uses %}<form method="post" action="{% url 'cascade:exit-check' card.exit.pk %}">
+      {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Check now" %}</button>
+    </form>{% endif %}
+  </div>
+  {% if card.uses %}<ul class="space-y-1">
+    {% for use in card.uses %}<li><a href="{% url 'servers:detail' use.agent.server_id %}#cascade" class="hover:underline">{{ use.agent.server.name }}</a>
+      {% if use.agent.read_error %}<span class="badge badge-danger">{% translate "the cascade agent does not answer" %}</span>{% elif not use.health or not use.health.checked %}<span class="badge badge-muted">{% translate "not checked yet" %}</span>{% elif not use.health.alive %}<span class="badge badge-danger">{% translate "does not work" %}</span>{% elif use.health.udp %}<span class="badge badge-success">{% translate "works" %}</span>{% else %}<span class="badge badge-warning">{% translate "works, but does not carry UDP" %}</span>{% endif %}
+      {% if use.agent.read_at %}<span class="help-text">{{ use.agent.read_at|date:"SHORT_DATETIME_FORMAT" }}</span>{% endif %}</li>{% endfor %}
+  </ul>{% endif %}
+  {% if card.lines %}<ul class="space-y-1">
+    {% for line in card.lines %}<li><a href="{% url 'cascade:rule-edit' line.rule.server_id line.rule.pk %}" class="hover:underline">{{ line.rule.server.name }}, {% blocktranslate with number=line.number %}rule {{ number }}{% endblocktranslate %}</a>: {{ line.who }} · {{ line.where }} → {{ line.outcome }}</li>{% endfor %}
+  </ul>{% else %}<p class="help-text">{% translate "No rule uses the exit, so no server checks it." %}</p>{% endif %}
+</section>
+{% empty %}{% translate "There are no exits yet." as none %}{% include "components/empty_state.html" with title=none %}
+{% endfor %}
+{% endblock %}

@@ -12,6 +12,7 @@ from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Level, Section
+from apps.cascade.services.rule_lines import key_route
 from apps.core.paging import PageSizeMixin
 from apps.keys.forms import (
     QUOTA_REACHED,
@@ -122,6 +123,7 @@ class KeyDetailView(_KeysStaffView, DetailView):  # type: ignore[type-arg]
             address_form=KeyAddressForm(address=address) if address.choices else None,
             instance_title=instances.titles().get(self.object.source, self.object.source),
             profile_pending=request_profiles([self.object]),
+            cascade_route=key_route(self.object) if self.zone.is_whole else None,
             **kwargs,
         )
 

@@ -1,5 +1,12 @@
 from django.urls import path
 
+from apps.cascade.rule_views import (
+    ExitCheckView,
+    ExitListView,
+    RuleDeleteView,
+    RuleFormView,
+    RuleMoveView,
+)
 from apps.cascade.views import (
     CascadeInstallView,
     CascadeRemoveView,
@@ -14,6 +21,12 @@ from apps.cascade.views import (
 app_name = "cascade"
 
 urlpatterns = [
+    path("exits/", ExitListView.as_view(), name="exits"),
+    path("exits/<int:exit_id>/check/", ExitCheckView.as_view(), name="exit-check"),
+    path("<int:pk>/rules/add/", RuleFormView.as_view(), name="rule-add"),
+    path("<int:pk>/rules/<int:rule_id>/", RuleFormView.as_view(), name="rule-edit"),
+    path("<int:pk>/rules/<int:rule_id>/move/", RuleMoveView.as_view(), name="rule-move"),
+    path("<int:pk>/rules/<int:rule_id>/delete/", RuleDeleteView.as_view(), name="rule-delete"),
     path("<int:pk>/install/", CascadeInstallView.as_view(), name="install"),
     path("<int:pk>/update/", CascadeUpdateView.as_view(), name="update"),
     path("<int:pk>/remove/", CascadeRemoveView.as_view(), name="remove"),

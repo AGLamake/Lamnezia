@@ -81,6 +81,8 @@ zone), `data` depends on the event.
 | `cascade_up` | The panel reads the state of the cascade agent again after an outage (`cascade_down`). Once per outage, even when no channel heard of `cascade_down`. | `server`, `host`, `last_seen` — time of the last reading before the outage or an empty string |
 | `cascade_settings_differ` | The files of the cascade agent differ from those the panel wrote (the server page lists them). Once per mismatch; the panel writes its settings again at once. | `server`, `host` |
 | `cascade_settings_match` | The files of the cascade agent match the panel again after `cascade_settings_differ`. Once per mismatch, even when no channel heard of `cascade_settings_differ`. | `server`, `host` |
+| `cascade_exit_down` | An exit the rules of a server use does not work: the cascade agent could not reach the internet through it several times in a row. The clients go on as their rules say for a failed exit. Once per failure for each server. | `server`, `host`, `exit` — name of the exit, `since` — the reading that found it |
+| `cascade_exit_up` | The exit of `cascade_exit_down` works again. Once per failure, even when no channel heard of `cascade_exit_down`. | `server`, `host`, `exit`, `since` |
 | `cascade_list_stale` | A network list of the cascade rules was not taken: it did not download, did not read or has less than half of the networks before. The rules keep the networks they have; a rule whose list was never downloaded does not reach the agent. Once a day for each server and list while the list fails. | `server`, `host`, `source` — host of the list address, or the country or the autonomous system, `days` — days since the last good list, `error` |
 | `relay_resolver_failed` | The resolver of a relay with split groups has not worked (an error, or no unbound in the image) for 10 minutes. Once per failure. | `relay`, `host`, `since` — when it stopped working, `error` — the reason |
 | `relay_resolver_works` | The resolver of `relay_resolver_failed` works again. Once per failure. | `relay`, `host`, `since` |
@@ -214,6 +216,10 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "cascade_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_exit_down"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_exit_down"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_exit_up"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_exit_up"}}}},
     {"if": {"properties": {"event": {"const": "cascade_list_stale"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_list_stale"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
@@ -609,6 +615,16 @@ may be added: ignore what you do not know.
       "type": "object",
       "required": ["server", "host"],
       "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_exit_down": {
+      "type": "object",
+      "required": ["server", "host", "exit", "since"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "exit": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
+    },
+    "cascade_exit_up": {
+      "type": "object",
+      "required": ["server", "host", "exit", "since"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "exit": {"type": "string"}, "since": {"type": "string", "format": "date-time"}}
     },
     "cascade_list_stale": {
       "type": "object",

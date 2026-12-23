@@ -1,0 +1,26 @@
+{% load i18n %}
+<div id="cascade-rules" class="space-y-3">
+  <h3 class="font-medium">{% translate "Rules" %}</h3>
+  <p class="help-text">{% translate "The first rule that matches the client and the address decides. Open connections keep their way; new ones follow the changed rules." %}</p>
+  {% if lines %}<ol class="space-y-3">
+    {% for line in lines %}
+    <li class="space-y-1">
+      <p>{{ line.number }}. {{ line.who }} · {{ line.where }} → <strong>{{ line.outcome }}</strong>{% if line.failure %} <span class="text-muted">({% translate "if it fails:" %} {{ line.failure }})</span>{% endif %}</p>
+      {% for list in line.missing %}<p class="text-sm text-warning-soft-fg">{% blocktranslate with name=list %}The list {{ name }} is not downloaded yet: until it is, no change of the rules reaches the server.{% endblocktranslate %}{% if list.failure %} {{ list.get_failure_display }}{% endif %}</p>{% endfor %}
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'cascade:rule-edit' server.pk line.rule.pk %}" class="btn btn-secondary">{% translate "Edit" %}</a>
+        {% if not forloop.first %}<form method="post" action="{% url 'cascade:rule-move' server.pk line.rule.pk %}">
+          {% csrf_token %}<input type="hidden" name="up" value="1"><button type="submit" class="btn btn-secondary">{% translate "Move up" %}</button>
+        </form>{% endif %}
+        {% if not forloop.last %}<form method="post" action="{% url 'cascade:rule-move' server.pk line.rule.pk %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Move down" %}</button>
+        </form>{% endif %}
+        <form method="post" action="{% url 'cascade:rule-delete' server.pk line.rule.pk %}" data-confirm="{% translate "Delete the rule? Its traffic goes by the rules after it, or straight out." %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Delete the rule" %}</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>{% else %}<p class="help-text">{% translate "There are no rules yet: all clients go straight out." %}</p>{% endif %}
+  <a href="{% url 'cascade:rule-add' server.pk %}" class="btn btn-secondary">{% translate "Add a rule" %}</a>
+</div>

@@ -1,7 +1,7 @@
 {% load i18n %}
 <div id="cascade-exit-list" class="space-y-3">
   <h3 class="font-medium">{% translate "Exits" %}</h3>
-  <p class="help-text">{% translate "Exits are shared by all servers of the panel. On an exit server of the panel each server with the cascade gets a service peer of its own." %}</p>
+  <p class="help-text">{% translate "Exits are shared by all servers of the panel. On an exit server of the panel each server with the cascade gets a service peer of its own." %} <a href="{% url 'cascade:exits' %}" class="link">{% translate "All exits and their state" %}</a></p>
   {% if rows %}<ul class="space-y-2">
     {% for row in rows %}
     <li class="flex flex-wrap items-center gap-2">

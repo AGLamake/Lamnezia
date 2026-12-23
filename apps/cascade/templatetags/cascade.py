@@ -1,4 +1,5 @@
-"""Template tags of the cascade card: the exits with their buttons and the forms that add one."""
+"""Template tags of the cascade card: the rules, the exits with their buttons and the forms that
+add one."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -8,6 +9,7 @@ from django import template
 from apps.cascade.forms import ExitImportForm, ExitProxyForm
 from apps.cascade.models import CascadeAgent, Exit, ExitPeer
 from apps.cascade.services.exits import exit_candidates
+from apps.cascade.services.rule_lines import server_lines
 
 register = template.Library()
 
@@ -42,6 +44,16 @@ def cascade_exits(context: template.Context, agent: CascadeAgent) -> dict[str, A
         "candidates": exit_candidates(agent.server),
         "form": ExitImportForm(auto_id="exit_%s"),
         "proxy_form": ExitProxyForm(auto_id="proxy_%s"),
+    }
+
+
+@register.inclusion_tag("cascade/_rules.html", takes_context=True)
+def cascade_rules(context: template.Context, agent: CascadeAgent) -> dict[str, Any]:
+    """The rules of the server in order, with their buttons."""
+    return {
+        "csrf_token": context.get("csrf_token"),
+        "server": agent.server,
+        "lines": server_lines(agent.server_id),
     }
 
 

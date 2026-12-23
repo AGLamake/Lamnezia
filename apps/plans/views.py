@@ -16,6 +16,7 @@ from apps.accounts.services.access import Section
 from apps.accounts.views_staff import StaffBlock
 from apps.audit.services import journal as audit
 from apps.cascade.models import CascadeRule
+from apps.cascade.services.rule_lines import plan_lines
 from apps.plans.forms import PlanForm, UserLimitsForm, UserLookupForm
 from apps.plans.models import Plan, UserLimits
 from apps.plans.services.changes import apply_speed_if_changed, limits_changed
@@ -68,7 +69,8 @@ class PlanUpdateView(_PlanFormMixin, UpdateView):  # type: ignore[type-arg]
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         block = StaffBlock.of(self.member, self.object)
-        return super().get_context_data(staff_block=block, **kwargs)
+        lines = plan_lines(self.object) if self.zone.is_whole else []
+        return super().get_context_data(staff_block=block, cascade_lines=lines, **kwargs)
 
     def form_valid(self, form: "ModelForm[Plan]") -> HttpResponse:
         response = super().form_valid(form)

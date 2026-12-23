@@ -14,6 +14,13 @@ msgstr[1] "Возвращены %(count)d записи."
 msgstr[2] "Возвращено %(count)d записей."
 
 #, python-format
+msgid "%(count)d own network"
+msgid_plural "%(count)d own networks"
+msgstr[0] "%(count)d своя сеть"
+msgstr[1] "%(count)d свои сети"
+msgstr[2] "%(count)d своих сетей"
+
+#, python-format
 msgid "%(count)d session ended."
 msgid_plural "%(count)d sessions ended."
 msgstr[0] "Завершён %(count)d сеанс."
@@ -293,6 +300,9 @@ msgstr "Новый домен сразу переносит на себя клю
 msgid "A new release is out"
 msgstr "Вышел новый релиз"
 
+msgid "A new rule goes to the end of the list; move it on the server page. The first rule that matches decides."
+msgstr "Новое правило встаёт в конец списка; переместить его можно на странице сервера. Действует первое подходящее правило."
+
 msgid "A new subscription link is ready."
 msgstr "Новая ссылка-подписка готова."
 
@@ -411,6 +421,9 @@ msgstr "Добавить тариф"
 msgid "Add a row"
 msgstr "Добавить строку"
 
+msgid "Add a rule"
+msgstr "Добавить правило"
+
 msgid "Add a server"
 msgstr "Добавить сервер"
 
@@ -473,6 +486,9 @@ msgstr "Адрес"
 msgid "Address in Tor"
 msgstr "Адрес в Tor"
 
+msgid "Address of another list"
+msgstr "Адрес другого списка"
+
 msgid "Address of the proxy"
 msgstr "Адрес прокси"
 
@@ -506,6 +522,9 @@ msgstr "Уведомления и всплывающие сообщения"
 
 msgid "All downloads"
 msgstr "Все загрузки"
+
+msgid "All exits and their state"
+msgstr "Все выходы и их состояние"
 
 msgid "All good: servers answer, nothing waits for you."
 msgstr "Всё в порядке: серверы отвечают, ничего не ждёт вас."
@@ -711,6 +730,9 @@ msgstr "Журнал действий"
 msgid "Author"
 msgstr "Автор"
 
+msgid "Autonomous systems"
+msgstr "Автономные системы"
+
 msgid "Availability"
 msgstr "Доступность"
 
@@ -864,6 +886,10 @@ msgid "Cascade on %(name)s has errors: clients may have no way out"
 msgstr "Каскад на %(name)s работает с ошибками: клиенты могут остаться без выхода"
 
 #, python-format
+msgid "Cascade on %(name)s: exits do not work: %(exits)s"
+msgstr "Каскад на %(name)s: не работают выходы: %(exits)s"
+
+#, python-format
 msgid "Cascade on %(name)s: its state cannot be read"
 msgstr "Каскад на %(name)s: состояние не читается"
 
@@ -874,6 +900,12 @@ msgstr "Каскад на %(name)s: после повторной записи �
 #, python-format
 msgid "Cascade on %(name)s: the changed settings cannot be written"
 msgstr "Каскад на %(name)s: изменённые настройки не удаётся записать"
+
+msgid "Cascade rule"
+msgstr "Правило каскада"
+
+msgid "Cascade rules for this plan"
+msgstr "Правила каскада для этого тарифа"
 
 msgid "Catch up with the server group"
 msgstr "Догон группы серверов"
@@ -1027,6 +1059,18 @@ msgstr "Проверяем сервер…"
 msgid "Choose a plan."
 msgstr "Выберите тариф."
 
+msgid "Choose an exit."
+msgstr "Выберите выход."
+
+msgid "Choose at least one country, system, network or list."
+msgstr "Укажите хотя бы одну страну, автономную систему, сеть или список."
+
+msgid "Choose at least one key."
+msgstr "Выберите хотя бы один ключ."
+
+msgid "Choose each exit once."
+msgstr "Каждый выход можно выбрать только один раз."
+
 msgid "Choose one object at most."
 msgstr "Выберите не больше одного объекта."
 
@@ -1165,6 +1209,9 @@ msgstr "Скопируйте токен сейчас: панель хранит 
 msgid "Could not connect yet: %(error)s"
 msgstr "Пока не удалось подключиться: %(error)s"
 
+msgid "Countries"
+msgstr "Страны"
+
 msgid "Create"
 msgstr "Создать"
 
@@ -1269,6 +1316,12 @@ msgstr "Удалить журнал"
 
 msgid "Delete the plan"
 msgstr "Удалить тариф"
+
+msgid "Delete the rule"
+msgstr "Удалить правило"
+
+msgid "Delete the rule? Its traffic goes by the rules after it, or straight out."
+msgstr "Удалить правило? Его трафик пойдёт по следующим правилам, а без них — напрямую."
 
 msgid "Delete the server from the panel? Nothing on the server is touched; remove its protocols and services first."
 msgstr "Удалить сервер из панели? На самом сервере ничего не меняется; сначала удалите его протоколы и сервисы."
@@ -1651,6 +1704,9 @@ msgstr "Форма"
 msgid "Format"
 msgstr "Формат"
 
+msgid "Format of that list"
+msgstr "Формат этого списка"
+
 msgid "Free disk space"
 msgstr "Свободно на диске"
 
@@ -1811,6 +1867,9 @@ msgstr "IP-адрес"
 
 msgid "IPsec server certificate"
 msgstr "Сертификат сервера IPsec"
+
+msgid "IPv4 networks or addresses, one per line."
+msgstr "Сети или адреса IPv4, по одному в строке."
 
 #, python-format
 msgid "IPv6 closed for: %(bridges)s."
@@ -2267,6 +2326,9 @@ msgstr "Нужен Linux 5.10 или новее. Обновите систему
 msgid "Lists last taken %(when)s."
 msgstr "Списки последний раз получены %(when)s."
 
+msgid "Lists of the panel"
+msgstr "Списки панели"
+
 msgid "Load"
 msgstr "Нагрузка"
 
@@ -2404,6 +2466,9 @@ msgstr "Подробнее в вики"
 msgid "Most phones need arm64-v8a. Your Android version is in Settings → About phone."
 msgstr "Большинству телефонов подходит arm64-v8a. Версия Android — в Настройках → О телефоне."
 
+msgid "Move down"
+msgstr "Ниже"
+
 msgid "Move progress"
 msgstr "Ход переноса"
 
@@ -2446,6 +2511,9 @@ msgstr "Перевести сервер на AmneziaWG 3.1? Контейнер �
 
 msgid "Move to AmneziaWG 3.1"
 msgstr "Перевести на AmneziaWG 3.1"
+
+msgid "Move up"
+msgstr "Выше"
 
 msgid "Moves the panel with all its data to another machine. The panel installs itself there, restores its archive and checks the copy. You only point the domain to the new machine."
 msgstr "Переносит панель со всеми данными на другую машину. Панель сама ставится туда, восстанавливает свой архив и проверяет копию. Вам остаётся только направить домен на новую машину."
@@ -2547,6 +2615,10 @@ msgstr "Сюда попадают новые пользователи при о�
 
 msgid "New users waiting for approval and the invite links you gave out."
 msgstr "Новые пользователи, ждущие подтверждения, и выданные вами ссылки-приглашения."
+
+#, python-format
+msgid "Next exit %(number)d"
+msgstr "Следующий выход (%(number)d)"
 
 msgid "Next page"
 msgstr "Следующая страница"
@@ -2706,6 +2778,9 @@ msgstr "Сервис ботов ещё не присылал отчёт об э�
 msgid "No requests found."
 msgstr "Обращений не найдено."
 
+msgid "No rule uses the exit, so no server checks it."
+msgstr "Выход не используется ни в одном правиле, поэтому серверы его не проверяют."
+
 msgid "No server can issue keys yet. Add a server and install a protocol on it."
 msgstr "Пока ни один сервер не может выдавать ключи. Добавьте сервер и установите на него протокол."
 
@@ -2834,6 +2909,9 @@ msgstr "Уведомления от панели запрещены в наст�
 
 msgid "Numbers and trends"
 msgstr "Числа и динамика"
+
+msgid "Numbers separated by commas: AS13335, AS15169."
+msgstr "Номера через запятую: AS13335, AS15169."
 
 msgid "Object"
 msgstr "Объект"
@@ -3027,6 +3105,9 @@ msgstr "Обзор"
 
 msgid "Own entries"
 msgstr "Свои записи"
+
+msgid "Own networks"
+msgstr "Свои сети"
 
 #, python-format
 msgid "Own ports, not counted as extra: %(ports)s. They are set in the server settings."
@@ -3596,6 +3677,9 @@ msgstr "Строк"
 
 msgid "Rows per page"
 msgstr "Строк на странице"
+
+msgid "Rules"
+msgstr "Правила"
 
 #, python-format
 msgid "Rules in %(backend)s."
@@ -4294,8 +4378,8 @@ msgstr "Браузер не включил уведомления. Попроб�
 msgid "The cascade agent is not on the server."
 msgstr "На сервере нет агента каскада."
 
-msgid "The cascade agent takes the traffic of the AmneziaWG and WireGuard clients of this server and sends it on by the rules of the panel. While there are no rules, the clients go straight out as before."
-msgstr "Агент каскада принимает трафик клиентов AmneziaWG и WireGuard этого сервера и отправляет его дальше по правилам панели. Пока правил нет, клиенты выходят напрямую, как раньше."
+msgid "The cascade agent takes the traffic of the AmneziaWG and WireGuard clients of this server and sends it on by the rules of the panel. Traffic no rule matches goes straight out."
+msgstr "Агент каскада принимает трафик клиентов AmneziaWG и WireGuard этого сервера и отправляет его по правилам панели. Трафик, для которого нет правила, идёт напрямую."
 
 msgid "The cascade is no longer on the server: nothing to do."
 msgstr "Каскада на сервере уже нет: делать нечего."
@@ -4410,6 +4494,9 @@ msgstr "Выхода уже нет в панели: делать нечего."
 msgid "The exit server does not answer. Remove the exit from the panel only? Its service peers stay on that server."
 msgstr "Сервер выхода не отвечает. Удалить выход только из панели? Его служебные пиры останутся на том сервере."
 
+msgid "The exit server does not know this server yet: press “Add the peer” next to the exit on the server page and wait for the operation."
+msgstr "Сервер выхода ещё не знает этот сервер: нажмите «Добавить пир» рядом с выходом на странице сервера и дождитесь операции."
+
 msgid "The exit server has another client subnet than the panel knows."
 msgstr "Подсеть клиентов на сервере выхода не та, что записана в панели."
 
@@ -4436,6 +4523,9 @@ msgstr "Файлы агента отличаются от записанных �
 
 msgid "The files of the panel did not reach the new machine intact."
 msgstr "Файлы панели дошли до новой машины повреждёнными."
+
+msgid "The first rule that matches the client and the address decides. Open connections keep their way; new ones follow the changed rules."
+msgstr "Действует первое правило, которое подходит клиенту и адресу. Открытые соединения идут прежним путём, новые — по изменённым правилам."
 
 msgid "The form is out of date"
 msgstr "Форма устарела"
@@ -4625,6 +4715,10 @@ msgstr "Ссылка неверна или страницу удалили."
 msgid "The link works once and not for long."
 msgstr "Ссылка работает один раз и недолго."
 
+#, python-format
+msgid "The list %(name)s is not downloaded yet: until it is, no change of the rules reaches the server."
+msgstr "Список %(name)s ещё не скачан: до этого изменения правил не попадут на сервер."
+
 msgid "The list did not download."
 msgstr "Список не скачался."
 
@@ -4729,6 +4823,9 @@ msgstr "Панель не принимает изменений, пока пер
 
 msgid "The panel archive is being made before the update."
 msgstr "Перед обновлением создаётся архив панели."
+
+msgid "The panel asks the servers. Reload the page in a while."
+msgstr "Панель опрашивает серверы. Обновите страницу через некоторое время."
 
 msgid "The panel cannot be reached. Check the internet connection and try again."
 msgstr "Панель недоступна. Проверьте подключение к интернету и попробуйте ещё раз."
@@ -5091,6 +5188,12 @@ msgstr "Роль изменена."
 msgid "The rule for %(address)s is not at work: the address may be gone from the server. Until it is back, the clients go out from the main address."
 msgstr "Правило для %(address)s не работает: возможно, адрес пропал с сервера. Пока он не вернётся, клиенты выходят с основного адреса."
 
+msgid "The rule is deleted."
+msgstr "Правило удалено."
+
+msgid "The rule is saved and goes to the server by itself."
+msgstr "Правило сохранено и само попадёт на сервер."
+
 msgid "The same notifications in this browser or the installed app, even when the panel is closed. A click opens the page they are about."
 msgstr "Те же уведомления в этом браузере или установленном приложении, даже когда панель закрыта. Нажатие открывает страницу, о которой уведомление."
 
@@ -5342,6 +5445,9 @@ msgstr "Выходов пока нет."
 
 msgid "There are no outcomes of the test to send."
 msgstr "Нет результатов замера для отправки."
+
+msgid "There are no rules yet: all clients go straight out."
+msgstr "Правил пока нет: все клиенты выходят напрямую."
 
 msgid "There is an exit with this name already."
 msgstr "Выход с таким названием уже есть."
@@ -5596,6 +5702,9 @@ msgstr "Двухфакторная аутентификация включена
 msgid "Two-factor authentication is required for administrators."
 msgstr "Для администраторов двухфакторная аутентификация обязательна."
 
+msgid "Two-letter codes separated by commas: RU, KZ."
+msgstr "Двухбуквенные коды через запятую: RU, KZ."
+
 msgid "Type a server, user or key name."
 msgstr "Введите имя сервера, пользователя или ключа."
 
@@ -5819,6 +5928,9 @@ msgstr "Что"
 msgid "What is new"
 msgstr "Что нового"
 
+msgid "What to do"
+msgstr "Что делать"
+
 msgid "What users get: servers, protocols, traffic and how long the access lasts."
 msgstr "Что получают пользователи: серверы, протоколы, трафик и срок доступа."
 
@@ -5837,14 +5949,23 @@ msgstr "Когда точки проверки находят участника
 msgid "Where"
 msgstr "Куда"
 
+msgid "Where the cascade sends the traffic of the clients. Add and remove exits in the Cascade section of a server page."
+msgstr "Куда каскад отправляет трафик клиентов. Добавлять и удалять выходы можно в разделе «Каскад» на странице сервера."
+
 msgid "Where the panel reports events: chats, mail and webhooks."
 msgstr "Куда панель сообщает о событиях: чаты, почта и вебхуки."
+
+msgid "Where to"
+msgstr "Куда идёт трафик"
 
 msgid "Which device is the key for?"
 msgstr "Для какого устройства ключ?"
 
 msgid "While the cascade agent is down, they cannot open new connections to the outside. The server card lists them: confirm there to install the cascade all the same."
 msgstr "Пока агент каскада не работает, они не могут открывать новые соединения наружу. Они перечислены на странице сервера: подтвердите там установку, чтобы всё равно поставить каскад."
+
+msgid "While the exit does not work"
+msgstr "Пока выход не работает"
 
 msgid "Whitelist: the relay sends only the networks of these lists abroad through the uplink and everything else straight out."
 msgstr "Белый список: за рубеж через канал ретранслятор отправляет только сети из этих списков, всё остальное — напрямую."
@@ -5857,6 +5978,9 @@ msgstr "Кто, что и когда менял в панели."
 
 msgid "Who suggested it; shown under the text. Empty: nobody is named."
 msgstr "Кто предложил; показывается под текстом. Пусто — автор не указан."
+
+msgid "Whose traffic"
+msgstr "Чей трафик"
 
 msgid "Wide"
 msgstr "Широкая"
@@ -6139,6 +6263,9 @@ msgstr "проверка новой машины"
 msgid "chosen keys"
 msgstr "выбранные ключи"
 
+msgid "chosen networks"
+msgstr "выбранные сети"
+
 msgid "client interface unknown: update the relay"
 msgstr "клиентский интерфейс: неизвестно, обновите ретранслятор"
 
@@ -6153,6 +6280,10 @@ msgstr "клиенты идут через каскад"
 
 msgid "clients with a plan"
 msgstr "клиенты с тарифом"
+
+#, python-format
+msgid "clients with the plan “%(plan)s”"
+msgstr "клиенты с тарифом «%(plan)s»"
 
 #
 msgid "clone peers on the relay"
@@ -6333,6 +6464,9 @@ msgstr "состояние"
 msgid "host"
 msgstr "адрес"
 
+msgid "if it fails:"
+msgstr "при отказе:"
+
 msgid "image version"
 msgstr "версия образа"
 
@@ -6400,6 +6534,10 @@ msgstr "ключей не больше"
 
 msgid "keys of a rule"
 msgstr "ключи правила"
+
+#, python-format
+msgid "keys: %(names)s"
+msgstr "ключи: %(names)s"
 
 msgid "kind"
 msgstr "вид"
@@ -6593,6 +6731,9 @@ msgstr "без срока"
 
 msgid "no exit"
 msgstr "нет выхода"
+
+msgid "no key left: matches nobody"
+msgstr "ключей не осталось: не действует ни на кого"
 
 msgid "no limit"
 msgstr "без ограничения"
@@ -6935,6 +7076,10 @@ msgstr "откачено"
 msgid "routing"
 msgstr "маршрутизация"
 
+#, python-format
+msgid "rule %(number)s"
+msgstr "правило %(number)s"
+
 msgid "rule not at work"
 msgstr "правило не работает"
 
@@ -7126,6 +7271,9 @@ msgstr "текст (английский)"
 msgid "text (Russian)"
 msgstr "текст (русский)"
 
+msgid "the cascade agent does not answer"
+msgstr "агент каскада не отвечает"
+
 msgid "the clients get no answer from it"
 msgstr "клиенты не получают от него ответа"
 
@@ -7144,6 +7292,9 @@ msgstr "панель переехала отсюда"
 
 msgid "the panel moved here"
 msgstr "панель переехала сюда"
+
+msgid "the rest: straight out"
+msgstr "остальное: напрямую"
 
 msgid "this one"
 msgstr "этот"
@@ -7289,3 +7440,9 @@ msgstr "работает, но не передаёт UDP"
 
 msgid "your device"
 msgstr "ваше устройство"
+
+msgid "“Next exit” needs two or more exits, and several exits need “next exit”."
+msgstr "Для «следующего выхода» нужно не меньше двух выходов, а для нескольких выходов — «следующий выход»."
+
+msgid "“Straight out” shows the address of this server to the sites."
+msgstr "При варианте «напрямую» сайты видят адрес этого сервера."

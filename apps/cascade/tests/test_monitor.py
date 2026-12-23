@@ -7,11 +7,12 @@ from datetime import datetime, timedelta
 import pytest
 from django.utils import timezone
 
-from apps.cascade.models import CascadeAgent
+from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleAction, RuleExit
 from apps.cascade.services.deployment import INSTALL_KIND, UPDATE_KIND
 from apps.cascade.services.health import EntryHealth
 from apps.cascade.services.monitor import BAD_STATE, STALE, CascadeMonitor
 from apps.cascade.services.problems import cascade_problems
+from apps.cascade.tests.conftest import socks_exit
 from apps.cascade.tests.fake_server import CONFIG, STATE, FakeCascadeServer, entry, state
 from apps.notifications.events import Event
 from apps.notifications.models import Notification, Trouble
@@ -30,6 +31,8 @@ EVENTS = [
     Event.CASCADE_UP,
     Event.CASCADE_SETTINGS_DIFFER,
     Event.CASCADE_SETTINGS_MATCH,
+    Event.CASCADE_EXIT_DOWN,
+    Event.CASCADE_EXIT_UP,
 ]
 
 
@@ -184,4 +187,51 @@ def test_removing_the_agent_forgets_its_outage(
 
     agent.delete()
 
+    assert not Trouble.objects.exists()
+
+
+@pytest.fixture
+def oslo(server: Server, agent: CascadeAgent) -> Exit:
+    """An exit a rule of the server uses."""
+    way = socks_exit("Oslo")
+    rule = CascadeRule.objects.create(server=server, action=RuleAction.EXITS)
+    RuleExit.objects.create(rule=rule, exit=way)
+    return way
+
+
+def exit_state(way: Exit, *, alive: bool, failures: int = 0) -> bytes:
+    times = {"changed_at": None, "checked_at": None}
+    found = {"number": way.pk, "alive": alive, "udp": alive, "failures": failures, **times}
+    return state(exits=[{**found, "bytes_out": 0, "bytes_in": 0}])
+
+
+def test_a_failed_exit_is_told_once_and_so_is_its_return(
+    cascade_fake: FakeCascadeServer, poll: Callable[..., CascadeAgent], oslo: Exit
+) -> None:
+    cascade_fake.files[STATE] = exit_state(oslo, alive=False, failures=1)
+    poll()
+    assert not told() and not cascade_problems()
+
+    cascade_fake.files[STATE] = exit_state(oslo, alive=False, failures=3)
+    poll()
+    poll()
+    assert told() == [Event.CASCADE_EXIT_DOWN]
+    assert "Oslo" in Notification.objects.get().data["exit"]
+    assert [problem.level for problem in cascade_problems()] == ["warning"]
+
+    cascade_fake.files[STATE] = exit_state(oslo, alive=True)
+    poll()
+    poll()
+    assert told() == [Event.CASCADE_EXIT_DOWN, Event.CASCADE_EXIT_UP]
+    assert not Trouble.objects.exists()
+
+
+def test_a_failed_exit_the_rules_drop_is_forgotten(
+    cascade_fake: FakeCascadeServer, poll: Callable[..., CascadeAgent], oslo: Exit
+) -> None:
+    cascade_fake.files[STATE] = exit_state(oslo, alive=False, failures=3)
+    poll()
+    CascadeRule.objects.all().delete()
+    poll()
+    assert told() == [Event.CASCADE_EXIT_DOWN]
     assert not Trouble.objects.exists()

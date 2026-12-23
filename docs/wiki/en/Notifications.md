@@ -86,6 +86,8 @@ channels hear each event.
 | Cascade answers again | `cascade_up` | `server`, `host`, `last_seen` |
 | Cascade has other settings | `cascade_settings_differ` | `server`, `host` |
 | Cascade settings match again | `cascade_settings_match` | `server`, `host` |
+| Cascade exit does not work | `cascade_exit_down` | `server`, `host`, `exit`, `since` |
+| Cascade exit works again | `cascade_exit_up` | `server`, `host`, `exit`, `since` |
 | Cascade list not updated | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Relay resolver does not work | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Relay resolver works again | `relay_resolver_works` | `relay`, `host`, `since` |
@@ -100,9 +102,9 @@ channels hear each event.
 | Relay takes clients again | `relay_clients_accepted` | `group`, `relay` |
 | Report to the staff | `staff_report` | `period`, `since`, `servers_down`, `relays_down`, `groups_down`, `traffic`, `top_keys`, `access_ending`, `failed_operations`, `backups_oldest`, `archive_at`, `applications`, `new_requests`, `url` |
 
-`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up` and `cascade_up`
-come once when the matching trouble is over (`server_down`, `member_unreachable`,
-`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`). The panel remembers the
+`server_up`, `member_reachable`, `group_reachable`, `relay_up`, `member_caught_up`, `cascade_up`
+and `cascade_exit_up` come once when the matching trouble is over (`server_down`, `member_unreachable`,
+`group_unreachable`, `relay_down`, `member_lagging`, `cascade_down`, `cascade_exit_down`). The panel remembers the
 trouble apart from notifications, so the pair comes even when no channel is subscribed to the
 trouble event. Deleting a server, a relay or a cascade forgets its outage without a recovery
 notification, and so does a server that leaves its group while it lags: it no longer has a group to catch up

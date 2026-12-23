@@ -14,8 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the rules of the panel. A guard on the server keeps the clients from going out with its address
   while the agent is down. The panel shows the state of the agent, writes its files again when they
   differ and notifies with `cascade_down`, `cascade_up`, `cascade_settings_differ` and
-  `cascade_settings_match`. Screens for rules are not there yet: without rules the clients go
-  straight out.
+  `cascade_settings_match`. Without rules the clients go straight out.
+
+- **Cascade rules in the panel**: the **Cascade** section of the server page adds, changes, orders and
+  deletes the rules: whose traffic, to which networks, through which exits and what to do while they
+  fail. **Servers → Exits** shows the state of every exit on each server. The page of a key names
+  its exit, the page of a plan lists its rules. `cascade_exit_down` and `cascade_exit_up` tell of an
+  exit that fails and works again.
 
 - **Cascade rules for keys and plans**: a rule is for all clients of the server, for chosen keys or
   for the clients with a plan. The agent gets the addresses again when a key, its address or the
@@ -35,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   autonomous systems, addresses of lists and own networks. The sources of the groups move to them
   with the networks already downloaded; groups with the same source now share one list. The panel
   refreshes the lists in use once a day and notifies with `cascade_list_stale` when a list of the
-  cascade rules does not update. The rules have no screens yet.
+  cascade rules does not update.
 
 - **XHTTP transport for XRay**: chosen when installing and on the settings page, with the defaults of
   the Amnezia app; servers which already use it are imported instead of being refused. Keys,

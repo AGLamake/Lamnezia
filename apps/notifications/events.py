@@ -86,6 +86,8 @@ class Event(StrEnum):
     CASCADE_UP = "cascade_up"
     CASCADE_SETTINGS_DIFFER = "cascade_settings_differ"
     CASCADE_SETTINGS_MATCH = "cascade_settings_match"
+    CASCADE_EXIT_DOWN = "cascade_exit_down"
+    CASCADE_EXIT_UP = "cascade_exit_up"
     CASCADE_LIST_STALE = "cascade_list_stale"
     COPY_LACKS_PEERS = "copy_lacks_peers"
     SPLIT_LIST_STALE = "split_list_stale"
@@ -680,6 +682,23 @@ EVENTS: dict[Event, EventType] = {
         _("Cascade settings match again"),
         _("{server}: the cascade settings match again"),
         _("The cascade on the server {server} ({host}) has the settings the panel wrote again."),
+    ),
+    # Once per failure of an exit the rules of the server use, with its pair once it works.
+    Event.CASCADE_EXIT_DOWN: EventType(
+        _("Cascade exit does not work"),
+        _("{server}: the exit {exit} does not work"),
+        _(
+            "The cascade on the server {server} ({host}) cannot reach the internet through the "
+            "exit {exit} since {since}. The clients go on as their rules say for a failed exit."
+        ),
+    ),
+    Event.CASCADE_EXIT_UP: EventType(
+        _("Cascade exit works again"),
+        _("{server}: the exit {exit} works again"),
+        _(
+            "The cascade on the server {server} ({host}) reaches the internet through the exit "
+            "{exit} again. It had not worked since {since}."
+        ),
     ),
     # Once a day for each server while the list fails (apps/cascade/services/lists.py).
     Event.CASCADE_LIST_STALE: EventType(

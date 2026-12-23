@@ -24,6 +24,9 @@ msgstr "Действие"
 msgid "Add SOCKS5 proxy as cascade exit"
 msgstr "Добавление прокси SOCKS5 как выхода каскада"
 
+msgid "Add cascade rule"
+msgstr "Добавление правила каскада"
+
 msgid "Add network list source"
 msgstr "Добавление источника списка сетей"
 
@@ -56,6 +59,9 @@ msgstr "Отмена переноса панели без новой машин�
 
 msgid "Change DNS interception of split routing"
 msgstr "Изменение перехвата DNS раздельной маршрутизации"
+
+msgid "Change cascade rule"
+msgstr "Изменение правила каскада"
 
 msgid "Change email"
 msgstr "Смена почты"
@@ -122,6 +128,9 @@ msgstr "Отказ в предложенной статье"
 
 msgid "Delete FAQ article"
 msgstr "Удаление статьи FAQ"
+
+msgid "Delete cascade rule"
+msgstr "Удаление правила каскада"
 
 msgid "Delete invitation"
 msgstr "Удаление приглашения"
@@ -233,6 +242,9 @@ msgstr "Привязка пользователей к сотруднику"
 
 msgid "Move FAQ article"
 msgstr "Перемещение статьи FAQ"
+
+msgid "Move cascade rule"
+msgstr "Перемещение правила каскада"
 
 msgid "Move keys to the new server address"
 msgstr "Перенос ключей на новый адрес сервера"

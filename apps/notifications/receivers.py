@@ -55,7 +55,7 @@ def on_relay_deleted(sender: object, instance: Relay, **kwargs: Any) -> None:
 
 def on_cascade_deleted(sender: object, instance: CascadeAgent, **kwargs: Any) -> None:
     """The troubles of a cascade agent are keyed by its server."""
-    for event in (Event.CASCADE_DOWN, Event.CASCADE_SETTINGS_DIFFER):
+    for event in (Event.CASCADE_DOWN, Event.CASCADE_SETTINGS_DIFFER, Event.CASCADE_EXIT_DOWN):
         forget_troubles(f"{event}:{instance.server_id}:")
 
 

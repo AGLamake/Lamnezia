@@ -11,6 +11,7 @@
   </div>
   <div class="flex flex-wrap gap-2">
     {% if whole %}<a href="{% url 'groups:list' %}" class="btn btn-secondary">{% icon "layers" %}{% translate "Server groups" %}</a>{% endif %}
+    {% if whole %}<a href="{% url 'cascade:exits' %}" class="btn btn-secondary">{% icon "switch" %}{% translate "Exits" %}</a>{% endif %}
     {% if manage %}<a href="{% url 'servers:add' %}" class="btn btn-primary">{% icon "plus" %}{% translate "Add a server" %}</a>{% endif %}
   </div>
 </div>

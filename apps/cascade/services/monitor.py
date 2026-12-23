@@ -3,11 +3,12 @@
 A state the panel cannot read for two intervals is reported once per outage, with a pair when it
 is read again. The files on the server are compared with those the panel wrote over the same
 connection (services/mismatch.py): a new mismatch drops the synced digest, and a sync writes the
-files again at once. A mismatch is told once when it shows and once when it is over.
+files again at once. A mismatch is told once when it shows and once when it is over. So is an exit
+of the rules that stops working.
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -21,11 +22,16 @@ from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.config import ENTRY_NUMBERS, CascadePlan
 from apps.cascade.services.container import file_sums, read_state
 from apps.cascade.services.deployment import sync_agents
-from apps.cascade.services.health import CascadeHealth
+from apps.cascade.services.health import CascadeHealth, ExitHealth
 from apps.cascade.services.image import NAME
 from apps.cascade.services.mismatch import CascadeMismatch
 from apps.notifications.events import Event
-from apps.notifications.services.trouble import open_troubles, report_recovery, report_trouble
+from apps.notifications.services.trouble import (
+    forget_trouble,
+    open_troubles,
+    report_recovery,
+    report_trouble,
+)
 from apps.servers.models import Server
 from apps.servers.services.connection import connect
 from apps.ssh.errors import SshError
@@ -101,7 +107,9 @@ class CascadeMonitor:
         troubles = CascadeTroubles(agent)
         troubles.answers()
         exits = Exit.objects.filter(rules__server=agent.server).values_list("pk", "name")
-        agent.health = CascadeHealth.of(reading.state, _CONTAINERS, dict(exits)).to_dict()
+        health = CascadeHealth.of(reading.state, _CONTAINERS, dict(exits))
+        troubles.exits(health.exits, self._clock())
+        agent.health = health.to_dict()
         agent.read_at, agent.read_error = self._clock(), ""
         compared = _compare(agent, reading, troubles)
         agent.save(update_fields=["health", "read_at", "read_error", *compared])
@@ -188,6 +196,33 @@ class CascadeTroubles:
                 self._data,
                 key=f"{Event.CASCADE_SETTINGS_MATCH}:{self._server_id}:{moment}",
             )
+
+    def exits(self, found: Iterable[ExitHealth], now: datetime) -> None:
+        """Tell the exits that stopped or started working by the reading made `now`. An exit the
+        rules use no more is forgotten."""
+        ways = {way.number: way for way in found}
+        failing = set()
+        for started, key in self._open(Event.CASCADE_EXIT_DOWN):
+            number, _sep, since = started.partition(":")
+            way = ways.get(int(number))
+            failing.add(int(number))
+            if way is None:
+                forget_trouble(key)
+            elif way.alive:
+                report_recovery(
+                    key,
+                    Event.CASCADE_EXIT_UP,
+                    {**self._data, "exit": way.name, "since": since},
+                    key=f"{Event.CASCADE_EXIT_UP}:{self._server_id}:{started}",
+                )
+        for way in ways.values():
+            if way.down and way.number not in failing:
+                since = now.isoformat()
+                report_trouble(
+                    Event.CASCADE_EXIT_DOWN,
+                    {**self._data, "exit": way.name, "since": since},
+                    key=f"{Event.CASCADE_EXIT_DOWN}:{self._server_id}:{way.number}:{since}",
+                )
 
     def _open(self, event: Event) -> list[tuple[str, str]]:
         """The moment each open trouble of the kind started with, and its key."""
