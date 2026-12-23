@@ -66,6 +66,11 @@ def test_nft_accepts_the_guard(ports: tuple[str, ...]) -> None:
     check_ruleset(ruleset(ports))
 
 
+def test_the_old_nft_of_the_host_can_read_the_set_of_the_ports() -> None:
+    """nft 1.0.6 crashes on a set nft 1.1 declared by `type`, and then removes no table."""
+    assert "set ports { typeof iifname;" in ruleset()
+
+
 def test_the_unit_loads_the_closed_guard_before_docker() -> None:
     files = {path: text for path, text, _mode in guard_scripts.FILES}
 

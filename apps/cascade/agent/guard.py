@@ -8,6 +8,9 @@ after a boot everything waits for the agent.
 
 A port is the name of a veth on the bridge, new at every start of a container. An address would
 not do: Docker gives the address of a removed neighbour to the next container.
+
+The set of the ports is declared with `typeof`: with a set declared by `type` in the nftables of
+the agent, 1.1, every command of the older nft of the host crashes (1.0.6 of Debian 12).
 """
 
 import subprocess
@@ -32,7 +35,7 @@ delete table bridge {TABLE}
 table inet {TABLE}
 delete table inet {TABLE}
 table bridge {TABLE} {{
-	set ports {{ type ifname;{elements} }}
+	set ports {{ typeof iifname;{elements} }}
 	chain prerouting {{
 		type filter hook prerouting priority -300; policy accept;
 		iifname @ports meta mark set meta mark or {_PASS:#x}
