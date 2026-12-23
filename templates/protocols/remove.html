@@ -18,6 +18,7 @@
 
 <form method="post" class="card space-y-4">
   {% csrf_token %}
+  {% for error in form.non_field_errors %}{% include "components/alert.html" with level="error" text=error %}{% endfor %}
   <p>{% blocktranslate with name=instance.server.name %}To confirm, type the server name: <strong>{{ name }}</strong>{% endblocktranslate %}</p>
   {{ form.server_name.as_field_group }}
   {{ form.delete_backups.as_field_group }}

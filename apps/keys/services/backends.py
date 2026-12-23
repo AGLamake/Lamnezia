@@ -22,7 +22,7 @@ from amnezia_core.keys import KeyPair
 from amnezia_core.openvpn import ClientKey as OpenVpnClientKey
 from amnezia_core.openvpn import OpenVpnContainer, new_client_id
 from amnezia_core.xray import client_fingerprint
-from apps.keys.models import DISABLED_STATUSES, AccessKey, KeyStatus
+from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.instances import Instance
 from apps.keys.services.ipsec_clients import IpsecClientManager, IssuedIpsecClient
 from apps.keys.services.openvpn_clients import ClientFiles, OpenVpnClientManager
@@ -32,7 +32,7 @@ from apps.keys.services.profile import (
     OpenVpnKeyProfile,
     ServerProfile,
 )
-from apps.keys.services.service_peers import service_peers
+from apps.keys.services.service_peers import reserved_addresses
 from apps.keys.services.swaps import Swap, SwapResult
 from apps.keys.services.xray_clients import XrayClientManager
 from apps.keys.services.xray_profiles import XrayProfiles
@@ -151,20 +151,20 @@ class WgKeys:
 
     def issue(self, key: AccessKey) -> None:
         peer = self.peers.add(
-            key.public_key, key.name, user_id=key.user_id, reserved=self._reserved(key.source)
+            key.public_key, key.name, user_id=key.user_id, reserved=reserved_addresses(key.source)
         )
         self._fill(key, peer, *self.peers.server_settings())
 
     def reissue(self, pairs: Sequence[Reissue]) -> ReissueOutcome:
         swaps = [pair.swap(_public_key, self.peers.clock.now()) for pair in pairs]
         old_keys = [pair.old.pk for pair in pairs]
-        return self._swap(pairs, swaps, self._reserved(self._instance.source, old_keys))
+        return self._swap(pairs, swaps, reserved_addresses(self._instance.source, old_keys))
 
     def move(self, pairs: Sequence[Reissue]) -> ReissueOutcome:
         """Issue the new keys of `pairs` here in one change; the old ones stay where they are."""
         now = self.peers.clock.now()
         swaps = [replace(pair.swap(_public_key, now), old="") for pair in pairs]
-        return self._swap(pairs, swaps, self._reserved(self._instance.source))
+        return self._swap(pairs, swaps, reserved_addresses(self._instance.source))
 
     def _swap(
         self, pairs: Sequence[Reissue], swaps: Sequence[Swap], reserved: Sequence[IPv4Address]
@@ -177,19 +177,6 @@ class WgKeys:
             self._fill(key, peer, *server)
 
         return ReissueOutcome.of(pairs, swaps, result, fill)
-
-    @staticmethod
-    def _reserved(source: str, exclude: Sequence[int] = ()) -> list[IPv4Address]:
-        """Disabled keys keep their addresses to come back with them; service peers keep theirs
-        on a member that does not have them yet.
-        """
-        addresses = (
-            AccessKey.objects.filter(source=source, status__in=DISABLED_STATUSES)
-            .exclude(client_ip=None)
-            .exclude(pk__in=exclude)
-            .values_list("client_ip", flat=True)
-        )
-        return [IPv4Address(ip) for ip in addresses] + service_peers.addresses(source)
 
     def _fill(
         self, key: AccessKey, peer: Peer, server: AwgServerSettings, server_public_key: str

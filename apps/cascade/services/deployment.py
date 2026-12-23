@@ -15,9 +15,10 @@ from django.utils.translation import gettext as _
 from apps.accounts.models import User
 from apps.audit.services import journal as audit
 from apps.cascade.errors import CascadeError, CascadeErrorCode
-from apps.cascade.models import SYNC_ERROR_LENGTH, CascadeAgent
+from apps.cascade.models import SYNC_ERROR_LENGTH, CascadeAgent, Exit
 from apps.cascade.services.config import ENTRY_NUMBERS, CascadePlan
 from apps.cascade.services.container import CascadeContainer
+from apps.cascade.services.exit_peers import ExitPeers, lacking_exits
 from apps.cascade.services.host import CascadeHost
 from apps.cascade.services.image import IMAGE_VERSION, agent_digest
 from apps.operations.models import Operation
@@ -49,6 +50,7 @@ class CascadeDeployment:
         `confirmed` are the other containers the administrator agreed to leave without new
         connections while the agent is down.
         """
+        self._place_exits()
         self._plan()
         with ExitStack() as stack:
             remote = self._connect(stack)
@@ -72,6 +74,7 @@ class CascadeDeployment:
 
     def update(self) -> None:
         """Write the guard, the settings and the agent of now."""
+        self._place_exits()
         with ExitStack() as stack:
             remote = self._connect(stack)
             with self._lock(remote):
@@ -94,7 +97,15 @@ class CascadeDeployment:
             else:
                 with self._lock(remote):
                     self._remove_from(remote)
+        for peer in self._agent.exit_peers.select_related("exit__instance__server"):
+            ExitPeers(peer.exit, self._ctx).withdraw(peer)
         self._agent.delete()
+
+    def _place_exits(self) -> None:
+        """Put the service peers the rules of the server lack; before this server is locked, as
+        an exit server is locked meanwhile."""
+        for way in lacking_exits(self._agent):
+            ExitPeers(way, self._ctx).place(self._agent)
 
     def _remove_from(self, remote: RemoteHost) -> None:
         container = CascadeContainer(remote, self._ctx)
@@ -191,17 +202,29 @@ def _sync(agent: CascadeAgent) -> None:
     try:
         digest = CascadePlan.of(agent.server).digest
     except CascadeError as error:
-        problem = error.detail[:SYNC_ERROR_LENGTH]
-    if problem != agent.sync_error:
+        problem = error.detail
+    lacking = lacking_exits(agent)
+    silent = [way for way in lacking if not _online(way)]
+    if silent:
+        problem = f"The server of the exit {silent[0]} does not answer."
+    problem = problem[:SYNC_ERROR_LENGTH]
+    changed = problem != agent.sync_error
+    if changed:
         agent.sync_error = problem
         agent.save(update_fields=["sync_error"])
-    if problem or digest == agent.synced:
+    # An update puts the service peers that lack; when it fails, it is not repeated by the minute.
+    placing = bool(lacking) and not silent and changed
+    if not placing and (problem or digest == agent.synced):
         return
     with transaction.atomic():
         # A sync by the minute and one by a change must not start two updates.
         CascadeAgent.objects.select_for_update().filter(pk=agent.pk).first()
         if not _OPERATIONS.busy(agent.server_id):
             launch(UPDATE_KIND, {"server_id": agent.server_id}, subject=str(agent.server))
+
+
+def _online(way: Exit) -> bool:
+    return way.instance is not None and way.instance.server.online is True
 
 
 def blocked_by(operation: Operation) -> set[int]:

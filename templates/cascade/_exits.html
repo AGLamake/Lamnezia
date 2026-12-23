@@ -1,0 +1,42 @@
+{% load i18n %}
+<div id="cascade-exit-list" class="space-y-3">
+  <h3 class="font-medium">{% translate "Exits" %}</h3>
+  <p class="help-text">{% translate "Exits are shared by all servers of the panel. On an exit server of the panel each server with the cascade gets a service peer of its own." %}</p>
+  {% if rows %}<ul class="space-y-2">
+    {% for row in rows %}
+    <li class="flex flex-wrap items-center gap-2">
+      <span>{{ row.exit.name }} · {{ row.exit.get_kind_display }} · <span class="font-mono">{{ row.exit.address }}</span>{% if row.exit.instance and not row.own %} · {% if row.placed %}{% translate "service peer:" %} <span class="font-mono">{{ row.peer.address }}</span>{% else %}{% translate "no service peer for this server yet" %}{% endif %}{% endif %}</span>
+      {% if row.exit.instance and not row.own %}
+        <form method="post" action="{% url 'cascade:exit-place' server.pk row.exit.pk %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% if row.placed %}{% translate "Put the peer again" %}{% else %}{% translate "Add the peer" %}{% endif %}</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'cascade:exit-remove' server.pk row.exit.pk %}" data-confirm="{% translate "Remove the exit? Its service peers are taken off the exit server too." %}">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Remove the exit" %}</button>
+      </form>
+      {% if row.silent %}
+        <form method="post" action="{% url 'cascade:exit-remove' server.pk row.exit.pk %}" data-confirm="{% translate "The exit server does not answer. Remove the exit from the panel only? Its service peers stay on that server." %}">
+          {% csrf_token %}<input type="hidden" name="forget" value="1"><button type="submit" class="btn btn-secondary">{% translate "Remove from the panel only" %}</button>
+        </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>{% else %}<p class="help-text">{% translate "There are no exits yet." %}</p>{% endif %}
+  {% if candidates %}
+    <form method="post" action="{% url 'cascade:exit-add' server.pk %}" class="flex flex-wrap items-end gap-2">
+      {% csrf_token %}
+      <div>
+        <label for="exit_instance" class="label">{% translate "Server of the panel" %}</label>
+        <select id="exit_instance" name="instance" class="input">{% for instance in candidates %}<option value="{{ instance.pk }}">{{ instance.server.name }} · {{ instance.title }}</option>{% endfor %}</select>
+      </div>
+      <button type="submit" class="btn btn-secondary">{% translate "Make it an exit" %}</button>
+    </form>
+  {% endif %}
+  <form method="post" action="{% url 'cascade:exit-import' server.pk %}" enctype="multipart/form-data" class="space-y-2">
+    {% csrf_token %}
+    {{ form.name.as_field_group }}
+    {{ form.config.as_field_group }}
+    {{ form.upload.as_field_group }}
+    <button type="submit" class="btn btn-secondary">{% translate "Import an exit" %}</button>
+  </form>
+</div>

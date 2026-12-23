@@ -16,6 +16,10 @@ class CascadeErrorCode(StrEnum):
     NO_NFT = "cascade_no_nft"
     FOREIGN_CONTAINERS = "cascade_foreign_containers"
     BAD_CONFIG = "cascade_bad_config"
+    EXIT_TAKEN = "cascade_exit_taken"
+    EXIT_IN_USE = "cascade_exit_in_use"
+    EXIT_REMOVED = "cascade_exit_removed"
+    EXIT_SUBNET = "cascade_exit_subnet"
 
 
 CASCADE_ERRORS: dict[CascadeErrorCode, ErrorDescription] = {
@@ -57,6 +61,25 @@ CASCADE_ERRORS: dict[CascadeErrorCode, ErrorDescription] = {
     CascadeErrorCode.BAD_CONFIG: ErrorDescription(
         _("The settings of the cascade cannot be written to the server."),
         _("A protocol, an exit or a rule of the server has a value the agent does not take."),
+    ),
+    CascadeErrorCode.EXIT_TAKEN: ErrorDescription(
+        _("This server cannot be made an exit."),
+        _(
+            "An exit needs AmneziaWG or WireGuard on another server of the panel, outside of "
+            "groups and not an exit already. Reload the page and choose again."
+        ),
+    ),
+    CascadeErrorCode.EXIT_IN_USE: ErrorDescription(
+        _("A rule of the cascade uses the exit."),
+        _("Take the exit out of the rules first."),
+    ),
+    CascadeErrorCode.EXIT_REMOVED: ErrorDescription(
+        _("The protocol of the exit is removed from its server."),
+        _("Restore the protocol on the card of that server, then try again."),
+    ),
+    CascadeErrorCode.EXIT_SUBNET: ErrorDescription(
+        _("The exit server has another client subnet than the panel knows."),
+        _("Import the protocol of that server again, then try again."),
     ),
 }
 

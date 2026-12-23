@@ -7,6 +7,8 @@ the address of a new key never takes one of theirs.
 from collections.abc import Callable, Collection
 from ipaddress import IPv4Address
 
+from apps.keys.models import DISABLED_STATUSES, AccessKey
+
 # Public key → tunnel address of the service peers of a key source.
 type Lookup = Callable[[str], dict[str, str]]
 # Public keys among those given that are service peers of any source.
@@ -58,3 +60,17 @@ class ServicePeers:
 
 
 service_peers = ServicePeers()
+
+
+def reserved_addresses(source: str, exclude: Collection[int] = ()) -> list[IPv4Address]:
+    """Addresses a new peer of `source` must not take, though the server may not have them:
+    disabled keys keep theirs to come back with them, service peers keep theirs on a group
+    member that does not have them yet. `exclude` are primary keys of keys that lose theirs.
+    """
+    addresses = (
+        AccessKey.objects.filter(source=source, status__in=DISABLED_STATUSES)
+        .exclude(client_ip=None)
+        .exclude(pk__in=exclude)
+        .values_list("client_ip", flat=True)
+    )
+    return [IPv4Address(ip) for ip in addresses] + service_peers.addresses(source)

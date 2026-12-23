@@ -9,7 +9,6 @@ peer lags and gets it with the leader files on its catch-up, and loses it the sa
 from collections.abc import Collection, Iterable
 from contextlib import ExitStack
 from dataclasses import dataclass
-from ipaddress import IPv4Address
 
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
@@ -18,10 +17,9 @@ from amnezia_core.awg import Peer
 from amnezia_core.keys import KeyPair
 from apps.groups.models import GroupRouting, ServerGroup
 from apps.groups.services.replication import GroupReplicas
-from apps.keys.models import DISABLED_STATUSES, AccessKey
 from apps.keys.services.peers import PeerManager
 from apps.keys.services.replicas import GroupServer
-from apps.keys.services.service_peers import service_peers
+from apps.keys.services.service_peers import reserved_addresses, service_peers
 from apps.operations.services.context import OperationContext
 from apps.protocols.models import ProtocolInstance
 from apps.relays.errors import RelayError, RelayErrorCode
@@ -146,7 +144,7 @@ class ServicePeerPlacement:
         text = _TEXTS[role]
         with self._ctx.step(text.add % {"server": server.name}):
             added = PeerManager(host, self._ctx).add(
-                pair.public_key, text.name, reserved=_reserved(source)
+                pair.public_key, text.name, reserved=reserved_addresses(source)
             )
         return ServicePeer.objects.create(
             group=self._group,
@@ -213,16 +211,6 @@ def lacks_service_peers(group: ServerGroup) -> bool:
         return False
     placed = set(ServicePeer.objects.filter(group=group).values_list("role", flat=True))
     return not set(wanted_roles(group)) <= placed
-
-
-def _reserved(source: str) -> list[IPv4Address]:
-    """Disabled keys keep their addresses to come back with them, as WgKeys does."""
-    addresses = (
-        AccessKey.objects.filter(source=source, status__in=DISABLED_STATUSES)
-        .exclude(client_ip=None)
-        .values_list("client_ip", flat=True)
-    )
-    return [IPv4Address(ip) for ip in addresses]
 
 
 @service_peers.register

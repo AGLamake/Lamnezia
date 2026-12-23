@@ -8,17 +8,21 @@ cascade operations that found its server busy go again.
 from collections.abc import Iterable
 from typing import Any
 
+from django.db.models import QuerySet
 from django.db.models.signals import post_delete, post_save, pre_save
 
-from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleExit, RuleList
+from apps.cascade.models import CascadeAgent, CascadeRule, Exit, ExitPeer, RuleExit, RuleList
 from apps.cascade.services.deployment import blocked_by
 from apps.netlists.services.update import update_soon
 from apps.operations.models import Operation
 from apps.operations.services.server_work import ServerSyncBatch
 from apps.protocols.models import ProtocolInstance
+from apps.servers.models import Server
 
 # The fields of a protocol that an entry of the agent is made of.
 _INSTANCE_FIELDS = frozenset({"container", "subnet", "container_removed_at"})
+# Those a managed exit is made of.
+_EXIT_FIELDS = _INSTANCE_FIELDS | {"port", "params", "mtu", "public_key", "preshared_key"}
 
 
 class SyncBatch(ServerSyncBatch):
@@ -46,12 +50,34 @@ def on_instance_changed(
 ) -> None:
     if update_fields is None or not _INSTANCE_FIELDS.isdisjoint(update_fields):
         request_sync([instance.server_id])
+    if update_fields is None or not _EXIT_FIELDS.isdisjoint(update_fields):
+        _sync_users(Exit.objects.filter(instance=instance.pk))
+
+
+def on_server_saved(
+    sender: type[Server],
+    instance: Server,
+    update_fields: Iterable[str] | None = None,
+    **kwargs: Any,
+) -> None:
+    """The exits through the server are reached by its address."""
+    if update_fields is None or "host" in update_fields:
+        _sync_users(Exit.objects.filter(instance__server=instance))
+
+
+def on_exit_peer_saved(sender: type[ExitPeer], instance: ExitPeer, **kwargs: Any) -> None:
+    if instance.agent is not None:
+        request_sync([instance.agent.server_id])
+
+
+def _sync_users(exits: QuerySet[Exit]) -> None:
+    rules = CascadeRule.objects.filter(exits__in=exits)
+    request_sync(rules.values_list("server_id", flat=True))
 
 
 def on_exit_saved(sender: type[Exit], instance: Exit, **kwargs: Any) -> None:
     """An exit a rule uses cannot be deleted, so only saving one matters."""
-    rules = CascadeRule.objects.filter(exits=instance)
-    request_sync(rules.values_list("server_id", flat=True))
+    _sync_users(Exit.objects.filter(pk=instance.pk))
 
 
 def on_rule_saving(sender: type[CascadeRule], instance: CascadeRule, **kwargs: Any) -> None:
@@ -105,4 +131,6 @@ def connect() -> None:
     post_save.connect(on_rule_list_added, sender=RuleList, dispatch_uid="cascade.lists.added")
     pre_save.connect(on_rule_saving, sender=CascadeRule, dispatch_uid=f"{uid}.rule.saving")
     post_save.connect(on_exit_saved, sender=Exit, dispatch_uid=f"{uid}.exit")
+    post_save.connect(on_exit_peer_saved, sender=ExitPeer, dispatch_uid=f"{uid}.exit.peer")
+    post_save.connect(on_server_saved, sender=Server, dispatch_uid=f"{uid}.exit.server")
     post_save.connect(on_operation_saved, sender=Operation, dispatch_uid=f"{uid}.operation")

@@ -221,6 +221,12 @@ class ProtocolSettingsForm(SettingsForm):
         return self.settings.changes_server(AwgSettings.of(self.instance))
 
 
+CASCADE_EXIT_HINT = _(
+    "The protocol is the exit “%(exit)s” of the cascade. Remove the exit in the Cascade section of "
+    "a server that has the cascade first."
+)
+
+
 class RemoveContainerForm(forms.Form):
     """Removal destroys the clients of the container: the administrator types the server name."""
 
@@ -243,6 +249,11 @@ class RemoveContainerForm(forms.Form):
         if name != self.instance.server.name:
             raise forms.ValidationError(_("Type the name of the server exactly as it is shown."))
         return name
+
+    def clean(self) -> dict[str, Any]:
+        if hasattr(self.instance, "managed_exit"):
+            raise forms.ValidationError(CASCADE_EXIT_HINT % {"exit": self.instance.managed_exit})
+        return super().clean() or {}
 
 
 def _reissue_imported() -> forms.BooleanField:

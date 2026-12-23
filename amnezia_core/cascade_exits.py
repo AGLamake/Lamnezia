@@ -17,7 +17,7 @@ DEFAULT_MTU = 1376
 MAX_EXIT = 0xFFFFE
 
 _MAX_PORT = 65535
-_MIN_MTU, _MAX_MTU = 576, 1500
+_MIN_MTU, MAX_MTU = 576, 1500
 _KEY = re.compile(r"[A-Za-z0-9+/]{43}=")
 _HOST = re.compile(r"(?!-)[A-Za-z0-9.-]{1,253}(?<!-)")
 _PARAMETER = re.compile(r"[A-Za-z][A-Za-z0-9]*")
@@ -73,7 +73,7 @@ class AwgExit:
             ),
             "An exit has a bad obfuscation parameter.",
         )
-        check(_MIN_MTU <= self.mtu <= _MAX_MTU, f"MTU {self.mtu} is out of range.")
+        check(_MIN_MTU <= self.mtu <= MAX_MTU, f"MTU {self.mtu} is out of range.")
 
     def to_dict(self) -> dict[str, Any]:
         return {

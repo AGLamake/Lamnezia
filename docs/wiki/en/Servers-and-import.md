@@ -316,8 +316,8 @@ its own reboot. Reboot it over SSH or in the control panel of the hosting provid
 
 The **Cascade** section of the server page installs an agent that takes the traffic of the
 AmneziaWG and WireGuard clients of the server and sends it on by the rules of the panel: through
-an exit, straight out or nowhere. The panel has no screens for exits and rules yet; without rules
-the clients go straight out as before. XRay clients are not served.
+an exit, straight out or nowhere. The panel has no screens for rules yet; without rules the clients
+go straight out as before. XRay clients are not served.
 
 **Requirements**: Linux 5.10 or newer, systemd and `/dev/net/tun`. The panel checks them before it
 changes anything and installs nftables if the server has none. The rights are those of the relay
@@ -342,6 +342,32 @@ guard stay on the server. Once it answers, install the cascade again and remove 
 The panel reads the state of the agent every minute and compares its files with those it wrote.
 When they differ, it writes them again at once. Trouble is shown in the section and in **Needs
 attention** and comes as [notifications](Notifications.md#events-and-routing).
+
+### Exits
+
+Once the cascade is installed, its section has the list **Exits**, shared by all servers of the
+panel. There are two ways to add an exit.
+
+- **A server of the panel.** Choose AmneziaWG or WireGuard on another server and press **Make it an
+  exit**. The panel adds a service peer to that server; the Amnezia app shows it among the clients
+  as `Lamnezia cascade`. It is not in the key list of the panel, and its traffic does not count as
+  that of the clients. When one more server with the cascade uses the exit, the panel adds a
+  separate peer for it. If the address, port or subnet of the exit server changes, the agents get
+  the new settings by themselves.
+- **Someone else's server.** Paste a client config or a `vpn://` link into **Import an exit**, or
+  choose a `.conf` file. The panel checks the keys, the addresses and the AmneziaWG parameters but
+  does not connect to the server. IPv4 is needed. Such a key must work nowhere else, neither on a
+  device nor in the rules of two servers at once, or the connections knock each other out.
+
+Servers in [groups](Server-groups.md) cannot be made exits, and an exit cannot join a group. A
+protocol that is an exit is not removed until the exit is.
+
+**Put the peer again** brings the service peer back with its address if it was deleted on the
+server. **Remove the exit** takes all its service peers off and deletes the exit from the panel; an
+exit that a rule uses is not removed. If the exit server does not answer, there is the button
+**Remove from the panel only**: the peers stay on that server, delete them later in the Amnezia app.
+
+Do not send two servers with the cascade through each other: the traffic would go in circles.
 
 ## Server groups
 

@@ -14,8 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the rules of the panel. A guard on the server keeps the clients from going out with its address
   while the agent is down. The panel shows the state of the agent, writes its files again when they
   differ and notifies with `cascade_down`, `cascade_up`, `cascade_settings_differ` and
-  `cascade_settings_match`. Screens for exits and rules are not there yet: without rules the
-  clients go straight out.
+  `cascade_settings_match`. Screens for rules are not there yet: without rules the clients go
+  straight out.
+
+- **Cascade exits**: the **Cascade** section makes AmneziaWG or WireGuard on another server of the
+  panel an exit with one button, with a service peer for each server that uses it, or imports a
+  client config, a `.conf` file or a `vpn://` link of someone else's server. Removing the exit takes
+  its service peers off. A protocol that is an exit is neither removed nor joined to a group.
 
 - **Network lists** shared by the split routing of the relays and the cascade rules: countries,
   autonomous systems, addresses of lists and own networks. The sources of the groups move to them

@@ -11,6 +11,7 @@ from amnezia_core.keys import KeyPair
 from apps.accounts.models import User
 from apps.cascade.models import Exit, ExitKind
 from apps.cascade.services.deployment import start as start_cascade
+from apps.cascade.tests.exit_case import ExitServer
 from apps.cascade.tests.fake_network import FakeDocker, FakeNetwork
 from apps.cascade.tests.fake_server import FakeCascadeServer
 from apps.groups.tests import conftest as groups
@@ -49,6 +50,14 @@ def server() -> Server:
 @pytest.fixture
 def cascade_fake() -> FakeCascadeServer:
     return FakeCascadeServer()
+
+
+@pytest.fixture
+def exit_server(monkeypatch: pytest.MonkeyPatch) -> ExitServer:
+    """Another server of the panel, to go out through."""
+    fake = ExitServer()
+    fake.install(monkeypatch)
+    return fake
 
 
 @pytest.fixture

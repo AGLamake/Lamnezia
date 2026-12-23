@@ -12,6 +12,7 @@ from amnezia_core.containers import AWG2, AWG_LEGACY
 from amnezia_core.keys import KeyPair
 from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
+from apps.cascade.models import Exit, ExitKind
 from apps.keys.models import AccessKey, KeyStatus
 from apps.keys.services.profile import ServerProfile
 from apps.notifications.events import Event
@@ -298,3 +299,17 @@ def test_finish_without_a_move_is_not_found(admin_client: Client, legacy: Protoc
 
     assert admin_client.post(url).status_code == 404
     assert not Operation.objects.exists()
+
+
+def test_a_moved_exit_of_the_cascade_is_not_finished(
+    admin_client: Client, moved_legacy: ProtocolInstance
+) -> None:
+    moved(moved_legacy)
+    Exit.objects.create(name="Frankfurt", kind=ExitKind.MANAGED, instance=moved_legacy)
+    url = reverse("protocols:awg-migration-finish", args=[moved_legacy.pk])
+    started = Operation.objects.count()
+
+    page = admin_client.post(url, follow=True).content.decode()
+
+    assert "Frankfurt" in page
+    assert Operation.objects.count() == started

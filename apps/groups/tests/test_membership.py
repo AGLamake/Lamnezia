@@ -1,6 +1,7 @@
 import pytest
 
 from apps.accounts.models import User
+from apps.cascade.models import Exit, ExitKind
 from apps.groups.errors import GroupError, GroupErrorCode
 from apps.groups.models import GroupMember, MemberState, ServerGroup
 from apps.groups.services.membership import (
@@ -40,6 +41,17 @@ def test_server_of_a_group_is_not_standalone(
     with pytest.raises(GroupError) as error:
         start_join(group, leader, user=admin)
     assert error.value.code == GroupErrorCode.IN_GROUP
+
+
+def test_an_exit_of_the_cascade_is_not_standalone(
+    group: ServerGroup, joiner: ProtocolInstance, admin: User
+) -> None:
+    Exit.objects.create(name="Frankfurt", kind=ExitKind.MANAGED, instance=joiner)
+
+    assert standalone_instances() == []
+    with pytest.raises(GroupError) as error:
+        start_join(group, ProtocolInstance.objects.get(pk=joiner.pk), user=admin)
+    assert error.value.code == GroupErrorCode.CASCADE_EXIT
 
 
 def test_awg2_server_cannot_join(group: ServerGroup, admin: User) -> None:

@@ -47,12 +47,17 @@ def check_standalone(instance: ProtocolInstance) -> None:
         raise GroupError(GroupErrorCode.CONTAINER_REMOVED, instance.source)
     if GroupMember.objects.filter(instance=instance).exists():
         raise GroupError(GroupErrorCode.IN_GROUP, instance.source)
+    if hasattr(instance, "managed_exit"):
+        raise GroupError(GroupErrorCode.CASCADE_EXIT, instance.source)
 
 
 def standalone_instances() -> list[ProtocolInstance]:
     """AmneziaWG 3.1 servers that may lead a new group or join one."""
     candidates = ProtocolInstance.objects.filter(
-        container=AWG2.name, container_removed_at__isnull=True, group_member__isnull=True
+        container=AWG2.name,
+        container_removed_at__isnull=True,
+        group_member__isnull=True,
+        managed_exit__isnull=True,
     ).select_related("server")
     return [instance for instance in candidates if instance.awg_version == AWG3_VERSION]
 

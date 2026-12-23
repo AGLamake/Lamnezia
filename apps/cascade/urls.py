@@ -1,6 +1,14 @@
 from django.urls import path
 
-from apps.cascade.views import CascadeInstallView, CascadeRemoveView, CascadeUpdateView
+from apps.cascade.views import (
+    CascadeInstallView,
+    CascadeRemoveView,
+    CascadeUpdateView,
+    ExitCreateView,
+    ExitImportView,
+    ExitPlaceView,
+    ExitRemoveView,
+)
 
 app_name = "cascade"
 
@@ -8,4 +16,8 @@ urlpatterns = [
     path("<int:pk>/install/", CascadeInstallView.as_view(), name="install"),
     path("<int:pk>/update/", CascadeUpdateView.as_view(), name="update"),
     path("<int:pk>/remove/", CascadeRemoveView.as_view(), name="remove"),
+    path("<int:pk>/exits/add/", ExitCreateView.as_view(), name="exit-add"),
+    path("<int:pk>/exits/import/", ExitImportView.as_view(), name="exit-import"),
+    path("<int:pk>/exits/<int:exit_id>/place/", ExitPlaceView.as_view(), name="exit-place"),
+    path("<int:pk>/exits/<int:exit_id>/remove/", ExitRemoveView.as_view(), name="exit-remove"),
 ]

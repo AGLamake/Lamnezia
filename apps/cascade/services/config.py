@@ -38,11 +38,12 @@ class CascadePlan:
             .order_by("position", "pk")
             .prefetch_related("steps", "lists")
         )
-        exits = Exit.objects.filter(rules__in=rules).distinct().order_by("pk")
+        found = Exit.objects.filter(rules__in=rules).select_related("instance__server")
+        exits = found.distinct().order_by("pk")
         try:
             config = CascadeConfig(
                 entries=entries(server),
-                exits=tuple(way.to_core() for way in exits),
+                exits=tuple(way.to_core_for(server.pk) for way in exits),
                 rules=tuple(rule.to_core() for rule in rules),
             )
             files = {

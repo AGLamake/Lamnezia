@@ -1250,6 +1250,10 @@ msgstr "Не удалось собрать контейнер протокола
 msgid "The protocol container could not be started."
 msgstr "Не удалось запустить контейнер протокола."
 
+#, python-format
+msgid "The protocol is the exit “%(exit)s” of the cascade. Remove the exit in the Cascade section of a server that has the cascade first."
+msgstr "Протокол служит выходом «%(exit)s» каскада. Сначала удалите выход в разделе «Каскад» сервера, на котором установлен каскад."
+
 msgid "The proxy container does not run, so its secret cannot be renewed."
 msgstr "Контейнер прокси не запущен, поэтому секрет не перевыпустить."
 

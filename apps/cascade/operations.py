@@ -3,13 +3,15 @@
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.cascade.models import CascadeAgent
+from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.deployment import (
     INSTALL_KIND,
     REMOVE_KIND,
     UPDATE_KIND,
     CascadeDeployment,
 )
+from apps.cascade.services.exit_peers import ExitPeers
+from apps.cascade.services.exits import PLACE_KIND, REMOVE_EXIT_KIND
 from apps.operations.services.context import OperationContext
 from apps.operations.services.registry import operations
 
@@ -35,12 +37,40 @@ def remove_cascade(ctx: OperationContext) -> None:
         deployment.remove()
 
 
+@operations.register(PLACE_KIND, gettext_lazy("Add the service peer of a cascade exit"))
+def place_exit(ctx: OperationContext) -> None:
+    agent, way = _agent(ctx), _exit(ctx)
+    if agent is not None and way is not None:
+        ExitPeers(way, ctx).place(agent)
+
+
+@operations.register(REMOVE_EXIT_KIND, gettext_lazy("Remove a cascade exit"))
+def remove_exit(ctx: OperationContext) -> None:
+    way = _exit(ctx)
+    if way is not None:
+        ExitPeers(way, ctx).remove(forget=ctx.params["forget"])
+
+
+def _exit(ctx: OperationContext) -> Exit | None:
+    """None when the exit was removed before the operation started."""
+    with ctx.step(_("Find the exit")):
+        exits = Exit.objects.select_related("instance__server")
+        way = exits.filter(pk=ctx.params["exit_id"]).first()
+        if way is None:
+            ctx.log(_("The exit is no longer in the panel: nothing to do."))
+        return way
+
+
 def _deployment(ctx: OperationContext) -> CascadeDeployment | None:
+    agent = _agent(ctx)
+    return CascadeDeployment(agent, ctx) if agent is not None else None
+
+
+def _agent(ctx: OperationContext) -> CascadeAgent | None:
     """None when the cascade was removed before the operation started."""
     with ctx.step(_("Find the cascade")):
         agents = CascadeAgent.objects.select_related("server")
         agent = agents.filter(server_id=ctx.params["server_id"]).first()
         if agent is None:
             ctx.log(_("The cascade is no longer on the server: nothing to do."))
-            return None
-    return CascadeDeployment(agent, ctx)
+        return agent

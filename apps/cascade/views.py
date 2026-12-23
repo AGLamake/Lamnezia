@@ -1,33 +1,51 @@
-"""Buttons of the cascade card on the server page: install, update and remove the agent."""
+"""Buttons of the cascade card on the server page: install, update and remove the agent; add,
+import and remove the exits."""
 
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.translation import gettext as _
 from django.views import View
 
 from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Section
-from apps.cascade.errors import CascadeError
+from apps.cascade.errors import CascadeError, CascadeErrorCode
+from apps.cascade.forms import ExitImportForm
+from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.deployment import INSTALL_KIND, REMOVE_KIND, UPDATE_KIND, start
+from apps.cascade.services.exits import create_managed, import_exit, remove_exit, start_place
+from apps.operations.models import Operation
+from apps.servers.models import Server
 
 
-class CascadeActionView(SectionRequiredMixin, View):
+class CascadeCardView(SectionRequiredMixin, View):
+    """A button of the card: opens the operation it starts, or goes back to the server page."""
+
     section = Section.SERVERS
     whole_zone_only = True
-    kind = ""
 
-    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
-        """`confirmed` names the other containers the card listed when its button was pressed."""
+    def post(self, request: HttpRequest, pk: int, **kwargs: int) -> HttpResponse:
         server = get_object_or_404(self.zone.servers(), pk=pk)
-        confirmed = request.POST.getlist("confirmed")
         try:
-            operation = start(
-                self.kind, server, user=self.member, ip=self.client_ip, confirmed=confirmed
-            )
+            operation = self.act(server, **kwargs)
         except CascadeError as error:
             messages.error(request, f"{error.message} {error.hint}")
+            operation = None
+        if operation is None:
             return redirect("servers:detail", pk=server.pk)
         return redirect("operations:detail", pk=operation.pk)
+
+    def act(self, server: Server, **kwargs: int) -> Operation | None:
+        raise NotImplementedError
+
+
+class CascadeActionView(CascadeCardView):
+    kind = ""
+
+    def act(self, server: Server, **kwargs: int) -> Operation:
+        """`confirmed` names the other containers the card listed when its button was pressed."""
+        confirmed = self.request.POST.getlist("confirmed")
+        return start(self.kind, server, user=self.member, ip=self.client_ip, confirmed=confirmed)
 
 
 class CascadeInstallView(CascadeActionView):
@@ -40,3 +58,55 @@ class CascadeUpdateView(CascadeActionView):
 
 class CascadeRemoveView(CascadeActionView):
     kind = REMOVE_KIND
+
+
+class ExitCreateView(CascadeCardView):
+    """Make a protocol of another panel server an exit."""
+
+    def act(self, server: Server, **kwargs: int) -> Operation:
+        chosen = self.request.POST.get("instance", "")
+        if not (chosen.isascii() and chosen.isdigit()):
+            raise CascadeError(CascadeErrorCode.EXIT_TAKEN)
+        agent = _agent_of(server)
+        return create_managed(agent, int(chosen), user=self.member, ip=self.client_ip)
+
+
+class ExitImportView(CascadeCardView):
+    def act(self, server: Server, **kwargs: int) -> None:
+        form = ExitImportForm(self.request.POST, self.request.FILES)
+        if not form.is_valid():
+            for errors in form.errors.values():
+                messages.error(self.request, " ".join(str(error) for error in errors))
+            return
+        name = form.cleaned_data["name"]
+        way = import_exit(name, form.way, user=self.member, ip=self.client_ip)
+        messages.success(self.request, _("The exit “%(name)s” is added.") % {"name": way.name})
+
+
+class ExitPlaceView(CascadeCardView):
+    """Put the service peer of the server on the exit server again."""
+
+    def act(self, server: Server, **kwargs: int) -> Operation:
+        way = get_object_or_404(Exit, pk=kwargs["exit_id"], instance__isnull=False)
+        return start_place(_agent_of(server), way, user=self.member, ip=self.client_ip)
+
+
+class ExitRemoveView(CascadeCardView):
+    """`forget` leaves the service peers on an exit server that does not answer."""
+
+    def act(self, server: Server, **kwargs: int) -> Operation | None:
+        way = get_object_or_404(Exit, pk=kwargs["exit_id"])
+        forget = "forget" in self.request.POST
+        operation = remove_exit(server, way, user=self.member, ip=self.client_ip, forget=forget)
+        if operation is None:
+            messages.success(
+                self.request, _("The exit “%(name)s” is removed.") % {"name": way.name}
+            )
+        return operation
+
+
+def _agent_of(server: Server) -> CascadeAgent:
+    agent = CascadeAgent.objects.filter(server=server, installed_at__isnull=False).first()
+    if agent is None:
+        raise CascadeError(CascadeErrorCode.NOT_INSTALLED, str(server))
+    return agent

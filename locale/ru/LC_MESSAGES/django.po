@@ -322,6 +322,9 @@ msgstr "Здесь работает ретранслятор, UDP-порты: %(
 msgid "A revoked key stops working at once and cannot be turned back on."
 msgstr "Отозванный ключ сразу перестаёт работать, вернуть его нельзя."
 
+msgid "A rule of the cascade uses the exit."
+msgstr "Выход используется в правиле каскада."
+
 msgid "A server is either standalone or a member of one group. Let it leave first."
 msgstr "Сервер либо одиночный, либо участник одной группы. Сначала выведите его из группы."
 
@@ -441,6 +444,12 @@ msgstr "Добавить список"
 msgid "Add the machine as a server first: the move uses its SSH access. It must run Debian or Ubuntu and have no panel yet."
 msgstr "Сначала добавьте машину как сервер: перенос использует её SSH-доступ. На ней должен быть Debian или Ubuntu и ещё не должно быть панели."
 
+msgid "Add the peer"
+msgstr "Добавить пир"
+
+msgid "Add the service peer of a cascade exit"
+msgstr "Добавление служебного пира выхода каскада"
+
 #, python-format
 msgid "Add the service peer on %(server)s"
 msgstr "Добавить служебный пир на %(server)s"
@@ -559,6 +568,9 @@ msgstr "Пустое поле оставляет порт %(default_port)s пр�
 
 msgid "An empty parameter is left out of awg0.conf, as the Amnezia app does it."
 msgstr "Пустой параметр не записывается в awg0.conf — так же, как это делает приложение Amnezia."
+
+msgid "An exit needs AmneziaWG or WireGuard on another server of the panel, outside of groups and not an exit already. Reload the page and choose again."
+msgstr "Для выхода нужен AmneziaWG или WireGuard на другом сервере панели, не в группе и ещё не ставший выходом. Обновите страницу и выберите снова."
 
 msgid "An invite gives its plan right away, in any registration mode."
 msgstr "Приглашение сразу выдаёт свой тариф при любом режиме регистрации."
@@ -1024,6 +1036,9 @@ msgstr "Выберите устройство: ключ и инструкция 
 msgid "Client"
 msgstr "Клиент"
 
+msgid "Client config or vpn:// link"
+msgstr "Конфиг клиента или ссылка vpn://"
+
 msgid "Clients"
 msgstr "Клиенты"
 
@@ -1090,6 +1105,10 @@ msgstr "Подтвердите email"
 
 msgid "Connect"
 msgstr "Подключение"
+
+#, python-format
+msgid "Connect to the exit server %(server)s"
+msgstr "Подключение к серверу выхода %(server)s"
 
 msgid "Connect to the server"
 msgstr "Подключиться к серверу"
@@ -1223,6 +1242,9 @@ msgstr "Удалить ссылку"
 
 msgid "Delete the channel"
 msgstr "Удалить канал"
+
+msgid "Delete the exit from the panel"
+msgstr "Удаление выхода из панели"
 
 msgid "Delete the group"
 msgstr "Удалить группу"
@@ -1505,6 +1527,12 @@ msgstr "Выходной адрес"
 msgid "Exit address of VPN clients"
 msgstr "Выходной адрес VPN-клиентов"
 
+msgid "Exits"
+msgstr "Выходы"
+
+msgid "Exits are shared by all servers of the panel. On an exit server of the panel each server with the cascade gets a service peer of its own."
+msgstr "Выходы общие для всех серверов панели. На сервере выхода у каждого сервера с каскадом свой служебный пир."
+
 msgid "Expires"
 msgstr "Срок"
 
@@ -1552,6 +1580,9 @@ msgstr "Найти адрес сервера"
 
 msgid "Find the cascade"
 msgstr "Поиск каскада"
+
+msgid "Find the exit"
+msgstr "Поиск выхода"
 
 msgid "Find the group"
 msgstr "Поиск группы"
@@ -1809,6 +1840,9 @@ msgstr "Если телефон потерян, войдите по одному
 msgid "If this AmneziaWG is a member of the group, pick a relay on another server: every member listens on the port of the group. Otherwise change its port in the protocol settings of the server."
 msgstr "Если этот AmneziaWG — участник группы, выберите ретранслятор на другом сервере: каждый участник слушает порт группы. Иначе смените его порт в настройках протокола на сервере."
 
+msgid "Import an exit"
+msgstr "Импортировать выход"
+
 msgid "Import from the server"
 msgstr "Импорт с сервера"
 
@@ -1817,6 +1851,9 @@ msgstr "Импорт читает контейнеры Amnezia и клиенто
 
 msgid "Import the protocol from the server again, then join."
 msgstr "Импортируйте протокол с сервера заново, затем вступайте."
+
+msgid "Import the protocol of that server again, then try again."
+msgstr "Импортируйте протокол того сервера заново и повторите."
 
 msgid "Important dates"
 msgstr "Важные даты"
@@ -2139,6 +2176,12 @@ msgstr "Выйти из списка сервера? Он останется у 
 msgid "Leave the service peer of %(group)s for later"
 msgstr "Отложить служебный пир группы %(group)s"
 
+msgid "Leave the service peer until the exit is removed"
+msgstr "Служебный пир останется до удаления выхода"
+
+msgid "Leave the service peers on the exit server"
+msgstr "Служебные пиры остаются на сервере выхода"
+
 msgid "Leave the switch to the relay"
 msgstr "Оставить переключение ретранслятору"
 
@@ -2296,6 +2339,9 @@ msgstr "Создать архив"
 msgid "Make another server of the group the leading one first, then let this one leave."
 msgstr "Сначала сделайте ведущим другой сервер группы, затем выведите этот."
 
+msgid "Make it an exit"
+msgstr "Сделать выходом"
+
 msgid "Make leading"
 msgstr "Сделать ведущим"
 
@@ -2419,6 +2465,9 @@ msgstr "Название"
 
 msgid "Name in the messenger"
 msgstr "Имя в мессенджере"
+
+msgid "Name of the exit"
+msgstr "Название выхода"
 
 msgid "Name the list."
 msgstr "Назовите список."
@@ -2931,6 +2980,9 @@ msgstr "Операция"
 msgid "Operations"
 msgstr "Операции"
 
+msgid "Or a .conf file"
+msgstr "Или файл .conf"
+
 msgid "Or scan the QR code"
 msgstr "Или отсканируйте QR-код"
 
@@ -3019,6 +3071,9 @@ msgstr "Пароль архива"
 
 msgid "Password reset"
 msgstr "Сброс пароля"
+
+msgid "Paste a config or choose a file, one of the two."
+msgstr "Вставьте конфиг или выберите файл — что-то одно."
 
 msgid "Paying for your current plan moves the end of access later. Another plan replaces the current one and its term starts today."
 msgstr "Оплата текущего тарифа отодвигает конец доступа. Другой тариф заменяет текущий, и его срок начинается сегодня."
@@ -3192,6 +3247,9 @@ msgstr "Вернуть файлы этого снимка на сервер? К�
 msgid "Put the group files back on this server? The server runs with the group key again; keys of the group stay with the group, the other peers come back as keys of this server. Keys issued since then stop working."
 msgstr "Вернуть файлы группы на этот сервер? Сервер снова работает с ключом группы; ключи группы остаются у группы, остальные пиры вернутся ключами этого сервера. Ключи, выданные с тех пор, перестанут работать."
 
+msgid "Put the peer again"
+msgstr "Добавить пир заново"
+
 msgid "QR code"
 msgstr "QR-код"
 
@@ -3320,6 +3378,12 @@ msgctxt "unsent message"
 msgid "Remove"
 msgstr "Убрать"
 
+msgid "Remove a cascade exit"
+msgstr "Удаление выхода каскада"
+
+msgid "Remove from the panel only"
+msgstr "Удалить только из панели"
+
 msgid "Remove it on the new machine by hand: cd /opt/lamnezia && docker compose down -v, then delete /opt/lamnezia and the nginx site lamnezia, if there is one."
 msgstr "Удалите её на новой машине вручную: cd /opt/lamnezia && docker compose down -v, затем удалите /opt/lamnezia и сайт nginx lamnezia, если он есть."
 
@@ -3337,6 +3401,15 @@ msgstr "Удаление контейнера агента каскада"
 
 msgid "Remove the copy from the new machine"
 msgstr "Удалить копию с новой машины"
+
+msgid "Remove the exit"
+msgstr "Удалить выход"
+
+msgid "Remove the exit in the Cascade section of a server that has the cascade first."
+msgstr "Сначала удалите выход в разделе «Каскад» сервера, на котором установлен каскад."
+
+msgid "Remove the exit? Its service peers are taken off the exit server too."
+msgstr "Удалить выход? Его служебные пиры тоже будут сняты с сервера выхода."
 
 msgid "Remove the leak guard"
 msgstr "Снятие защиты от утечек"
@@ -3446,6 +3519,9 @@ msgstr "Восстановить архив перед обновлением"
 
 msgid "Restore the panel"
 msgstr "Восстановить панель"
+
+msgid "Restore the protocol on the card of that server, then try again."
+msgstr "Восстановите протокол на карточке того сервера и повторите."
 
 msgid "Restore the protocol on the server card first."
 msgstr "Сначала восстановите протокол в карточке сервера."
@@ -3693,6 +3769,9 @@ msgstr "Группы серверов"
 msgid "Server load"
 msgstr "Нагрузка на сервер"
 
+msgid "Server of the panel"
+msgstr "Сервер панели"
+
 msgid "Server, user or key"
 msgstr "Сервер, пользователь или ключ"
 
@@ -3718,6 +3797,10 @@ msgstr "Серверы группы"
 
 msgid "Servers online"
 msgstr "Серверов онлайн"
+
+#, python-format
+msgid "Service peers left: %(count)d."
+msgstr "Осталось служебных пиров: %(count)d."
 
 msgid "Service settings"
 msgstr "Параметры сервиса"
@@ -4058,6 +4141,9 @@ msgstr "Убрать вступающий сервер из группы"
 msgid "Take out of the group"
 msgstr "Убрать из группы"
 
+msgid "Take the exit out of the rules first."
+msgstr "Сначала уберите выход из правил."
+
 #, python-format
 msgid "Take the server off the relay of %(group)s"
 msgstr "Убрать сервер из ретранслятора группы %(group)s"
@@ -4300,8 +4386,28 @@ msgstr "Домен указывает на новую машину. Когда �
 msgid "The domain points to this machine: the move is over."
 msgstr "Домен указывает на эту машину: перенос завершён."
 
+msgid "The exit is no longer in the panel: nothing to do."
+msgstr "Выхода уже нет в панели: делать нечего."
+
+msgid "The exit server does not answer. Remove the exit from the panel only? Its service peers stay on that server."
+msgstr "Сервер выхода не отвечает. Удалить выход только из панели? Его служебные пиры останутся на том сервере."
+
+msgid "The exit server has another client subnet than the panel knows."
+msgstr "Подсеть клиентов на сервере выхода не та, что записана в панели."
+
+#, python-format
+msgid "The exit “%(name)s” is added."
+msgstr "Выход «%(name)s» добавлен."
+
+#, python-format
+msgid "The exit “%(name)s” is removed."
+msgstr "Выход «%(name)s» удалён."
+
 msgid "The external storage is set wrong: copies are not sent."
 msgstr "Внешнее хранилище настроено неверно: копии не отправляются."
+
+msgid "The file is too large for a client config."
+msgstr "Файл слишком большой для конфига клиента."
 
 #, python-format
 msgid "The files of %(server)s are read."
@@ -4471,6 +4577,26 @@ msgstr "Операция выхода не удалась. Повторите е
 
 msgid "The limit is reached: the keys are off until the period resets."
 msgstr "Лимит исчерпан: ключи отключены до сброса периода."
+
+#, python-format
+msgid "The line %(field)s has a value AmneziaWG does not take."
+msgstr "В строке %(field)s значение, которое AmneziaWG не принимает."
+
+#, python-format
+msgid "The line %(field)s has no valid key."
+msgstr "В строке %(field)s нет правильного ключа."
+
+msgid "The line Address has no valid IPv4 address."
+msgstr "В строке Address нет правильного адреса IPv4."
+
+msgid "The line Endpoint needs an IPv4 address or a domain name, and a port."
+msgstr "В строке Endpoint нужны адрес IPv4 или домен и порт."
+
+msgid "The link has neither AmneziaWG nor WireGuard."
+msgstr "В ссылке нет ни AmneziaWG, ни WireGuard."
+
+msgid "The link has no client config. Share a connection for one user in the Amnezia app."
+msgstr "В ссылке нет конфига клиента. Поделитесь в приложении Amnezia подключением для одного пользователя."
 
 msgid "The link is out of date or is for another account."
 msgstr "Ссылка устарела или относится к другому аккаунту."
@@ -4775,6 +4901,9 @@ msgstr "Снова работает предыдущая версия."
 msgid "The protocol container is removed from the server."
 msgstr "Контейнер протокола удалён с сервера."
 
+msgid "The protocol of the exit is removed from its server."
+msgstr "Протокол выхода удалён с его сервера."
+
 msgid "The quarantine has ended: nothing to do."
 msgstr "Карантин уже окончен: делать нечего."
 
@@ -5031,6 +5160,9 @@ msgstr "Сервер уже в группе."
 msgid "The server is already joining a group."
 msgstr "Сервер уже вступает в группу."
 
+msgid "The server is an exit of the cascade."
+msgstr "Сервер служит выходом каскада."
+
 msgid "The server is being tested now: try again later."
 msgstr "Сервер сейчас замеряют: попробуйте позже."
 
@@ -5172,6 +5304,9 @@ msgstr "У пользователя пока нет ссылки-подписк�
 msgid "The vpn:// link"
 msgstr "Ссылка vpn://"
 
+msgid "The vpn:// link is damaged: copy it whole."
+msgstr "Ссылка vpn:// повреждена: скопируйте её целиком."
+
 msgid "Theme"
 msgstr "Тема"
 
@@ -5181,8 +5316,14 @@ msgstr "Потом удалите install-summary.txt в папке панели
 msgid "Then the panel checks the server from Russia: reachable, it comes back; still blocked, the quarantine goes on as long again."
 msgstr "Потом панель проверяет сервер из России: доступен — он возвращается; всё ещё заблокирован — карантин продлевается на тот же срок."
 
+msgid "There are no exits yet."
+msgstr "Выходов пока нет."
+
 msgid "There are no outcomes of the test to send."
 msgstr "Нет результатов замера для отправки."
+
+msgid "There is an exit with this name already."
+msgstr "Выход с таким названием уже есть."
 
 msgid "These ports cannot be tested now."
 msgstr "Эти порты сейчас нельзя замерить."
@@ -5208,6 +5349,9 @@ msgstr "По этому инвайту сейчас нельзя зарегис�
 
 msgid "This invite has expired or has been used up."
 msgstr "Срок инвайта истёк или он уже использован."
+
+msgid "This is not a client config: it needs one [Interface] and one [Peer] section."
+msgstr "Это не конфиг клиента: нужны одна секция [Interface] и одна [Peer]."
 
 msgid "This is your email already."
 msgstr "Это уже ваша почта."
@@ -5239,6 +5383,9 @@ msgstr "Этот ресурс можно только читать."
 
 msgid "This resource cannot be limited to such an object."
 msgstr "Этот ресурс нельзя ограничить таким объектом."
+
+msgid "This server cannot be made an exit."
+msgstr "Этот сервер нельзя сделать выходом."
 
 msgid "This server is a probe point: it checks the other servers and is not checked itself."
 msgstr "Этот сервер — точка проверки: он проверяет остальные серверы, а сам не проверяется."
@@ -6414,6 +6561,9 @@ msgstr "резолвера нет в образе"
 msgid "no server reachable"
 msgstr "ни один сервер не доступен"
 
+msgid "no service peer for this server yet"
+msgstr "служебного пира для этого сервера ещё нет"
+
 msgid "none"
 msgstr "нет"
 
@@ -6564,6 +6714,9 @@ msgstr "пик средних за час"
 
 msgid "peak of six-hour averages"
 msgstr "пик средних за шесть часов"
+
+msgid "place in the subnet"
+msgstr "место в подсети"
 
 msgid "plain"
 msgstr "простой"
@@ -6761,6 +6914,9 @@ msgstr "группа серверов"
 msgid "server groups"
 msgstr "группы серверов"
 
+msgid "server of the panel"
+msgstr "сервер панели"
+
 msgid "servers"
 msgstr "серверы"
 
@@ -6773,8 +6929,17 @@ msgstr "серверы сотрудника"
 msgid "service peer"
 msgstr "служебный пир"
 
+msgid "service peer of an exit"
+msgstr "служебный пир выхода"
+
+msgid "service peer:"
+msgstr "служебный пир:"
+
 msgid "service peers"
 msgstr "служебные пиры"
+
+msgid "service peers of exits"
+msgstr "служебные пиры выходов"
 
 msgid "settings"
 msgstr "настройки"

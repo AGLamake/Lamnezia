@@ -6,12 +6,14 @@ straight out. An exit is shared: the rules of several servers may name it.
 """
 
 import json
-from ipaddress import IPv4Network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from amnezia_core import cascade, cascade_exits
+from amnezia_core.awg import Peer, interface_params
+from amnezia_core.containers import WG_CONTAINERS
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.json_fields import Fields
 from apps.cascade.services.health import CascadeHealth
@@ -91,6 +93,7 @@ class CascadeAgent(models.Model):
 
 
 class ExitKind(models.TextChoices):
+    MANAGED = "managed", _("server of the panel")
     AWG_CONFIG = "awg_config", _("AmneziaWG by a client config")
     SOCKS5 = "socks5", _("SOCKS5 proxy")
 
@@ -101,10 +104,20 @@ class Exit(models.Model):
 
     name = models.CharField(_("name"), max_length=100, unique=True)
     kind = models.CharField(_("kind"), max_length=16, choices=ExitKind)
-    host = models.CharField(_("host"), max_length=253)
-    port = models.PositiveIntegerField(_("port"))
+    # The protocol of a panel server the exit leads to. Its address, port and settings are read
+    # from there, so the three fields below are empty.
+    instance = models.OneToOneField(
+        "protocols.ProtocolInstance",
+        verbose_name=_("protocol"),
+        on_delete=models.PROTECT,
+        related_name="managed_exit",
+        null=True,
+        blank=True,
+    )
+    host = models.CharField(_("host"), max_length=253, blank=True)
+    port = models.PositiveIntegerField(_("port"), null=True, blank=True)
     # JSON of `AwgExit.to_dict` or `SocksExit.to_dict` (amnezia_core/cascade_exits.py).
-    settings = EncryptedTextField(_("settings"))
+    settings = EncryptedTextField(_("settings"), blank=True)
     enabled = models.BooleanField(_("enabled"), default=True)
 
     class Meta:
@@ -115,14 +128,94 @@ class Exit(models.Model):
     def __str__(self) -> str:
         return self.name
 
+    @property
+    def address(self) -> str:
+        """Where the exit is reached, for people."""
+        if self.instance is not None:
+            return f"{self.instance.server.host}:{self.instance.port}"
+        return f"{self.host}:{self.port}"
+
+    def to_core_for(self, server_id: int) -> cascade_exits.Exit:
+        """The exit as the agent of the server gets it: through a panel server each agent goes as
+        a peer of its own. CascadeFormatError if the agent would not take it."""
+        if self.instance is None:
+            return self.to_core()
+        if self.instance.server_id == server_id:
+            raise CascadeFormatError(f"The exit {self} leads to the server itself.")
+        peer = self.peers.filter(agent__server=server_id, host_number__isnull=False).first()
+        if peer is None:
+            raise CascadeFormatError(f"The exit {self} has no service peer for this server yet.")
+        return peer.to_core()
+
     def to_core(self) -> cascade_exits.Exit:
-        """The exit as the agent gets it; CascadeFormatError if the agent would not take it."""
-        endpoint = cascade_exits.Endpoint(self.host, self.port)
+        """The exit by its own settings; CascadeFormatError if the agent would not take it."""
+        endpoint = cascade_exits.Endpoint(self.host, self.port or 0)
         settings = Fields(json.loads(self.settings), CascadeFormatError)
         way = (
             cascade_exits.SocksExit if self.kind == ExitKind.SOCKS5 else cascade_exits.AwgExit
         ).read(endpoint, settings)
         return cascade_exits.Exit(self.pk, way, self.enabled)
+
+
+class ExitPeer(models.Model):
+    """The service peer of one agent on the panel server of a managed exit.
+
+    Saved with its keys before it is put on the server, so a repeated run adds the same peer.
+    Without an agent it is left over from a removed cascade; it goes with its exit.
+    """
+
+    exit = models.ForeignKey(Exit, on_delete=models.CASCADE, related_name="peers")
+    agent = models.ForeignKey(
+        CascadeAgent, on_delete=models.SET_NULL, related_name="exit_peers", null=True
+    )
+    private_key = EncryptedTextField(_("private key"))
+    public_key = models.CharField(_("public key"), max_length=64, unique=True)
+    # The place of the peer in the client subnet; empty until the server has given it one. A move
+    # of the subnet keeps the place of every client, so the address follows by itself.
+    host_number = models.PositiveIntegerField(_("place in the subnet"), null=True)
+
+    class Meta:
+        verbose_name = _("service peer of an exit")
+        verbose_name_plural = _("service peers of exits")
+        constraints = (
+            models.UniqueConstraint(fields=["exit", "agent"], name="cascade_exit_peer_once"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.exit} · {self.agent}"
+
+    @property
+    def address(self) -> IPv4Address | None:
+        """The tunnel address now; None before the peer is placed or out of a smaller subnet."""
+        instance = self.exit.instance
+        if instance is None or self.host_number is None:
+            return None
+        network = IPv4Network(instance.subnet)
+        return network[self.host_number] if self.host_number < network.num_addresses else None
+
+    def to_peer(self) -> Peer:
+        """The peer as the config of the exit server has it."""
+        assert self.exit.instance is not None
+        preshared_key = self.exit.instance.preshared_key or None
+        return Peer(self.public_key, (f"{self.address}/32",), preshared_key)
+
+    def to_core(self) -> cascade_exits.Exit:
+        """The exit through this peer, by the settings the panel server has now. While its
+        container is removed the exit is off, so the rules act as if it had failed."""
+        instance, address = self.exit.instance, self.address
+        if instance is None or address is None:
+            raise CascadeFormatError(f"The exit {self.exit} has no address for this server.")
+        names = interface_params(WG_CONTAINERS[instance.container])
+        way = cascade_exits.AwgExit(
+            endpoint=cascade_exits.Endpoint(instance.server.host, instance.port),
+            private_key=self.private_key,
+            address=IPv4Interface((address, 32)),
+            server_public_key=instance.public_key,
+            preshared_key=instance.preshared_key,
+            awg_params={name: instance.params[name] for name in names if instance.params.get(name)},
+            mtu=min(instance.mtu, cascade_exits.MAX_MTU),
+        )
+        return cascade_exits.Exit(self.exit_id, way, self.exit.enabled and not instance.removed)
 
 
 class RuleAction(models.TextChoices):

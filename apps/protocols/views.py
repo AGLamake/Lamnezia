@@ -29,6 +29,7 @@ from apps.groups.models import ServerGroup
 from apps.keys.services.counts import InstanceKeyCount
 from apps.keys.services.xray_profiles import prepare_all
 from apps.protocols.forms import (
+    CASCADE_EXIT_HINT,
     AwgMigrationForm,
     AwgUpgradeForm,
     IpsecReissueForm,
@@ -774,6 +775,9 @@ class AwgMigrationFinishView(SectionRequiredMixin, InstanceMixin, View):
     def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         if not can_migrate(self.instance) or not MigrationState.of(self.instance).can_finish:
             raise Http404
+        if hasattr(self.instance, "managed_exit"):
+            messages.error(request, CASCADE_EXIT_HINT % {"exit": self.instance.managed_exit})
+            return redirect("servers:detail", pk=self.instance.server_id)
         operation = start_finish(self.instance, self.member, ip=self.client_ip)
         return redirect("operations:detail", pk=operation.pk)
 

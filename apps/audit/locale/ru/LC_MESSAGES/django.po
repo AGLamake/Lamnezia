@@ -204,6 +204,9 @@ msgstr "Скрытие полезного материала"
 msgid "IP address"
 msgstr "IP-адрес"
 
+msgid "Import cascade exit"
+msgstr "Импорт выхода каскада"
+
 msgid "Issue backup codes"
 msgstr "Выпуск резервных кодов"
 

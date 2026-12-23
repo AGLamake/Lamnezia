@@ -10,6 +10,7 @@ from apps.ssh.errors import CatalogError, ErrorDescription
 class GroupErrorCode(StrEnum):
     NOT_AWG3 = "not_awg3"
     IN_GROUP = "in_group"
+    CASCADE_EXIT = "cascade_exit"
     CONTAINER_REMOVED = "container_removed"
     OTHER_PORT = "other_port"
     OTHER_SUBNET = "other_subnet"
@@ -43,6 +44,10 @@ GROUP_ERRORS: dict[GroupErrorCode, ErrorDescription] = {
     GroupErrorCode.IN_GROUP: ErrorDescription(
         _("The server is already in a group."),
         _("A server is either standalone or a member of one group. Let it leave first."),
+    ),
+    GroupErrorCode.CASCADE_EXIT: ErrorDescription(
+        _("The server is an exit of the cascade."),
+        _("Remove the exit in the Cascade section of a server that has the cascade first."),
     ),
     GroupErrorCode.CONTAINER_REMOVED: ErrorDescription(
         _("The protocol container is removed from the server."),

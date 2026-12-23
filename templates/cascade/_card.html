@@ -1,4 +1,4 @@
-{% load i18n ui %}
+{% load i18n ui cascade %}
 {% with agent=server.cascade_agent %}{% with state=agent.state mismatch=agent.settings_mismatch %}
 <details id="cascade" class="disclosure"{% if agent.foreign or agent.image_outdated or agent.sync_error %} open{% endif %}>
   <summary>{% icon "switch" "icon-sm text-muted" %}<span>{% translate "Cascade" %}</span>
@@ -66,6 +66,7 @@
         </form>
       {% endif %}
     </div>
+    {% if agent.installed %}{% cascade_exits agent %}{% endif %}
     <p class="help-text">{% translate "Needs Linux 5.10 or newer, systemd and /dev/net/tun." %}</p>
   </div>
 </details>
