@@ -86,6 +86,7 @@ class Event(StrEnum):
     CASCADE_UP = "cascade_up"
     CASCADE_SETTINGS_DIFFER = "cascade_settings_differ"
     CASCADE_SETTINGS_MATCH = "cascade_settings_match"
+    CASCADE_LIST_STALE = "cascade_list_stale"
     COPY_LACKS_PEERS = "copy_lacks_peers"
     SPLIT_LIST_STALE = "split_list_stale"
     SPLIT_EMERGENCY = "split_emergency"
@@ -679,6 +680,15 @@ EVENTS: dict[Event, EventType] = {
         _("Cascade settings match again"),
         _("{server}: the cascade settings match again"),
         _("The cascade on the server {server} ({host}) has the settings the panel wrote again."),
+    ),
+    # Once a day for each server while the list fails (apps/cascade/services/lists.py).
+    Event.CASCADE_LIST_STALE: EventType(
+        _("Cascade list not updated"),
+        _("{server}: cascade network list not updated for {days} days"),
+        _(
+            "The list {source} for the cascade rules of the server {server} ({host}) was not "
+            "taken: {error}. The rules keep the networks they have."
+        ),
     ),
     # Once per failure that lasts (apps/relays/services/resolver_alarm.py): `since` is the first
     # reading that told it, `error` why it failed; the pair comes once it works again.

@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cascade_settings_match`. Screens for exits and rules are not there yet: without rules the
   clients go straight out.
 
+- **Network lists** shared by the split routing of the relays and the cascade rules: countries,
+  autonomous systems, addresses of lists and own networks. The sources of the groups move to them
+  with the networks already downloaded; groups with the same source now share one list. The panel
+  refreshes the lists in use once a day and notifies with `cascade_list_stale` when a list of the
+  cascade rules does not update. The rules have no screens yet.
+
 - **XHTTP transport for XRay**: chosen when installing and on the settings page, with the defaults of
   the Amnezia app; servers which already use it are imported instead of being refused. Keys,
   `vless://` links and the Clash/Mihomo profile carry its settings; sing-box has no XHTTP, so its

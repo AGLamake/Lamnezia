@@ -87,6 +87,7 @@
 | Каскад снова отвечает | `cascade_up` | `server`, `host`, `last_seen` |
 | В каскаде другие настройки | `cascade_settings_differ` | `server`, `host` |
 | Настройки каскада снова совпали | `cascade_settings_match` | `server`, `host` |
+| Список каскада не обновлён | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Резолвер ретранслятора не работает | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Резолвер ретранслятора снова работает | `relay_resolver_works` | `relay`, `host`, `since` |
 | Пиры вне панели | `copy_lacks_peers` | `server`, `peers`, `copies` |

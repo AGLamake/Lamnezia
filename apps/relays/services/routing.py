@@ -16,6 +16,7 @@ from apps.accounts.models import User
 from apps.audit.services import journal as audit
 from apps.groups.models import GroupRouting, ServerGroup
 from apps.groups.services.replication import backends
+from apps.netlists.services.update import update_soon
 from apps.operations.models import Operation, OperationStatus
 from apps.operations.services.context import OperationContext
 from apps.operations.services.launcher import launch
@@ -23,7 +24,7 @@ from apps.relays.errors import RelayError, RelayErrorCode
 from apps.relays.models import PeerRole, Relay
 from apps.relays.services.deployment import KINDS, ROUTING_KIND, RelayDeployment
 from apps.relays.services.service_peers import ServicePeerPlacement
-from apps.relays.services.split_lists import add_default_source, update_soon
+from apps.relays.services.split_lists import add_default_source
 from apps.relays.services.traffic import expect_group_on_clone, relay_target_name
 from apps.ssh.errors import SshError
 from apps.traffic.services.poller import TrafficPoller

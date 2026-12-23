@@ -173,9 +173,12 @@ class GroupDetailView(SectionRequiredMixin, DetailView):  # type: ignore[type-ar
             bare_servers=[
                 (server, port_taken(server, group.port)) for server in servers_without_awg()
             ],
-            lists_taken=group.split_sources.filter(enabled=True).aggregate(taken=Max("updated_at"))[
-                "taken"
-            ],
+            split_sources=group.split_sources.select_related("network_list").defer(
+                "network_list__networks"
+            ),
+            lists_taken=group.split_sources.filter(enabled=True).aggregate(
+                taken=Max("network_list__updated_at")
+            )["taken"],
             list_mode_form=SplitListModeForm(instance=group),
             source_form=SplitSourceForm(group=group),
             entry_form=SplitEntryForm(group=group),

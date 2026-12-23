@@ -153,6 +153,13 @@ class CascadeRule(models.Model):
     networks = models.JSONField(
         _("networks"), default=list, blank=True, help_text=_("Unless the rule takes all traffic.")
     )
+    lists = models.ManyToManyField(
+        "netlists.NetworkList",
+        verbose_name=_("network lists"),
+        through="RuleList",
+        related_name="rules",
+        blank=True,
+    )
     action = models.CharField(_("action"), max_length=16, choices=RuleAction)
     exits = models.ManyToManyField(
         Exit, verbose_name=_("exits"), through="RuleExit", related_name="rules", blank=True
@@ -183,8 +190,15 @@ class CascadeRule(models.Model):
         )
 
     @property
-    def own_networks(self) -> list[IPv4Network]:
-        return [IPv4Network(network) for network in self.networks]
+    def all_networks(self) -> list[IPv4Network]:
+        """The own networks and those of the lists; CascadeFormatError while a list has none yet:
+        without them its traffic would go past the rule."""
+        found = [IPv4Network(network) for network in self.networks]
+        for network_list in self.lists.all():
+            if not network_list.size:
+                raise CascadeFormatError(f"The list {network_list} has no networks yet.")
+            found += network_list.stored
+        return found
 
 
 class RuleExit(models.Model):
@@ -204,3 +218,23 @@ class RuleExit(models.Model):
 
     def __str__(self) -> str:
         return f"{self.rule} → {self.exit}"
+
+
+class RuleList(models.Model):
+    """A network list of a rule. A list a rule uses is not deleted."""
+
+    rule = models.ForeignKey(CascadeRule, on_delete=models.CASCADE, related_name="list_uses")
+    network_list = models.ForeignKey(
+        "netlists.NetworkList", on_delete=models.PROTECT, related_name="rule_uses"
+    )
+
+    class Meta:
+        verbose_name = _("network list of a rule")
+        verbose_name_plural = _("network lists of a rule")
+        ordering = ("pk",)
+        constraints = (
+            models.UniqueConstraint(fields=["rule", "network_list"], name="cascade_rule_list_once"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.rule} → {self.network_list}"

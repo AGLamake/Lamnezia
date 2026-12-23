@@ -1,11 +1,9 @@
 """Buttons of the relay card on the server page: install, update, restart, remove, settings; and
 the network list of a split group on the group page: its mode, DNS, sources and own entries."""
 
-from typing import Any
-
 from django.contrib import messages
 from django.db import transaction
-from django.forms import ModelForm
+from django.forms import BaseForm
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import ngettext
@@ -15,6 +13,7 @@ from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Section
 from apps.audit.services import journal as audit
 from apps.groups.models import GroupListMode
+from apps.netlists.services.update import update_soon
 from apps.relays.errors import RelayError
 from apps.relays.forms import (
     RelaySettingsForm,
@@ -30,7 +29,7 @@ from apps.relays.services.deployment import (
     UPDATE_KIND,
     start,
 )
-from apps.relays.services.split_lists import change_list_mode, update_soon
+from apps.relays.services.split_lists import change_list_mode
 
 # The block of the network list on the group page.
 _LISTS = "#split-lists"
@@ -93,7 +92,7 @@ def _to_lists(group_id: int) -> HttpResponse:
     return response
 
 
-def _report(request: HttpRequest, form: "ModelForm[Any]") -> None:
+def _report(request: HttpRequest, form: BaseForm) -> None:
     for errors in form.errors.values():
         messages.error(request, " ".join(map(str, errors)))
 
@@ -112,7 +111,9 @@ class SplitSourceAddView(SectionRequiredMixin, View):
             return _to_lists(group.pk)
         with transaction.atomic():
             source = form.save()
-            audit.log_request(request, "relays.split_source_add", source, url=source.url)
+            audit.log_request(
+                request, "relays.split_source_add", source, url=source.network_list.url
+            )
             update_soon()
         return _to_lists(group.pk)
 
@@ -141,7 +142,8 @@ class SplitSourceDeleteView(SectionRequiredMixin, View):
     def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         source = get_object_or_404(SplitSource, pk=pk)
         with transaction.atomic():
-            audit.log_request(request, "relays.split_source_delete", source, url=source.url)
+            url = source.network_list.url
+            audit.log_request(request, "relays.split_source_delete", source, url=url)
             source.delete()
         return _to_lists(source.group_id)
 

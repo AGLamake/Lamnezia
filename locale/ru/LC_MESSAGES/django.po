@@ -1424,11 +1424,20 @@ msgstr "Закончился"
 msgid "English"
 msgstr "Английский"
 
+msgid "Enter IPv4 networks, one per line."
+msgstr "Введите сети IPv4, по одной в строке."
+
 msgid "Enter a name."
 msgstr "Введите название."
 
+msgid "Enter a two-letter country code, such as RU."
+msgstr "Введите двухбуквенный код страны, например RU."
+
 msgid "Enter an IPv4 network or a domain name."
 msgstr "Введите сеть IPv4 или доменное имя."
+
+msgid "Enter the address of the list."
+msgstr "Введите адрес списка."
 
 msgid "Enter the code that the app shows."
 msgstr "Введите код, который показывает приложение."
@@ -1438,6 +1447,9 @@ msgstr "Введите email аккаунта, и мы пришлём ссылк
 
 msgid "Enter the email of your account and we will send a link to set a new password."
 msgstr "Укажите email учётной записи, и мы пришлём ссылку для нового пароля."
+
+msgid "Enter the number of an autonomous system, such as AS13335."
+msgstr "Введите номер автономной системы, например AS13335."
 
 msgid "Enter the six digits shown in the app."
 msgstr "Введите шесть цифр, которые показывает приложение."
@@ -1595,6 +1607,9 @@ msgstr "Забыли пароль?"
 
 msgid "Form"
 msgstr "Форма"
+
+msgid "Format"
+msgstr "Формат"
 
 msgid "Free disk space"
 msgstr "Свободно на диске"
@@ -2405,6 +2420,9 @@ msgstr "Название"
 msgid "Name in the messenger"
 msgstr "Имя в мессенджере"
 
+msgid "Name the list."
+msgstr "Назовите список."
+
 msgid "Needs Linux 5.10 or newer, systemd and /dev/net/tun."
 msgstr "Нужны Linux 5.10 или новее, systemd и /dev/net/tun."
 
@@ -2758,6 +2776,9 @@ msgstr "Числа и динамика"
 
 msgid "Object"
 msgstr "Объект"
+
+msgid "Of own networks."
+msgstr "Для своих сетей."
 
 msgid "Off: set the archive password in the .env of the panel to turn it on."
 msgstr "Выключено: чтобы включить, задайте пароль архивов в .env панели."
@@ -5867,6 +5888,9 @@ msgstr "как в тарифе"
 msgid "author"
 msgstr "автор"
 
+msgid "autonomous system"
+msgstr "автономная система"
+
 msgid "blacklist: abroad all but the list"
 msgstr "чёрный список: за рубеж всё, кроме списка"
 
@@ -5975,6 +5999,12 @@ msgstr "контейнер удалён"
 
 msgid "containers to confirm"
 msgstr "контейнеры для подтверждения"
+
+msgid "country"
+msgstr "страна"
+
+msgid "country or AS number"
+msgstr "страна или номер AS"
 
 msgid "created"
 msgstr "создан"
@@ -6246,6 +6276,9 @@ msgstr "привязанные аккаунты"
 msgid "linked at"
 msgstr "привязан"
 
+msgid "list at an address"
+msgstr "список по адресу"
+
 msgid "list mode"
 msgstr "режим списка"
 
@@ -6300,11 +6333,23 @@ msgstr "указать меня автором"
 msgid "needs reinstall"
 msgstr "нужна переустановка"
 
+msgid "network list"
+msgstr "список сетей"
+
+msgid "network list of a rule"
+msgstr "список сетей правила"
+
 msgid "network list source"
 msgstr "источник списка сетей"
 
 msgid "network list sources"
 msgstr "источники списка сетей"
+
+msgid "network lists"
+msgstr "списки сетей"
+
+msgid "network lists of a rule"
+msgstr "списки сетей правила"
 
 msgid "network or domain"
 msgstr "сеть или домен"
@@ -6498,6 +6543,9 @@ msgstr "свои записи"
 
 msgid "own entry"
 msgstr "своя запись"
+
+msgid "own networks"
+msgstr "свои сети"
 
 msgid "owner blocked"
 msgstr "владелец заблокирован"

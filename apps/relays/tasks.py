@@ -10,7 +10,6 @@ from apps.relays.models import Relay
 from apps.relays.services.deployment import sync_relays
 from apps.relays.services.load import prune_load
 from apps.relays.services.monitor import RelayMonitor, report_caught_up, report_lagging
-from apps.relays.services.split_lists import SourceUpdate
 from apps.servers.services.poll_guard import PollGuard
 from apps.servers.services.thinning import HistoryThinner
 
@@ -50,10 +49,3 @@ def thin_history() -> int:
     split = ServerGroup.objects.filter(split_samples__isnull=False).distinct()
     removed += sum(thinner.thin_series(group.split_samples.all()) for group in split)
     return Cleanup.record("relays.thin_history", removed)
-
-
-@shared_task(name="relays.update_split_lists")
-def update_split_lists() -> None:
-    """Hourly: the network list sources due for their daily update, and those that failed."""
-    update = SourceUpdate.from_settings(timezone.now())
-    update.run(update.due())

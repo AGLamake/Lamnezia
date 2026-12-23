@@ -1,4 +1,5 @@
-"""Changes the cascade agents should learn at once: protocols, exits and rules of their servers.
+"""Changes the cascade agents should learn at once: protocols, exits, rules and network lists of
+their servers.
 
 One sync goes out per transaction, after it commits. An operation that is over also lets the
 cascade operations that found its server busy go again.
@@ -9,8 +10,9 @@ from typing import Any
 
 from django.db.models.signals import post_delete, post_save, pre_save
 
-from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleExit
+from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleExit, RuleList
 from apps.cascade.services.deployment import blocked_by
+from apps.netlists.services.update import update_soon
 from apps.operations.models import Operation
 from apps.operations.services.server_work import ServerSyncBatch
 from apps.protocols.models import ProtocolInstance
@@ -68,6 +70,19 @@ def on_rule_exit_changed(sender: type[RuleExit], instance: RuleExit, **kwargs: A
     request_sync(rules.values_list("server_id", flat=True))
 
 
+def on_rule_list_changed(sender: type[RuleList], instance: RuleList, **kwargs: Any) -> None:
+    rules = CascadeRule.objects.filter(pk=instance.rule_id)
+    request_sync(rules.values_list("server_id", flat=True))
+
+
+def on_rule_list_added(
+    sender: type[RuleList], instance: RuleList, created: bool, **kwargs: Any
+) -> None:
+    """A list only a rule uses now has not been downloaded before."""
+    if created:
+        update_soon()
+
+
 def on_operation_saved(
     sender: type[Operation],
     instance: Operation,
@@ -86,6 +101,8 @@ def connect() -> None:
         )
         signal.connect(on_rule_changed, sender=CascadeRule, dispatch_uid=f"{uid}.rule.{name}")
         signal.connect(on_rule_exit_changed, sender=RuleExit, dispatch_uid=f"{uid}.step.{name}")
+        signal.connect(on_rule_list_changed, sender=RuleList, dispatch_uid=f"{uid}.list.{name}")
+    post_save.connect(on_rule_list_added, sender=RuleList, dispatch_uid="cascade.lists.added")
     pre_save.connect(on_rule_saving, sender=CascadeRule, dispatch_uid=f"{uid}.rule.saving")
     post_save.connect(on_exit_saved, sender=Exit, dispatch_uid=f"{uid}.exit")
     post_save.connect(on_operation_saved, sender=Operation, dispatch_uid=f"{uid}.operation")

@@ -81,6 +81,7 @@ zone), `data` depends on the event.
 | `cascade_up` | The panel reads the state of the cascade agent again after an outage (`cascade_down`). Once per outage, even when no channel heard of `cascade_down`. | `server`, `host`, `last_seen` — time of the last reading before the outage or an empty string |
 | `cascade_settings_differ` | The files of the cascade agent differ from those the panel wrote (the server page lists them). Once per mismatch; the panel writes its settings again at once. | `server`, `host` |
 | `cascade_settings_match` | The files of the cascade agent match the panel again after `cascade_settings_differ`. Once per mismatch, even when no channel heard of `cascade_settings_differ`. | `server`, `host` |
+| `cascade_list_stale` | A network list of the cascade rules was not taken: it did not download, did not read or has less than half of the networks before. The rules keep the networks they have; a rule whose list was never downloaded does not reach the agent. Once a day for each server and list while the list fails. | `server`, `host`, `source` — host of the list address, or the country or the autonomous system, `days` — days since the last good list, `error` |
 | `relay_resolver_failed` | The resolver of a relay with split groups has not worked (an error, or no unbound in the image) for 10 minutes. Once per failure. | `relay`, `host`, `since` — when it stopped working, `error` — the reason |
 | `relay_resolver_works` | The resolver of `relay_resolver_failed` works again. Once per failure. | `relay`, `host`, `since` |
 | `copy_lacks_peers` | A server has peers the panel does not hold as active keys, and a copy of its keys (the clone of a split group on a relay) lacks them: their clients do not work through it. Once per new set of such peers. | `server`, `peers` — names or public keys, `copies` — names of the copies |
@@ -213,6 +214,8 @@ may be added: ignore what you do not know.
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "cascade_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_list_stale"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_list_stale"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_failed"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_works"}}},
@@ -606,6 +609,11 @@ may be added: ignore what you do not know.
       "type": "object",
       "required": ["server", "host"],
       "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_list_stale": {
+      "type": "object",
+      "required": ["server", "host", "source", "days", "error"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "source": {"type": "string"}, "days": {"type": "integer", "minimum": 1}, "error": {"type": "string"}}
     },
     "relay_resolver_failed": {
       "type": "object",

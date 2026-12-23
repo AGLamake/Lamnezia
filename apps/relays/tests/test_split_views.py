@@ -8,8 +8,10 @@ from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.audit.models import AuditEvent
 from apps.groups.models import GroupListMode, GroupRouting, ServerGroup
+from apps.netlists.models import ListFormat, NetworkList
 from apps.protocols.tests.awg_case import OnCommit
-from apps.relays.models import SourceKind, SplitDirection, SplitEntry, SplitSource
+from apps.relays.models import SplitDirection, SplitEntry, SplitSource
+from apps.relays.services.split_lists import add_source
 from apps.relays.tests.conftest import FakeLists
 
 pytestmark = pytest.mark.django_db
@@ -35,7 +37,8 @@ def lists_url(group: ServerGroup) -> str:
 def test_the_group_page_shows_the_list_of_a_split_group(
     browser: Client, split: ServerGroup
 ) -> None:
-    SplitSource.objects.create(group=split, url=URL, kind=SourceKind.CIDR, error="offline")
+    add_source(split, URL, ListFormat.CIDR)
+    NetworkList.objects.update(error="offline")
     SplitEntry.objects.create(group=split, value="example.ru", direction=SplitDirection.ABROAD)
 
     page = browser.get(reverse("groups:detail", args=[split.pk])).content.decode()
@@ -61,18 +64,18 @@ def test_a_new_source_is_downloaded_at_once(
 
     with django_capture_on_commit_callbacks(execute=True):
         response = browser.post(
-            reverse("relays:source_add", args=[split.pk]), {"url": URL, "kind": SourceKind.CIDR}
+            reverse("relays:source_add", args=[split.pk]), {"url": URL, "kind": ListFormat.CIDR}
         )
 
     assert response.url == lists_url(split)  # type: ignore[attr-defined]
     source = SplitSource.objects.get()
-    assert source.size == 1
+    assert source.network_list.size == 1
     assert AuditEvent.objects.filter(action="relays.split_source_add").exists()
 
 
 @pytest.mark.parametrize("url", ["ftp://lists.example/ru.txt", URL])
 def test_a_bad_or_repeated_source_is_refused(browser: Client, split: ServerGroup, url: str) -> None:
-    SplitSource.objects.create(group=split, url=URL, kind=SourceKind.CIDR)
+    add_source(split, URL, ListFormat.CIDR)
 
     browser.post(reverse("relays:source_add", args=[split.pk]), {"url": url, "kind": "cidr"})
 
@@ -80,7 +83,7 @@ def test_a_bad_or_repeated_source_is_refused(browser: Client, split: ServerGroup
 
 
 def test_a_source_is_turned_off_and_deleted(browser: Client, split: ServerGroup) -> None:
-    source = SplitSource.objects.create(group=split, url=URL, kind=SourceKind.CIDR)
+    source = add_source(split, URL, ListFormat.CIDR)
 
     browser.post(reverse("relays:source_toggle", args=[source.pk]))
     source.refresh_from_db()
@@ -141,7 +144,7 @@ def test_only_admins_change_the_list(client: Client, split: ServerGroup) -> None
 def test_the_mode_change_turns_off_the_lists_and_keeps_the_own_entries(
     browser: Client, split: ServerGroup
 ) -> None:
-    SplitSource.objects.create(group=split, url=URL, kind=SourceKind.CIDR)
+    add_source(split, URL, ListFormat.CIDR)
     SplitEntry.objects.create(group=split, value="example.ru")
 
     response = browser.post(
@@ -158,7 +161,7 @@ def test_the_mode_change_turns_off_the_lists_and_keeps_the_own_entries(
 
 
 def test_the_same_mode_changes_nothing(browser: Client, split: ServerGroup) -> None:
-    SplitSource.objects.create(group=split, url=URL, kind=SourceKind.CIDR)
+    add_source(split, URL, ListFormat.CIDR)
 
     browser.post(reverse("relays:list_mode", args=[split.pk]), {"list_mode": GroupListMode.EXCLUDE})
 

@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "apps.backups",
     "apps.billing",
     "apps.groups",
+    "apps.netlists",
     "apps.relays",
     "apps.cascade",
     "apps.relocation",
@@ -439,9 +440,9 @@ CELERY_BEAT_SCHEDULE = {
     # Hourly, so a restart of beat does not put a check off; each server is due by its report.
     "servers-check-stealth": {"task": "servers.check_stealth", "schedule": 60 * 60},
     "relays-thin-history": {"task": "relays.thin_history", "schedule": 60 * 60},
-    # Hourly, so a restart of beat does not put the daily update off; each source is due once a
+    # Hourly, so a restart of beat does not put the daily update off; each list is due once a
     # day, a failed one at the next run.
-    "relays-update-split-lists": {"task": "relays.update_split_lists", "schedule": 60 * 60},
+    "netlists-update": {"task": "netlists.update", "schedule": 60 * 60},
     "operations-prune": {"task": "operations.prune", "schedule": 24 * 60 * 60},
     "notifications-prune": {"task": "notifications.prune", "schedule": 24 * 60 * 60},
     "audit-prune-api-calls": {"task": "audit.prune_api_calls", "schedule": 24 * 60 * 60},

@@ -24,6 +24,7 @@ from django.db.models.signals import post_delete, post_save, pre_save
 from apps.groups.models import GroupMember, GroupRouting, ServerGroup
 from apps.keys.models import AccessKey
 from apps.keys.signals import clients_adding, keys_written
+from apps.netlists.services.lists import discard_unused
 from apps.operations.models import Operation
 from apps.operations.services.server_work import ServerSyncBatch
 from apps.protocols.models import ProtocolInstance
@@ -87,6 +88,10 @@ def on_group_part_changed(
     **kwargs: Any,
 ) -> None:
     request_sync(_relays_of(ServerGroup.objects.filter(pk=instance.group_id)))
+
+
+def on_source_deleted(sender: type[SplitSource], instance: SplitSource, **kwargs: Any) -> None:
+    discard_unused(instance.network_list_id)
 
 
 def on_server_saved(
@@ -161,6 +166,9 @@ def connect() -> None:
         uid = f"relays.sync.{model.__name__}"
         post_save.connect(on_group_part_changed, sender=model, dispatch_uid=f"{uid}.save")
         post_delete.connect(on_group_part_changed, sender=model, dispatch_uid=f"{uid}.delete")
+    post_delete.connect(
+        on_source_deleted, sender=SplitSource, dispatch_uid="relays.lists.SplitSource.delete"
+    )
     post_save.connect(on_server_saved, sender=Server, dispatch_uid="relays.sync.Server")
     post_save.connect(
         on_instance_saved, sender=ProtocolInstance, dispatch_uid="relays.sync.ProtocolInstance"

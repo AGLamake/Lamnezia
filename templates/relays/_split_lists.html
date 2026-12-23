@@ -26,11 +26,11 @@
         <tr><th>{% translate "Source" %}</th><th>{% translate "Networks" %}</th><th>{% translate "Taken" %}</th><th><span class="sr-only">{% translate "Actions" %}</span></th></tr>
       </thead>
       <tbody>
-        {% for source in group.split_sources.all %}
+        {% for source in split_sources %}
           <tr>
-            <td><span class="font-medium break-all">{{ source.url }}</span> <span class="help-text block">{{ source.get_kind_display }}</span>{% if not source.enabled %} <span class="badge badge-muted">{% translate "off" %}</span>{% endif %}{% if source.failure or source.error %}<span class="help-text block text-danger">{% if source.failure %}{{ source.get_failure_display }} {% endif %}<span class="font-mono">{{ source.error }}</span></span>{% endif %}</td>
-            <td data-label="{% translate 'Networks' %}">{{ source.size }}</td>
-            <td data-label="{% translate 'Taken' %}">{% if source.updated_at %}{{ source.updated_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}<span class="text-muted">{% translate "not yet" %}</span>{% endif %}</td>
+            <td><span class="font-medium break-all">{{ source.network_list.url }}</span> <span class="help-text block">{{ source.network_list.get_format_display }}</span>{% if not source.enabled %} <span class="badge badge-muted">{% translate "off" %}</span>{% endif %}{% if source.network_list.failure or source.network_list.error %}<span class="help-text block text-danger">{% if source.network_list.failure %}{{ source.network_list.get_failure_display }} {% endif %}<span class="font-mono">{{ source.network_list.error }}</span></span>{% endif %}</td>
+            <td data-label="{% translate 'Networks' %}">{{ source.network_list.size }}</td>
+            <td data-label="{% translate 'Taken' %}">{% if source.network_list.updated_at %}{{ source.network_list.updated_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}<span class="text-muted">{% translate "not yet" %}</span>{% endif %}</td>
             <td><div class="flex flex-wrap gap-2">
               <form method="post" action="{% url 'relays:source_toggle' source.pk %}">
                 {% csrf_token %}

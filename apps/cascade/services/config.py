@@ -1,4 +1,5 @@
-"""The files the agent of a server should have, made from the protocols, exits and rules."""
+"""The files the agent of a server should have, made from its protocols, exits,
+rules and network lists."""
 
 import json
 from collections.abc import Mapping
@@ -35,7 +36,7 @@ class CascadePlan:
         rules = list(
             CascadeRule.objects.filter(server=server)
             .order_by("position", "pk")
-            .prefetch_related("steps")
+            .prefetch_related("steps", "lists")
         )
         exits = Exit.objects.filter(rules__in=rules).distinct().order_by("pk")
         try:
@@ -45,7 +46,7 @@ class CascadePlan:
                 rules=tuple(rule.to_core() for rule in rules),
             )
             files = {
-                networks_file(rule.pk): networks_text(rule.own_networks).encode()
+                networks_file(rule.pk): networks_text(rule.all_networks).encode()
                 for rule in rules
                 if not rule.everywhere
             }

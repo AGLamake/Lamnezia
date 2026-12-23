@@ -252,31 +252,11 @@ class SplitSample(models.Model):
 
 # Delegations of the RIPE NCC region by country, updated daily: the default source of the list.
 RIPE_DELEGATIONS_URL = "https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-latest"
-SOURCE_ERROR_LENGTH = 255
-
-
-class SourceKind(models.TextChoices):
-    """The format of a source list (`amnezia_core.split_lists.SourceFormat`)."""
-
-    CIDR = "cidr", _("networks, one per line")
-    LIB4U = "lib4u", _("site list of the Amnezia application (JSON)")
-    RIPE = "ripe", _("delegations of the RIPE NCC to Russia")
-
-
-class SourceFailure(models.TextChoices):
-    """Why the last list of a source was not taken; `SplitSource.error` holds the details."""
-
-    DOWNLOAD = "download", _("The list did not download.")
-    FORMAT = "format", _("The list does not read in its format.")
-    SHRUNK = "shrunk", _("The list has less than half of the networks before.")
 
 
 class SplitSource(models.Model):
-    """A list of networks a split group sends straight out of the relay (docs/SPLIT.md 4.5).
-
-    The panel downloads it daily and keeps the last good list: one that did not download, did
-    not read or has less than half of the networks before is not taken.
-    """
+    """A network list a split group uses (docs/SPLIT.md 4.5). The panel keeps the list fresh while
+    one of its uses is enabled (apps/netlists/services/update.py)."""
 
     group = models.ForeignKey(
         "groups.ServerGroup",
@@ -284,15 +264,13 @@ class SplitSource(models.Model):
         on_delete=models.CASCADE,
         related_name="split_sources",
     )
-    url = models.URLField(_("address"), max_length=500)
-    kind = models.CharField(_("format"), max_length=16, choices=SourceKind)
+    network_list = models.ForeignKey(
+        "netlists.NetworkList",
+        verbose_name=_("network list"),
+        on_delete=models.PROTECT,
+        related_name="split_sources",
+    )
     enabled = models.BooleanField(_("enabled"), default=True)
-    networks = models.TextField(_("networks"), blank=True, help_text=_("One network per line."))
-    size = models.PositiveIntegerField(_("networks in the list"), default=0)
-    updated_at = models.DateTimeField(_("list taken at"), null=True, blank=True)
-    checked_at = models.DateTimeField(_("checked at"), null=True, blank=True)
-    failure = models.CharField(_("failure"), max_length=16, choices=SourceFailure, blank=True)
-    error = models.CharField(_("error"), max_length=SOURCE_ERROR_LENGTH, blank=True)
     created_at = models.DateTimeField(_("created"), auto_now_add=True)
 
     class Meta:
@@ -300,11 +278,11 @@ class SplitSource(models.Model):
         verbose_name_plural = _("network list sources")
         ordering = ("pk",)
         constraints = (
-            models.UniqueConstraint(fields=("group", "url"), name="split_source_unique"),
+            models.UniqueConstraint(fields=("group", "network_list"), name="split_source_once"),
         )
 
     def __str__(self) -> str:
-        return f"{self.group} · {self.url}"
+        return f"{self.group} · {self.network_list}"
 
 
 class SplitDirection(models.TextChoices):

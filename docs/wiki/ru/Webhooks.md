@@ -81,6 +81,7 @@
 | `cascade_up` | Панель снова читает состояние агента каскада после сбоя (`cascade_down`). Один раз за сбой, даже если `cascade_down` не получил ни один канал. | `server`, `host`, `last_seen` — время последнего чтения до сбоя или пустая строка |
 | `cascade_settings_differ` | Файлы агента каскада отличаются от записанных панелью (список — на странице сервера). Один раз за расхождение; панель сразу записывает свои настройки заново. | `server`, `host` |
 | `cascade_settings_match` | Файлы агента каскада снова совпали с панелью после `cascade_settings_differ`. Один раз за расхождение, даже если `cascade_settings_differ` не получил ни один канал. | `server`, `host` |
+| `cascade_list_stale` | Список сетей для правил каскада не принят: не скачался, не разобрался или в нём меньше половины прежних сетей. Правила работают с прежними сетями; правило, список которого ещё ни разу не скачан, до агента не доходит. Раз в сутки на сервер и список, пока список не обновляется. | `server`, `host`, `source` — хост адреса списка либо страна или автономная система, `days` — дней с последнего удачного списка, `error` |
 | `relay_resolver_failed` | Резолвер ретранслятора с раздельными группами не работает (ошибка или нет unbound в образе) уже 10 минут. Один раз за сбой. | `relay`, `host`, `since` — с какого момента не работает, `error` — причина |
 | `relay_resolver_works` | Резолвер из `relay_resolver_failed` снова работает. Один раз за сбой. | `relay`, `host`, `since` |
 | `copy_lacks_peers` | На сервере есть пиры, которых нет среди активных ключей панели, и в копии его ключей (клоне раздельной группы на ретрансляторе) их нет: через неё их клиенты не работают. Один раз за новый набор таких пиров. | `server`, `peers` — имена или публичные ключи, `copies` — названия копий |
@@ -213,6 +214,8 @@
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_differ"}}}},
     {"if": {"properties": {"event": {"const": "cascade_settings_match"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/cascade_settings_match"}}}},
+    {"if": {"properties": {"event": {"const": "cascade_list_stale"}}},
+     "then": {"properties": {"data": {"$ref": "#/$defs/cascade_list_stale"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_failed"}}},
      "then": {"properties": {"data": {"$ref": "#/$defs/relay_resolver_failed"}}}},
     {"if": {"properties": {"event": {"const": "relay_resolver_works"}}},
@@ -606,6 +609,11 @@
       "type": "object",
       "required": ["server", "host"],
       "properties": {"server": {"type": "string"}, "host": {"type": "string"}}
+    },
+    "cascade_list_stale": {
+      "type": "object",
+      "required": ["server", "host", "source", "days", "error"],
+      "properties": {"server": {"type": "string"}, "host": {"type": "string"}, "source": {"type": "string"}, "days": {"type": "integer", "minimum": 1}, "error": {"type": "string"}}
     },
     "relay_resolver_failed": {
       "type": "object",

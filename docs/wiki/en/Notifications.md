@@ -86,6 +86,7 @@ channels hear each event.
 | Cascade answers again | `cascade_up` | `server`, `host`, `last_seen` |
 | Cascade has other settings | `cascade_settings_differ` | `server`, `host` |
 | Cascade settings match again | `cascade_settings_match` | `server`, `host` |
+| Cascade list not updated | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Relay resolver does not work | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Relay resolver works again | `relay_resolver_works` | `relay`, `host`, `since` |
 | Peers outside the panel | `copy_lacks_peers` | `server`, `peers`, `copies` |

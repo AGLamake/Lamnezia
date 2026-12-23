@@ -81,6 +81,9 @@ msgstr "Каскад не отвечает"
 msgid "Cascade has other settings"
 msgstr "В каскаде другие настройки"
 
+msgid "Cascade list not updated"
+msgstr "Список каскада не обновлён"
+
 msgid "Cascade settings match again"
 msgstr "Настройки каскада снова совпали"
 
@@ -591,6 +594,10 @@ msgstr "Ключи пользователя {user} отключены: {reason}.
 msgid "The list from {source} for the split group {group} was not taken: {error}. The relay keeps the list it has."
 msgstr "Список с {source} для группы {group} с раздельной маршрутизацией не принят: {error}. Ретранслятор работает с прежним списком."
 
+#, python-brace-format
+msgid "The list {source} for the cascade rules of the server {server} ({host}) was not taken: {error}. The rules keep the networks they have."
+msgstr "Список {source} для правил каскада на сервере {server} ({host}) не принят: {error}. Правила работают с прежними сетями."
+
 msgid "The panel archive was not made or not sent"
 msgstr "Архив панели не создан или не отправлен"
 
@@ -983,6 +990,10 @@ msgstr "{server} теперь работает в группе серверов,
 #, python-brace-format
 msgid "{server} works again"
 msgstr "{server} снова работает"
+
+#, python-brace-format
+msgid "{server}: cascade network list not updated for {days} days"
+msgstr "{server}: список сетей каскада не обновлён {days} дн."
 
 #, python-brace-format
 msgid "{server}: peers outside the panel"

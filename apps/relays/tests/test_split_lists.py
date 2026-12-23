@@ -9,13 +9,14 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.groups.models import GroupListMode, GroupRouting, ServerGroup
 from apps.groups.tests.conftest import succeeded
+from apps.netlists.models import ListFailure, ListFormat, NetworkList
+from apps.netlists.services.lists import list_at
+from apps.netlists.services.update import ListUpdate
 from apps.notifications.events import Event
 from apps.protocols.tests.awg_case import OnCommit, Start
 from apps.relays.models import (
     RIPE_DELEGATIONS_URL,
     Relay,
-    SourceFailure,
-    SourceKind,
     SplitDirection,
     SplitEntry,
     SplitSource,
@@ -25,7 +26,7 @@ from apps.relays.services import deployment, split_lists
 from apps.relays.services.container import FOLDER
 from apps.relays.services.deployment import INSTALL_KIND
 from apps.relays.services.routing import start_routing
-from apps.relays.services.split_lists import GroupList, SourceUpdate
+from apps.relays.services.split_lists import GroupList, add_source
 from apps.relays.tests.conftest import FakeLists
 from apps.relays.tests.fake_relay import FakeRelayServer
 from apps.servers.models import Server
@@ -61,19 +62,24 @@ def plain() -> ServerGroup:
     return ServerGroup.objects.create(name="Moscow", port=40000)
 
 
-def source(group: ServerGroup, url: str = URL, **fields: Any) -> SplitSource:
-    return SplitSource.objects.create(group=group, url=url, kind=SourceKind.CIDR, **fields)
+def source(
+    group: ServerGroup, url: str = URL, *, enabled: bool = True, **fields: Any
+) -> SplitSource:
+    """A source of the group; the other fields are those of its list."""
+    network_list = list_at(url, ListFormat.CIDR)
+    if fields:
+        NetworkList.objects.filter(pk=network_list.pk).update(**fields)
+    return SplitSource.objects.create(group=group, network_list=network_list, enabled=enabled)
 
 
-def update(at: Any = None) -> SourceUpdate:
-    update = SourceUpdate.from_settings(at or timezone.now())
-    update.run(update.due())
-    return update
+def update(at: Any = None) -> None:
+    run = ListUpdate.from_settings(at or timezone.now())
+    run.run(run.due())
 
 
 def test_a_list_is_taken_merged(plain: ServerGroup, lists: FakeLists) -> None:
     lists.bodies[URL] = b"5.8.0.0/16\n5.9.0.0/16\n# comment\n10.0.0.0/8\n"
-    found = source(plain)
+    found = source(plain).network_list
 
     update()
 
@@ -85,7 +91,7 @@ def test_a_list_is_taken_merged(plain: ServerGroup, lists: FakeLists) -> None:
 
 def test_the_ripe_delegations_give_the_russian_blocks(plain: ServerGroup, lists: FakeLists) -> None:
     lists.bodies[RIPE_DELEGATIONS_URL] = RIPE.encode()
-    found = SplitSource.objects.create(group=plain, url=RIPE_DELEGATIONS_URL, kind=SourceKind.RIPE)
+    found = add_source(plain, RIPE_DELEGATIONS_URL, ListFormat.RIPE).network_list
 
     update()
 
@@ -96,10 +102,10 @@ def test_the_ripe_delegations_give_the_russian_blocks(plain: ServerGroup, lists:
 @pytest.mark.parametrize(
     ("body", "failure", "error"),
     [
-        (None, SourceFailure.DOWNLOAD, "offline"),
-        (b"", SourceFailure.FORMAT, "no IPv4 network"),
-        (b"5.8.0.0/16\nnonsense\n", SourceFailure.FORMAT, "Line 2"),
-        (b"5.8.0.0/16\n", SourceFailure.SHRUNK, "1 / 3"),
+        (None, ListFailure.DOWNLOAD, "offline"),
+        (b"", ListFailure.FORMAT, "no IPv4 network"),
+        (b"5.8.0.0/16\nnonsense\n", ListFailure.FORMAT, "Line 2"),
+        (b"5.8.0.0/16\n", ListFailure.SHRUNK, "1 / 3"),
     ],
 )
 def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(  # noqa: PLR0913, PLR0917
@@ -107,12 +113,13 @@ def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(  # noqa: PLR0913, PL
     lists: FakeLists,
     emitted: Emitted,
     body: bytes | None,
-    failure: SourceFailure,
+    failure: ListFailure,
     error: str,
 ) -> None:
     old = "1.0.0.0/24\n2.0.0.0/24\n3.0.0.0/24\n"
     now = timezone.now()
-    found = source(plain, networks=old, size=3, updated_at=now - timedelta(days=2, hours=1))
+    used = source(plain, networks=old, size=3, updated_at=now - timedelta(days=2, hours=1))
+    found = used.network_list
     if body is not None:
         lists.bodies[URL] = body
 
@@ -125,7 +132,7 @@ def test_a_bad_list_keeps_the_old_one_and_tells_the_admins(  # noqa: PLR0913, PL
     ((event, data, key),) = emitted.calls
     assert event == Event.SPLIT_LIST_STALE
     assert data == {"group": "Moscow", "source": "lists.example", "days": 3, "error": data["error"]}
-    assert key == f"split_list_stale:{found.pk}:{now.date()}"
+    assert key == f"split_list_stale:{used.pk}:{now.date()}"
 
 
 def test_a_source_is_downloaded_once_for_all_groups(lists: FakeLists, plain: ServerGroup) -> None:
@@ -137,7 +144,30 @@ def test_a_source_is_downloaded_once_for_all_groups(lists: FakeLists, plain: Ser
     update()
 
     assert lists.asked == [URL]
-    assert set(SplitSource.objects.values_list("size", flat=True)) == {1}
+    assert NetworkList.objects.get().size == 1
+
+
+def test_every_group_hears_of_a_stale_list(plain: ServerGroup, emitted: Emitted) -> None:
+    source(plain)
+    source(ServerGroup.objects.create(name="Kazan", port=40001))
+    source(ServerGroup.objects.create(name="Off", port=40002), enabled=False)
+
+    update()
+
+    assert [data["group"] for _event, data, _key in emitted.calls] == ["Moscow", "Kazan"]
+    assert len({key for _event, _data, key in emitted.calls}) == 2
+
+
+def test_a_list_goes_with_its_last_source(plain: ServerGroup) -> None:
+    other = ServerGroup.objects.create(name="Kazan", port=40001)
+    first = source(plain)
+    source(other)
+
+    first.delete()
+    assert NetworkList.objects.count() == 1
+
+    other.delete()
+    assert not NetworkList.objects.exists()
 
 
 def test_only_due_sources_are_downloaded(plain: ServerGroup, lists: FakeLists) -> None:
@@ -163,7 +193,7 @@ def test_a_changed_list_syncs_the_relay(
     lists: FakeLists,
     django_capture_on_commit_callbacks: OnCommit,
 ) -> None:
-    found = source(relayed)
+    found = source(relayed).network_list
     Relay.objects.create(server=relay_server, installed_at=timezone.now())
     lists.bodies[URL] = b"5.8.0.0/16\n"
 
@@ -233,7 +263,8 @@ def test_split_takes_the_default_list_and_gives_it_to_the_relay(  # noqa: PLR091
     succeeded(start(lambda: start_routing(relayed, GroupRouting.SPLIT, user=admin, ip="")))
 
     (found,) = relayed.split_sources.all()
-    assert found.kind == SourceKind.RIPE and found.size == 1
+    taken = found.network_list
+    assert taken.format == ListFormat.RIPE and taken.size == 1
     assert relay_fake.files[f"{FOLDER}/networks-{relayed.port}.txt"].decode() == "5.8.0.0/15\n"
 
 

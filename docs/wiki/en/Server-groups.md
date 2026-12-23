@@ -293,9 +293,9 @@ reaches the relay within seconds.
 - **Sources.** On the first switch to split routing a blacklist group gets one source: the RIPE NCC
   delegations to Russia; a whitelist group gets none. Add more by address and format: networks one per line (`#` starts a
   comment), the site list of the Amnezia application (JSON), or the RIPE NCC delegations. A source
-  can be turned off or deleted. The panel downloads every enabled source once a day (each address
-  once for all groups), merges the networks of all sources and gives the relay the result as a
-  file. The relay itself never downloads lists.
+  can be turned off or deleted. The panel downloads every enabled source once a day, merges the networks of all sources and gives the relay the result as a
+  file. The relay itself never downloads lists. Groups with the same address and format share one
+  downloaded list; it is kept until the last of them deletes the source.
 - **Protection.** A list that did not download, did not read or has less than half of the networks
   it had before is not taken: the group keeps its list, the source shows why (did not download, does not read in its
 format, less than half of the networks) with the technical details, and the panel
