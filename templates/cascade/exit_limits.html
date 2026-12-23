@@ -1,0 +1,22 @@
+{% extends "servers/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Limits of the exit" %} · {{ site_name }}{% endblock %}
+
+{% block breadcrumbs %}<li><a href="{% url 'servers:list' %}">{% translate "Servers" %}</a></li><li><a href="{% url 'cascade:exits' %}">{% translate "Exits" %}</a></li><li aria-current="page">{{ exit.name }}</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% translate "Limits of the exit" %}</h1>
+    <p class="page-lead">{% blocktranslate with name=exit.name used=exit.used|filesizeformat start=exit.period_start|date:"SHORT_DATE_FORMAT" %}{{ name }}: {{ used }} used since {{ start }}.{% endblocktranslate %}</p>
+  </div>
+</div>
+
+<form method="post" class="card space-y-4">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}{% include "components/alert.html" with level="error" text=error %}{% endfor %}
+  {% for field in form %}{{ field.as_field_group }}{% endfor %}
+  <p class="help-text">{% translate "While the limit keeps an exit off, the rules act as if it had failed." %}</p>
+  <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+</form>
+{% endblock %}

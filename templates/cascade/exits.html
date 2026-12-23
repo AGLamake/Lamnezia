@@ -20,13 +20,20 @@
       <h2 class="font-medium">{{ card.exit.name }}</h2>
       <p class="help-text">{{ card.exit.get_kind_display }} · <span class="font-mono">{{ card.exit.address }}</span></p>
     </div>
-    {% if manage and card.uses %}<form method="post" action="{% url 'cascade:exit-check' card.exit.pk %}">
-      {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Check now" %}</button>
-    </form>{% endif %}
+    {% if manage %}<div class="flex flex-wrap gap-2">
+      <a href="{% url 'cascade:exit-limits' card.exit.pk %}" class="btn btn-secondary">{% translate "Limits" %}</a>
+      {% if card.uses %}<form method="post" action="{% url 'cascade:exit-check' card.exit.pk %}">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Check now" %}</button>
+      </form>{% endif %}
+    </div>{% endif %}
   </div>
+  {% with used=card.exit.used %}<p>{% translate "Traffic of the month:" %} <span class="tabular-nums">{{ used|filesizeformat }}{% if card.exit.monthly_limit %} / {{ card.exit.monthly_limit|filesizeformat }}{% endif %}</span> <span class="help-text">{% blocktranslate with date=card.exit.period_end|date:"SHORT_DATE_FORMAT" %}until {{ date }}{% endblocktranslate %}</span>
+    {% if card.exit.switched_off %}<span class="badge badge-danger">{% translate "switched off by the limit" %}</span>{% elif card.exit.used_up %}<span class="badge badge-warning">{% translate "the traffic is used up" %}</span>{% endif %}</p>{% endwith %}
   {% if card.uses %}<ul class="space-y-1">
     {% for use in card.uses %}<li><a href="{% url 'servers:detail' use.agent.server_id %}#cascade" class="hover:underline">{{ use.agent.server.name }}</a>
       {% if use.agent.read_error %}<span class="badge badge-danger">{% translate "the cascade agent does not answer" %}</span>{% elif not use.health or not use.health.checked %}<span class="badge badge-muted">{% translate "not checked yet" %}</span>{% elif not use.health.alive %}<span class="badge badge-danger">{% translate "does not work" %}</span>{% elif use.health.udp %}<span class="badge badge-success">{% translate "works" %}</span>{% else %}<span class="badge badge-warning">{% translate "works, but does not carry UDP" %}</span>{% endif %}
+      {% if use.health.speed is not None %}<span class="tabular-nums">{% if card.exit.speed_limit %}{% blocktranslate with speed=use.health.speed|floatformat:1 limit=card.exit.speed_limit %}{{ speed }} of {{ limit }} Mbit/s{% endblocktranslate %}{% else %}{% blocktranslate with speed=use.health.speed|floatformat:1 %}{{ speed }} Mbit/s{% endblocktranslate %}{% endif %}</span>{% endif %}
+      {% if use.health.limiting == "policed" %}<span class="help-text">{% translate "the kernel has no ifb: the speed limit works roughly" %}</span>{% elif use.health.limiting == "failed" %}<span class="badge badge-warning">{% translate "the speed limit does not work" %}</span>{% endif %}
       {% if use.agent.read_at %}<span class="help-text">{{ use.agent.read_at|date:"SHORT_DATETIME_FORMAT" }}</span>{% endif %}</li>{% endfor %}
   </ul>{% endif %}
   {% if card.lines %}<ul class="space-y-1">

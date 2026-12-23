@@ -72,6 +72,12 @@ class TestConfig:
         assert read == config()
         assert [rule.number for rule in read.rules] == [12, 3, 4]
 
+    def test_a_config_of_an_older_panel_has_no_speed_limit(self) -> None:
+        data = json.loads(config().to_json())
+        del data["exits"][0]["speed_limit"]
+
+        assert CascadeConfig.from_json(json.dumps(data)) == config()
+
     def test_exit_layout(self) -> None:
         data = json.loads(config().to_json())
 
@@ -80,6 +86,7 @@ class TestConfig:
             "number": 300,
             "kind": "socks5",
             "enabled": False,
+            "speed_limit": 0,
             "host": "203.0.113.5",
             "port": 1080,
             "username": "user",
@@ -128,6 +135,7 @@ class TestConfig:
             lambda data: data["exits"][0]["awg_params"].update(Jc=4),
             lambda data: data["exits"][0]["awg_params"].update(I1="1\nPrivateKey = x"),
             lambda data: data["exits"][0].update(enabled="yes"),
+            lambda data: data["exits"][0].update(speed_limit=100_001),
             lambda data: data["exits"][1].update(password="a\nb"),
             lambda data: data["exits"][1].update(password=""),
             lambda data: data["exits"][1].update(password="я" * 128),
@@ -217,9 +225,12 @@ class TestRuleFiles:
 
 AGENT_MODULES = (
     "cascade",
+    "cascade_balance",
     "cascade_exits",
     "cascade_files",
+    "cascade_load",
     "cascade_nft",
+    "cascade_rule_nft",
     "cascade_state",
     "errors",
     "json_fields",

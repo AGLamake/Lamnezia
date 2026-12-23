@@ -81,6 +81,9 @@ msgstr "Каскад не отвечает"
 msgid "Cascade exit does not work"
 msgstr "Выход каскада не работает"
 
+msgid "Cascade exit used up its traffic"
+msgstr "Трафик выхода каскада исчерпан"
+
 msgid "Cascade exit works again"
 msgstr "Выход каскада снова работает"
 
@@ -566,6 +569,10 @@ msgid "The body is signed with it in the X-Lamnezia-Signature header."
 msgstr "Им подписывается тело запроса в заголовке X-Lamnezia-Signature."
 
 #, python-brace-format
+msgid "The cascade exit {exit} has used its {limit_gb} GB of the month. The next month of the exit starts on {until}. If the limit switches the exit off, the clients go on as their rules say for a failed exit."
+msgstr "Выход каскада {exit} израсходовал {limit_gb} ГБ за месяц. Новый месяц выхода начнётся {until}. Если лимит отключает выход, трафик клиентов идёт так, как правила велят при отказе выхода."
+
+#, python-brace-format
 msgid "The cascade on the server {server} ({host}) cannot reach the internet through the exit {exit} since {since}. The clients go on as their rules say for a failed exit."
 msgstr "Каскад на сервере {server} ({host}) не может выйти в интернет через выход {exit} с {since}. Трафик клиентов идёт так, как правила велят при отказе выхода."
 
@@ -587,6 +594,10 @@ msgstr "Канал удалён."
 #, python-brace-format
 msgid "The domain {domain} points to the new machine"
 msgstr "Домен {domain} указывает на новую машину"
+
+#, python-brace-format
+msgid "The exit {exit} used up its traffic of the month"
+msgstr "Выход {exit} израсходовал трафик месяца"
 
 #, python-brace-format
 msgid "The incident on {server} is closed."

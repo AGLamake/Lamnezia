@@ -180,6 +180,10 @@ msgid "%(name)s in the browser"
 msgstr "%(name)s в браузере"
 
 #, python-format
+msgid "%(name)s: %(used)s used since %(start)s."
+msgstr "%(name)s: с %(start)s израсходовано %(used)s."
+
+#, python-format
 msgid "%(removed)s row removed"
 msgid_plural "%(removed)s rows removed"
 msgstr[0] "удалена %(removed)s строка"
@@ -228,6 +232,10 @@ msgstr "%(size)s/с"
 #, python-format
 msgid "%(speed)s Mbit/s"
 msgstr "%(speed)s Мбит/с"
+
+#, python-format
+msgid "%(speed)s of %(limit)s Mbit/s"
+msgstr "%(speed)s из %(limit)s Мбит/с"
 
 #, python-format
 msgid "%(subnets)s go out from %(address)s."
@@ -293,6 +301,9 @@ msgstr "Участник группы работает на сервере ре�
 
 msgid "A moderator serves users on the servers given to them."
 msgstr "Модератор обслуживает пользователей на выданных ему серверах."
+
+msgid "A new client goes to the exit with the least load and stays there. Without this the traffic goes through the first exit that works."
+msgstr "Новый клиент попадает на наименее загруженный выход и остаётся на нём. Без этого трафик идёт через первый работающий выход."
 
 msgid "A new domain moves the keys of the group to it at once, and without a relay the keys go back to the leading server; their owners are told to import them again. With another relay the keys move once it runs the group."
 msgstr "Новый домен сразу переносит на себя ключи группы, а без ретранслятора ключи возвращаются на ведущий сервер; владельцам приходит просьба импортировать их заново. С другим ретранслятором ключи переедут, когда он начнёт обслуживать группу."
@@ -890,6 +901,10 @@ msgid "Cascade on %(name)s: exits do not work: %(exits)s"
 msgstr "Каскад на %(name)s: не работают выходы: %(exits)s"
 
 #, python-format
+msgid "Cascade on %(name)s: exits used up their traffic of the month: %(exits)s"
+msgstr "Каскад на %(name)s: у выходов исчерпан трафик месяца: %(exits)s"
+
+#, python-format
 msgid "Cascade on %(name)s: its state cannot be read"
 msgstr "Каскад на %(name)s: состояние не читается"
 
@@ -1447,6 +1462,9 @@ msgstr "Скачано"
 msgid "Each key changes on its server in a separate operation; the operations list shows their progress."
 msgstr "Каждый ключ меняется на своём сервере отдельной операцией; ход виден в списке операций."
 
+msgid "Each way, on each server with the cascade. Empty: no limit."
+msgstr "В каждую сторону, на каждом сервере с каскадом. Пусто — без ограничения."
+
 msgid "Edit"
 msgstr "Изменить"
 
@@ -1720,6 +1738,9 @@ msgstr "Освободите UDP-порт группы на сервере, за
 msgid "Frequently asked questions"
 msgstr "Частые вопросы"
 
+msgid "From 1 to 28, as the provider of the exit counts."
+msgstr "От 1 до 28, как считает провайдер выхода."
+
 #
 msgid "From clients"
 msgstr "От клиентов"
@@ -1928,6 +1949,9 @@ msgstr "Важные даты"
 
 msgid "In 7 days"
 msgstr "За 7 дней"
+
+msgid "In GB, both ways and through all servers together. Empty: no limit."
+msgstr "В ГБ, в обе стороны и через все серверы вместе. Пусто — без лимита."
 
 msgid "In effect"
 msgstr "Действует"
@@ -2277,6 +2301,12 @@ msgstr "Лимит"
 
 msgid "Limit runs out"
 msgstr "Когда кончится лимит"
+
+msgid "Limits"
+msgstr "Лимиты"
+
+msgid "Limits of the exit"
+msgstr "Лимиты выхода"
 
 msgid "Link"
 msgstr "Ссылка"
@@ -3929,8 +3959,14 @@ msgstr "Настройки группы"
 msgid "Settings written %(when)s."
 msgstr "Настройки записаны %(when)s."
 
+msgid "Several exits need either “next exit” or sharing the clients, not both; one exit needs neither."
+msgstr "Для нескольких выходов выберите что-то одно: «следующий выход» или распределение клиентов. Для одного выхода не нужно ни то, ни другое."
+
 msgid "Share"
 msgstr "Поделиться"
+
+msgid "Share the clients among the exits"
+msgstr "Распределять клиентов между выходами"
 
 msgid "Short timers"
 msgstr "Короткие таймеры"
@@ -4685,6 +4721,9 @@ msgstr "Операция выхода не удалась. Повторите е
 
 msgid "The limit is reached: the keys are off until the period resets."
 msgstr "Лимит исчерпан: ключи отключены до сброса периода."
+
+msgid "The limits are saved and go to the servers by themselves."
+msgstr "Лимиты сохранены и сами попадут на серверы."
 
 #, python-format
 msgid "The line %(field)s has a value AmneziaWG does not take."
@@ -5642,6 +5681,12 @@ msgstr "Лимит трафика почти исчерпан."
 msgid "Traffic of the keys, who uses the most and whose limit runs out."
 msgstr "Трафик ключей: кто тратит больше всех и у кого кончается лимит."
 
+msgid "Traffic of the month:"
+msgstr "Трафик за месяц:"
+
+msgid "Traffic per month"
+msgstr "Трафик в месяц"
+
 msgid "Traffic per period"
 msgstr "Трафик за период"
 
@@ -5966,6 +6011,9 @@ msgstr "Пока агент каскада не работает, они не м
 
 msgid "While the exit does not work"
 msgstr "Пока выход не работает"
+
+msgid "While the limit keeps an exit off, the rules act as if it had failed."
+msgstr "Пока выход отключён лимитом, правила считают его отказавшим."
 
 msgid "Whitelist: the relay sends only the networks of these lists abroad through the uplink and everything else straight out."
 msgstr "Белый список: за рубеж через канал ретранслятор отправляет только сети из этих списков, всё остальное — напрямую."
@@ -6311,6 +6359,9 @@ msgstr "контейнер удалён"
 msgid "containers to confirm"
 msgstr "контейнеры для подтверждения"
 
+msgid "counters of the exits"
+msgstr "счётчики выходов"
+
 msgid "country"
 msgstr "страна"
 
@@ -6328,6 +6379,12 @@ msgstr "создал"
 
 msgid "current"
 msgstr "текущий"
+
+msgid "day"
+msgstr "день"
+
+msgid "day the month starts on"
+msgstr "день начала месяца"
 
 #
 msgid "days"
@@ -6815,6 +6872,10 @@ msgstr "уведомления"
 msgid "now"
 msgstr "сейчас"
 
+#, python-format
+msgid "now %(name)s"
+msgstr "сейчас %(name)s"
+
 msgid "nowhere"
 msgstr "никуда"
 
@@ -6839,6 +6900,9 @@ msgstr "on — интерфейс склеивает пакеты; off — об�
 
 msgid "online"
 msgstr "онлайн"
+
+msgid "only notify"
+msgstr "только уведомить"
 
 msgid "open"
 msgstr "открыт"
@@ -7161,6 +7225,9 @@ msgstr "список сайтов приложения Amnezia (JSON)"
 msgid "source"
 msgstr "источник"
 
+msgid "speed limit, Mbit/s"
+msgstr "ограничение скорости, Мбит/с"
+
 msgid "split"
 msgstr "раздельная"
 
@@ -7240,6 +7307,12 @@ msgstr "предложение"
 msgid "suggestions"
 msgstr "предложения"
 
+msgid "switch the exit off until the next period"
+msgstr "отключить выход до нового месяца"
+
+msgid "switched off by the limit"
+msgstr "отключён лимитом"
+
 msgid "sync error"
 msgstr "ошибка синхронизации"
 
@@ -7284,6 +7357,9 @@ msgstr "клон группы %(group)s на ретрансляторе %(relay)
 msgid "the copy on the new machine is ready"
 msgstr "копия на новой машине готова"
 
+msgid "the kernel has no ifb: the speed limit works roughly"
+msgstr "в ядре нет ifb: скорость ограничивается неточно"
+
 msgid "the name of a member does not resolve"
 msgstr "имя сервера участника не резолвится"
 
@@ -7295,6 +7371,12 @@ msgstr "панель переехала сюда"
 
 msgid "the rest: straight out"
 msgstr "остальное: напрямую"
+
+msgid "the speed limit does not work"
+msgstr "ограничение скорости не работает"
+
+msgid "the traffic is used up"
+msgstr "трафик исчерпан"
 
 msgid "this one"
 msgstr "этот"
@@ -7332,6 +7414,15 @@ msgstr "трафик"
 #, python-format
 msgid "traffic goes to %(server)s"
 msgstr "трафик идёт на %(server)s"
+
+msgid "traffic of an exit by day"
+msgstr "трафик выхода за день"
+
+msgid "traffic of exits by day"
+msgstr "трафик выходов по дням"
+
+msgid "traffic per month"
+msgstr "трафик в месяц"
 
 msgid "trial"
 msgstr "пробный"
@@ -7408,6 +7499,9 @@ msgstr "что"
 msgid "when the exits fail"
 msgstr "когда выходы не работают"
 
+msgid "when the traffic is used up"
+msgstr "когда трафик исчерпан"
+
 msgid "whitelist: abroad only the list"
 msgstr "белый список: за рубеж только список"
 
@@ -7440,9 +7534,6 @@ msgstr "работает, но не передаёт UDP"
 
 msgid "your device"
 msgstr "ваше устройство"
-
-msgid "“Next exit” needs two or more exits, and several exits need “next exit”."
-msgstr "Для «следующего выхода» нужно не меньше двух выходов, а для нескольких выходов — «следующий выход»."
 
 msgid "“Straight out” shows the address of this server to the sites."
 msgstr "При варианте «напрямую» сайты видят адрес этого сервера."

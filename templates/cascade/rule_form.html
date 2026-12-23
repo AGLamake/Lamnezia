@@ -31,6 +31,7 @@
   {{ form.action.as_field_group }}
   <div class="space-y-4" x-show="action === 'exits'">
     {% for field in form.exit_fields %}{{ field.as_field_group }}{% endfor %}
+    {{ form.balance.as_field_group }}
     {{ form.on_failure.as_field_group }}
   </div>
   <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>

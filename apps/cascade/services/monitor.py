@@ -13,6 +13,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 from amnezia_core.cascade_state import CascadeState
@@ -22,6 +23,7 @@ from apps.cascade.models import CascadeAgent, Exit
 from apps.cascade.services.config import ENTRY_NUMBERS, CascadePlan
 from apps.cascade.services.container import file_sums, read_state
 from apps.cascade.services.deployment import sync_agents
+from apps.cascade.services.exit_usage import count_traffic, growth
 from apps.cascade.services.health import CascadeHealth, ExitHealth
 from apps.cascade.services.image import NAME
 from apps.cascade.services.mismatch import CascadeMismatch
@@ -103,16 +105,21 @@ class CascadeMonitor:
         # An update may have finished while the server was read, or the cascade was removed.
         if not CascadeAgent.objects.filter(pk=agent.pk).exists():
             return
-        agent.refresh_from_db(fields=["synced", "synced_at", "mismatch"])
+        agent.refresh_from_db(fields=["synced", "synced_at", "mismatch", "exit_counters"])
         troubles = CascadeTroubles(agent)
         troubles.answers()
         exits = Exit.objects.filter(rules__server=agent.server).values_list("pk", "name")
-        health = CascadeHealth.of(reading.state, _CONTAINERS, dict(exits))
+        names = dict(exits)
+        speeds = {number: item.speed for number, item in growth(agent, reading.state).items()}
+        health = CascadeHealth.of(reading.state, _CONTAINERS, names, speeds)
         troubles.exits(health.exits, self._clock())
         agent.health = health.to_dict()
         agent.read_at, agent.read_error = self._clock(), ""
         compared = _compare(agent, reading, troubles)
-        agent.save(update_fields=["health", "read_at", "read_error", *compared])
+        with transaction.atomic():
+            count_traffic(agent, reading.state, names)
+            fields = ["health", "read_at", "read_error", "exit_counters"]
+            agent.save(update_fields=[*fields, *compared])
         if "synced" in compared:
             # A new mismatch is written over now, not at the next sync of the minute.
             sync_agents([agent.server_id])

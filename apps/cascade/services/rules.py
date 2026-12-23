@@ -30,6 +30,7 @@ class RuleDraft:
     networks: tuple[str, ...] = ()
     lists: tuple[NetworkList, ...] = ()
     exits: tuple[Exit, ...] = ()
+    balance: bool = False
 
 
 @transaction.atomic
@@ -44,7 +45,7 @@ def save_rule(
     rule.audience, rule.plan = draft.audience, draft.plan
     rule.everywhere, rule.networks = draft.everywhere, list(draft.networks)
     rule.action, rule.on_failure = draft.action, draft.on_failure
-    rule.balance = False
+    rule.balance = draft.balance
     rule.save()
     _save_parts(rule, draft)
     action = "cascade.rule_add" if added else "cascade.rule_change"

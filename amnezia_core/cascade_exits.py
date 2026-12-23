@@ -16,6 +16,9 @@ DEFAULT_MTU = 1376
 # The number of an exit takes the next 20 bits of the mark; the last value means "direct".
 MAX_EXIT = 0xFFFFE
 
+# Mbit/s.
+MAX_SPEED = 100_000
+
 _MAX_PORT = 65535
 _MIN_MTU, MAX_MTU = 576, 1500
 # Bytes of a login and of a password in SOCKS5 (RFC 1929).
@@ -148,9 +151,14 @@ class Exit:
     number: int
     way: AwgExit | SocksExit
     enabled: bool = True
+    # Mbit/s each way; 0 is no limit.
+    speed_limit: int = 0
 
     def __post_init__(self) -> None:
         check(1 <= self.number <= MAX_EXIT, f"Exit number {self.number} is out of range.")
+        check(
+            0 <= self.speed_limit <= MAX_SPEED, f"Speed limit {self.speed_limit} is out of range."
+        )
 
     @property
     def link(self) -> str:
@@ -162,6 +170,7 @@ class Exit:
             "number": self.number,
             "kind": self.way.KIND,
             "enabled": self.enabled,
+            "speed_limit": self.speed_limit,
             "host": self.way.endpoint.host,
             "port": self.way.endpoint.port,
             **self.way.to_dict(),
@@ -172,4 +181,5 @@ class Exit:
         kind = data.choice(ExitKind, "kind")
         endpoint = Endpoint(data.string("host"), data.integer("port"))
         way = (AwgExit if kind is ExitKind.AWG else SocksExit).read(endpoint, data)
-        return cls(data.integer("number"), way, data.boolean("enabled"))
+        limit = data.integer("speed_limit") if data.has("speed_limit") else 0
+        return cls(data.integer("number"), way, data.boolean("enabled"), limit)

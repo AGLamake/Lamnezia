@@ -1,7 +1,7 @@
 """The rules in words, as the pages of a server, a key, a plan and the exits show them."""
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
 
 from django.db.models import Prefetch, QuerySet
@@ -24,6 +24,8 @@ class RuleLine:
 
     rule: CascadeRule
     number: int
+    # The exit a balanced rule gave to the client the line is shown for.
+    given: str = ""
 
     @property
     def who(self) -> str:
@@ -52,7 +54,8 @@ class RuleLine:
     def outcome(self) -> str:
         if self.rule.action != RuleAction.EXITS:
             return self.rule.get_action_display()
-        return " → ".join(step.exit.name for step in self.rule.steps.all())
+        between = " / " if self.rule.balance else " → "
+        return between.join(step.exit.name for step in self.rule.steps.all())
 
     @property
     def failure(self) -> str:
@@ -109,12 +112,24 @@ def key_route(key: AccessKey) -> KeyRoute | None:
     if pk is None:
         return None
     instances = ProtocolInstance.objects.filter(pk=pk, container__in=WG_CONTAINERS)
-    server_id = instances.values_list("server_id", flat=True).first()
-    agents = CascadeAgent.objects.filter(server=server_id, installed_at__isnull=False)
-    if server_id is None or key.status == KeyStatus.REVOKED or not agents.exists():
+    instance = instances.first()
+    if instance is None or key.status == KeyStatus.REVOKED:
+        return None
+    agents = CascadeAgent.objects.filter(server=instance.server_id, installed_at__isnull=False)
+    agent = agents.first()
+    if agent is None:
         return None
     plan_id = UserLimits.objects.filter(user=key.user_id).values_list("plan_id", flat=True).first()
-    return KeyRoute(list(_deciding(server_lines(server_id), key, plan_id)))
+    lines = _deciding(server_lines(instance.server_id), key, plan_id)
+    client = instance.container, str(key.client_ip)
+    return KeyRoute([replace(line, given=_given(line.rule, agent, client)) for line in lines])
+
+
+def _given(rule: CascadeRule, agent: CascadeAgent, client: tuple[str, str]) -> str:
+    """The exit of the client by the last reading; empty for a rule that shares nothing."""
+    state = agent.state
+    given = state.share(rule.pk, *client) if state and rule.balance else None
+    return next((step.exit.name for step in rule.steps.all() if step.exit_id == given), "")
 
 
 def _deciding(lines: Iterable[RuleLine], key: AccessKey, plan_id: int | None) -> Iterator[RuleLine]:

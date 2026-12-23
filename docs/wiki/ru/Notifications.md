@@ -89,6 +89,7 @@
 | Настройки каскада снова совпали | `cascade_settings_match` | `server`, `host` |
 | Выход каскада не работает | `cascade_exit_down` | `server`, `host`, `exit`, `since` |
 | Выход каскада снова работает | `cascade_exit_up` | `server`, `host`, `exit`, `since` |
+| Трафик выхода каскада исчерпан | `cascade_exit_limit` | `exit`, `limit_gb`, `until` |
 | Список каскада не обновлён | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Резолвер ретранслятора не работает | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Резолвер ретранслятора снова работает | `relay_resolver_works` | `relay`, `host`, `since` |

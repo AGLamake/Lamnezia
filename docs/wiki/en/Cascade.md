@@ -80,6 +80,24 @@ now** reads the state from those servers at once. An exit no rule uses is not ch
 When an exit fails, the panel shows it in **Needs attention** and sends `cascade_exit_down`, then
 `cascade_exit_up` once it works again ([notifications](Notifications.md#events-and-routing)).
 
+### Traffic and speed limits
+
+**Servers → Exits** shows the traffic of each exit this month and its load on every server.
+**Limits** next to an exit sets:
+
+- **Traffic per month**, in GB: both ways and through all servers together. The month starts on the
+  day you choose, from 1 to 28. When the traffic is used up, the panel sends `cascade_exit_limit`
+  and either switches the exit off or leaves it working, as you choose. The rules treat an exit that
+  is switched off as a failed one. It comes back with the new month or a higher limit.
+- **Speed limit**, in Mbit/s: for each way separately and on each server separately. Two servers
+  that use one exit can take twice as much.
+
+The panel reads the counters every minute, so an exit may pass a little more than its limit. Traffic
+since the last reading is not counted when the agent restarts.
+
+The incoming speed is limited through the `ifb` module of the kernel. Without it the agent drops the
+extra packets instead, and the real speed may be well below the limit; the page of the exits says so.
+
 ## Rules
 
 **Add a rule** is in the **Cascade** section of the server page. The rules work from top to bottom:
@@ -95,6 +113,8 @@ all clients and all traffic leaves nothing for the rules below it, so keep it la
 - **While the exit does not work**: block, go straight out, or take the next exit. With "straight
   out" the sites see the address of this server. The next exit needs two to five exits; they are
   tried in order, and when none works the traffic is blocked.
+- **Share the clients among the exits**: spreads the clients over two to five exits instead of trying
+  them in order. See [below](#sharing-the-clients).
 
 The panel sends a changed rule to the server by itself. Open connections keep their way; new ones
 follow the changed rules. The panel downloads the lists itself. Until a new list is downloaded, no
@@ -110,8 +130,24 @@ its rules. A rule with no clients left applies to nobody. A new key, or one with
 plan, gets into its rule in a few seconds; until then its traffic follows the other rules and
 without them goes straight out. A plan that has a rule cannot be deleted.
 
+### Sharing the clients
+
+A new client goes to the exit with the least load and stays there. The load is the speed over the
+last minutes, measured against the speed limit of the exit when it has one. A client moves to
+another exit only when:
+
+- its exit fails or is switched off by the limit: its new connections go to the others at once;
+- the loads stay far apart: no more than one client moves in 3 minutes, and its open connections stay
+  where they are.
+
+An exit that works again takes new clients, the others do not jump back to it. When none of the exits
+works, the rule does what it says for a failed exit: blocks or sends straight out. An agent sees only
+its own traffic, not the load other servers put on the same exit.
+
 ## Where the rules are seen
 
-- The page of a key has the row **Exit**: the rules that decide for this key, in order.
+- The page of a key has the row **Exit**: the rules that decide for this key, in order, and
+  the exit it uses now when the rule shares the clients.
 - The page of a plan lists the rules for its clients, with links.
-- The [audit log](Audit.md) keeps who added, changed, moved or deleted a rule.
+- The [audit log](Audit.md) keeps who added, changed, moved or deleted a rule and
+  who changed the limits of an exit.

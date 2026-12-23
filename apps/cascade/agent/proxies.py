@@ -11,7 +11,8 @@ from pathlib import Path
 
 from agent_kit.commands import ok, write_secret
 from amnezia_core.cascade_exits import Endpoint, Exit, SocksExit
-from amnezia_core.cascade_nft import exit_mark, exit_route
+from amnezia_core.cascade_nft import exit_route
+from amnezia_core.cascade_rule_nft import exit_mark
 from apps.cascade.agent.checks import Answer
 from apps.cascade.agent.endpoints import resolve
 from apps.cascade.agent.probes import answers, answers_udp

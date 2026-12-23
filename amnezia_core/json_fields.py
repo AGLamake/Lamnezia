@@ -35,6 +35,10 @@ class Fields:
             raise error(f"The file has unknown version {data.get('version')!r}.")
         return cls(data, error)
 
+    def has(self, key: str) -> bool:
+        """For a field that older files do not have."""
+        return key in self._data
+
     def integer(self, key: str) -> int:
         value = self._data.get(key)
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:

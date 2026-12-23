@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.cascade.rule_views import (
     ExitCheckView,
+    ExitLimitsView,
     ExitListView,
     RuleDeleteView,
     RuleFormView,
@@ -23,6 +24,7 @@ app_name = "cascade"
 urlpatterns = [
     path("exits/", ExitListView.as_view(), name="exits"),
     path("exits/<int:exit_id>/check/", ExitCheckView.as_view(), name="exit-check"),
+    path("exits/<int:exit_id>/limits/", ExitLimitsView.as_view(), name="exit-limits"),
     path("<int:pk>/rules/add/", RuleFormView.as_view(), name="rule-add"),
     path("<int:pk>/rules/<int:rule_id>/", RuleFormView.as_view(), name="rule-edit"),
     path("<int:pk>/rules/<int:rule_id>/move/", RuleMoveView.as_view(), name="rule-move"),

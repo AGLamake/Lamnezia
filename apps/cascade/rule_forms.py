@@ -87,6 +87,14 @@ class RuleForm(forms.Form):
         choices=RuleAction.choices,
         widget=forms.Select(attrs={"x-model": "action"}),
     )
+    balance = forms.BooleanField(
+        label=_("Share the clients among the exits"),
+        required=False,
+        help_text=_(
+            "A new client goes to the exit with the least load and stays there. Without this the "
+            "traffic goes through the first exit that works."
+        ),
+    )
     on_failure = forms.ChoiceField(
         label=_("While the exit does not work"),
         choices=FailurePolicy.choices,
@@ -158,6 +166,7 @@ class RuleForm(forms.Form):
             networks=networks,
             lists=lists,
             exits=exits,
+            balance=bool(exits) and data["balance"],
         )
         return data
 
@@ -191,13 +200,16 @@ class RuleForm(forms.Form):
     def _exits(self, data: dict[str, Any]) -> tuple[Exit, ...]:
         """The chosen exits in order; what the agent would not take becomes an error."""
         exits = tuple(data[name] for name in EXIT_FIELDS if data[name] is not None)
-        several = len(exits) > 1
+        ways = [data["balance"], data["on_failure"] == FailurePolicy.NEXT]
         if not exits:
             self.add_error("exit_1", _("Choose an exit."))
         elif len(set(exits)) < len(exits):
             self.add_error("exit_1", _("Choose each exit once."))
-        elif several != (data["on_failure"] == FailurePolicy.NEXT):
-            message = _("“Next exit” needs two or more exits, and several exits need “next exit”.")
+        elif sum(ways) != (len(exits) > 1):
+            message = _(
+                "Several exits need either “next exit” or sharing the clients, not both; one exit "
+                "needs neither."
+            )
             self.add_error("on_failure", message)
         for name in EXIT_FIELDS:
             if data.get(name) is not None:  # a field with an error is no longer in the data
@@ -237,6 +249,7 @@ def _initial(rule: CascadeRule) -> dict[str, Any]:
         "networks": "\n".join(rule.networks),
         "lists": shared,
         "action": rule.action,
+        "balance": rule.balance,
         "on_failure": rule.on_failure,
         **dict(zip(EXIT_FIELDS, exits, strict=False)),
     }

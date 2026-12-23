@@ -5,8 +5,11 @@ The state never names what the users visit: of the networks and domains it has o
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
+from ipaddress import IPv4Address
 
 from amnezia_core.cascade import FORMAT_VERSION
+from amnezia_core.cascade_files import Client
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.json_fields import Fields
 
@@ -30,6 +33,16 @@ class EntryState:
         )
 
 
+class Limiting(StrEnum):
+    """What the agent did about the speed limit of an exit. Without the `ifb` module of the
+    kernel the traffic to the clients is not queued: what is over the limit is dropped."""
+
+    OFF = "off"
+    SHAPED = "shaped"
+    POLICED = "policed"
+    FAILED = "failed"
+
+
 @dataclass(frozen=True)
 class ExitState:
     """An exit: whether the rules use it, and for UDP too, when that changed last, its checks
@@ -43,6 +56,7 @@ class ExitState:
     failures: int
     bytes_out: int
     bytes_in: int
+    limiting: Limiting = Limiting.OFF
 
     @classmethod
     def read(cls, data: Fields) -> "ExitState":
@@ -55,17 +69,20 @@ class ExitState:
             failures=data.integer("failures"),
             bytes_out=data.integer("bytes_out"),
             bytes_in=data.integer("bytes_in"),
+            limiting=(data.choice(Limiting, "limiting") if data.has("limiting") else Limiting.OFF),
         )
 
 
 @dataclass(frozen=True)
 class RuleState:
-    """How many clients, networks and addresses of its domains a rule is applied with."""
+    """How many clients, networks and addresses of its domains a rule is applied with, and the
+    exits a balanced rule has given to the clients."""
 
     number: int
     clients: int
     networks: int
     addresses: int
+    shares: tuple[tuple[Client, int], ...] = ()
 
     @classmethod
     def read(cls, data: Fields) -> "RuleState":
@@ -74,6 +91,7 @@ class RuleState:
             data.integer("clients"),
             data.integer("networks"),
             data.integer("addresses"),
+            tuple(map(_share, data.objects("shares"))) if data.has("shares") else (),
         )
 
 
@@ -103,3 +121,8 @@ class CascadeState:
             exits=tuple(ExitState.read(item) for item in data.objects("exits")),
             rules=tuple(RuleState.read(item) for item in data.objects("rules")),
         )
+
+
+def _share(data: Fields) -> tuple[Client, int]:
+    address = IPv4Address(data.interface("address").ip)
+    return Client(data.integer("entry"), address), data.integer("exit")

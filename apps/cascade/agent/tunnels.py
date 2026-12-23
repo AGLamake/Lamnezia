@@ -8,7 +8,8 @@ from pathlib import Path
 from agent_kit import awg
 from agent_kit.commands import run, write_secret
 from amnezia_core.cascade_exits import AwgExit, Exit
-from amnezia_core.cascade_nft import exit_mark, exit_route
+from amnezia_core.cascade_nft import exit_route
+from amnezia_core.cascade_rule_nft import exit_mark
 from apps.cascade.agent.checks import Answer
 from apps.cascade.agent.endpoints import resolve
 from apps.cascade.agent.probes import connects

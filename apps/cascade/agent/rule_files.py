@@ -8,7 +8,7 @@ from agent_kit.files import ChangedFiles
 from agent_kit.nft import parse_networks
 from amnezia_core.cascade import Rule
 from amnezia_core.cascade_files import Client, clients_file, networks_file, parse_clients
-from amnezia_core.cascade_nft import RuleData
+from amnezia_core.cascade_rule_nft import RuleData
 from amnezia_core.errors import CascadeFormatError
 
 

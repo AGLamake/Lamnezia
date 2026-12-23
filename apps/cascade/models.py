@@ -6,13 +6,18 @@ straight out. An exit is shared: the rules of several servers may name it.
 """
 
 import json
+from datetime import date, timedelta
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Sum
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from amnezia_core import cascade, cascade_exits
 from amnezia_core.awg import Peer, interface_params
+from amnezia_core.cascade_exits import AwgExit, SocksExit
 from amnezia_core.containers import WG_CONTAINERS
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.json_fields import Fields
@@ -22,6 +27,8 @@ from apps.cascade.services.mismatch import CascadeMismatch
 from apps.ssh.encryption import EncryptedTextField
 
 SYNC_ERROR_LENGTH = 255
+# The last day every month has.
+MAX_LIMIT_DAY = 28
 
 
 class CascadeAgent(models.Model):
@@ -50,6 +57,8 @@ class CascadeAgent(models.Model):
     read_error = models.CharField(_("reading error"), max_length=32, blank=True)
     # What the files on the server differ in from those the panel wrote (services/mismatch.py).
     mismatch = models.JSONField(_("settings mismatch"), default=dict, blank=True)
+    # The byte counters of the exits at the last reading (services/exit_usage.py).
+    exit_counters = models.JSONField(_("counters of the exits"), default=dict, blank=True)
     # Other containers in the networks the leak guard closes: those an install found and the
     # administrator has not agreed to yet, and those they agreed to.
     foreign = models.JSONField(_("containers to confirm"), default=list, blank=True)
@@ -92,6 +101,13 @@ class CascadeAgent(models.Model):
         return bool(self.mismatch and self.synced and written and read and read > written)
 
 
+class LimitAction(models.TextChoices):
+    """What the panel does once an exit has used its traffic of the month."""
+
+    SWITCH_OFF = "switch_off", _("switch the exit off until the next period")
+    NOTIFY = "notify", _("only notify")
+
+
 class ExitKind(models.TextChoices):
     MANAGED = "managed", _("server of the panel")
     AWG_CONFIG = "awg_config", _("AmneziaWG by a client config")
@@ -119,6 +135,27 @@ class Exit(models.Model):
     # JSON of `AwgExit.to_dict` or `SocksExit.to_dict` (amnezia_core/cascade_exits.py).
     settings = EncryptedTextField(_("settings"), blank=True)
     enabled = models.BooleanField(_("enabled"), default=True)
+    # Bytes both ways, through all servers together.
+    monthly_limit = models.PositiveBigIntegerField(_("traffic per month"), null=True, blank=True)
+    limit_day = models.PositiveSmallIntegerField(
+        _("day the month starts on"),
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_LIMIT_DAY)],
+        help_text=_("From 1 to 28, as the provider of the exit counts."),
+    )
+    limit_action = models.CharField(
+        _("when the traffic is used up"),
+        max_length=16,
+        choices=LimitAction,
+        default=LimitAction.SWITCH_OFF,
+    )
+    speed_limit = models.PositiveIntegerField(
+        _("speed limit, Mbit/s"),
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(cascade_exits.MAX_SPEED)],
+        help_text=_("Each way, on each server with the cascade. Empty: no limit."),
+    )
 
     class Meta:
         verbose_name = _("exit")
@@ -134,6 +171,39 @@ class Exit(models.Model):
         if self.instance is not None:
             return f"{self.instance.server.host}:{self.instance.port}"
         return f"{self.host}:{self.port}"
+
+    @property
+    def period_start(self) -> date:
+        """The first day of the month the traffic is counted for now."""
+        today = timezone.localdate()
+        if today.day >= self.limit_day:
+            return today.replace(day=self.limit_day)
+        return (today.replace(day=1) - timedelta(days=1)).replace(day=self.limit_day)
+
+    @property
+    def period_end(self) -> date:
+        """The day the next month of the exit starts on."""
+        return (self.period_start.replace(day=1) + timedelta(days=32)).replace(day=self.limit_day)
+
+    @property
+    def used(self) -> int:
+        """Bytes through the exit in the current month."""
+        days = self.days.filter(day__gte=self.period_start)
+        return days.aggregate(total=Sum("used"))["total"] or 0
+
+    @property
+    def used_up(self) -> bool:
+        return self.monthly_limit is not None and self.used >= self.monthly_limit
+
+    @property
+    def switched_off(self) -> bool:
+        """The limit keeps the exit off: the rules act as if it had failed. A new month or a
+        higher limit brings it back by itself."""
+        return self.limit_action == LimitAction.SWITCH_OFF and self.used_up
+
+    def as_core(self, way: AwgExit | SocksExit, *, works: bool = True) -> cascade_exits.Exit:
+        enabled = works and self.enabled and not self.switched_off
+        return cascade_exits.Exit(self.pk, way, enabled, self.speed_limit or 0)
 
     def to_core_for(self, server_id: int) -> cascade_exits.Exit:
         """The exit as the agent of the server gets it: through a panel server each agent goes as
@@ -154,7 +224,26 @@ class Exit(models.Model):
         way = (
             cascade_exits.SocksExit if self.kind == ExitKind.SOCKS5 else cascade_exits.AwgExit
         ).read(endpoint, settings)
-        return cascade_exits.Exit(self.pk, way, self.enabled)
+        return self.as_core(way)
+
+
+class ExitDay(models.Model):
+    """Bytes both ways through an exit in one day, from all servers. By days, so that another
+    first day of the month does not lose what is used already."""
+
+    exit = models.ForeignKey(Exit, on_delete=models.CASCADE, related_name="days")
+    day = models.DateField(_("day"))
+    used = models.PositiveBigIntegerField(_("traffic"), default=0)
+
+    class Meta:
+        verbose_name = _("traffic of an exit by day")
+        verbose_name_plural = _("traffic of exits by day")
+        constraints = (
+            models.UniqueConstraint(fields=["exit", "day"], name="cascade_exit_day_once"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.exit} · {self.day}"
 
 
 class ExitPeer(models.Model):
@@ -215,7 +304,7 @@ class ExitPeer(models.Model):
             awg_params={name: instance.params[name] for name in names if instance.params.get(name)},
             mtu=min(instance.mtu, cascade_exits.MAX_MTU),
         )
-        return cascade_exits.Exit(self.exit_id, way, self.exit.enabled and not instance.removed)
+        return self.exit.as_core(way, works=not instance.removed)
 
 
 class RuleAction(models.TextChoices):

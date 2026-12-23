@@ -10,15 +10,16 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 from agent_kit.files import ChangedFiles, write_state
 from amnezia_core.cascade import FORMAT_VERSION, CascadeConfig
-from amnezia_core.cascade_exits import Exit
+from amnezia_core.cascade_state import CascadeState
 from amnezia_core.errors import CascadeFormatError
 from apps.cascade.agent.attachments import Attachment, Attachments
+from apps.cascade.agent.balancer import Balancer
 from apps.cascade.agent.checks import Checks, Watch
 from apps.cascade.agent.docker import DockerError
+from apps.cascade.agent.report import entry_part, exit_part, rule_part
 from apps.cascade.agent.router import Router
 from apps.cascade.agent.rule_files import RuleFiles
 
@@ -56,6 +57,8 @@ class Agent:
         self._log = log
         self._changes = ChangedFiles(folder)
         self._files = RuleFiles(folder)
+        self._balancer = Balancer(router)
+        self._restore()
         # Read but not applied yet, and the one in force.
         self._pending: CascadeConfig | None = None
         self._config: CascadeConfig | None = None
@@ -100,9 +103,9 @@ class Agent:
         acted |= self._checks.poll()
         ways = (self._checks.working, self._checks.without_udp)
         if self._stale or ways != (self._routed, self._without_udp):
-            self._route(self._config)
+            self._route(self._config, now)
             acted = True
-        settled = self._checks.settled or now >= self._attach_from
+        settled = self._settled(now)
         if settled and (self._containers.is_set() or now >= self._sync_due):
             # Cleared first: an event during the work asks for another look, and so does a failure.
             self._containers.clear()
@@ -110,7 +113,22 @@ class Agent:
             self._attachments.sync(self._config.entries)
             self._sync_due = now + self._interval
             acted = True
+        if settled and self._balancer.measure(self._config, now):
+            self._rebalance(self._config, now)
+            acted = True
         return acted
+
+    def _settled(self, now: float) -> bool:
+        """The exits are known: those that do not work have failed, not just started."""
+        return self._checks.settled or now >= self._attach_from
+
+    def _restore(self) -> None:
+        """Take the exits of the clients from the state the agent left before it was stopped."""
+        try:
+            state = CascadeState.parse((self._folder / STATE).read_text(encoding="utf-8"))
+        except (OSError, ValueError, CascadeFormatError):
+            return
+        self._balancer.restore({rule.number: dict(rule.shares) for rule in state.rules})
 
     def _reload(self) -> bool:
         """Take the changed files of the panel; True if there were any."""
@@ -152,15 +170,27 @@ class Agent:
         self._stale = True
         self._sync_due = 0.0
 
-    def _route(self, config: CascadeConfig) -> None:
+    def _route(self, config: CascadeConfig, now: float) -> None:
         """Load the rules, then drop the connections of the exits they no longer use."""
         working, without_udp = self._checks.working, self._checks.without_udp
-        self._router.apply(config, self._files.data(config.rules), working, without_udp)
+        data = self._files.data(config.rules)
+        if self._settled(now):
+            self._balancer.place(config, data, working, now)
+        self._router.apply(config, self._balancer.fill(data), working, without_udp)
         before = self._routed or frozenset()
         lost_udp = (without_udp - self._without_udp) & before
         self._routed, self._without_udp, self._stale = working, without_udp, False
         self._router.forget(before - working)
         self._router.forget(lost_udp, udp_only=True)
+
+    def _rebalance(self, config: CascadeConfig, now: float) -> None:
+        data = self._files.data(config.rules)
+        working, without_udp = self._checks.working, self._checks.without_udp
+        # Loaded again as a whole if this fails: the shares are already the new ones.
+        self._stale = self._balancer.place(config, data, working, now)
+        if self._stale:
+            self._router.rebalance(config, self._balancer.fill(data), working, without_udp)
+            self._stale = False
 
     @property
     def _interval(self) -> int:
@@ -171,21 +201,19 @@ class Agent:
         data = self._files.data(config.rules)
         traffic = self._router.traffic() if config.exits else {}
         entries = [
-            _entry(entry.number, self._attachments.states.get(entry.number, Attachment()))
+            entry_part(entry.number, self._attachments.states.get(entry.number, Attachment()))
             for entry in config.entries
         ]
         exits = [
-            _exit(way, self._checks.watches.get(way.number, Watch()), traffic.get(way.link, (0, 0)))
+            exit_part(
+                way,
+                self._checks.watches.get(way.number, Watch()),
+                traffic.get(way.link, (0, 0)),
+            )
             for way in config.exits
         ]
         rules = [
-            {
-                "number": number,
-                "clients": len(read.clients or ()),
-                "networks": len(read.networks),
-                "addresses": len(read.addresses),
-            }
-            for number, read in data.items()
+            rule_part(number, read, self._balancer.shares(number)) for number, read in data.items()
         ]
         state = {
             "version": FORMAT_VERSION,
@@ -197,25 +225,3 @@ class Agent:
             "rules": rules,
         }
         write_state(self._folder / STATE, state)
-
-
-def _entry(number: int, attachment: Attachment) -> dict[str, Any]:
-    return {
-        "number": number,
-        "attached": attachment.since is not None,
-        "attached_at": attachment.since,
-        "error": attachment.error,
-    }
-
-
-def _exit(way: Exit, watch: Watch, traffic: tuple[int, int]) -> dict[str, Any]:
-    return {
-        "number": way.number,
-        "alive": watch.alive,
-        "udp": watch.alive and watch.udp,
-        "changed_at": watch.changed_at,
-        "checked_at": watch.health.checked_at,
-        "failures": watch.health.failures,
-        "bytes_out": traffic[0],
-        "bytes_in": traffic[1],
-    }

@@ -10,16 +10,19 @@ from typing import Protocol
 from agent_kit.health import Health
 from amnezia_core.cascade import CascadeConfig
 from amnezia_core.cascade_exits import Exit
+from amnezia_core.cascade_state import Limiting
 
 _THREADS = 32
 
 
 @dataclass(frozen=True)
 class Answer:
-    """What a check found: whether the internet answers through the exit, and over UDP too."""
+    """What a check found: whether the internet answers through the exit, and over UDP too, and
+    whether the speed limit is in place."""
 
     alive: bool
     udp: bool
+    limiting: Limiting = Limiting.OFF
 
 
 class Tunnels(Protocol):
@@ -46,10 +49,12 @@ class Watch:
     health: Health = field(default_factory=Health)
     good: int = 0
     due: float = 0.0
+    limiting: Limiting = Limiting.OFF
 
     def record(self, answer: Answer, now: int, config: CascadeConfig) -> bool:
         """Take the result of a check; True if the exit went up or down."""
         answered = answer.alive
+        self.limiting = answer.limiting
         if answered:
             self.udp_failures = 0 if answer.udp else self.udp_failures + 1
             self.udp = answer.udp or (self.udp and self.udp_failures < config.failures)

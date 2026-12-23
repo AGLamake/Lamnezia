@@ -3,16 +3,19 @@
 from typing import Any
 
 from django.contrib import messages
+from django.forms import ModelForm
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 from django.views import View
-from django.views.generic import FormView, TemplateView
+from django.views.generic import FormView, TemplateView, UpdateView
 
 from apps.accounts.permissions import SectionRequiredMixin
 from apps.accounts.services.access import Section
+from apps.audit.services import journal as audit
+from apps.cascade.exit_forms import ExitLimitsForm
 from apps.cascade.models import CascadeAgent, CascadeRule, Exit
 from apps.cascade.rule_forms import RuleForm
 from apps.cascade.services.exit_cards import exit_cards
@@ -90,6 +93,32 @@ class ExitListView(SectionRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         return super().get_context_data(cards=exit_cards(), **kwargs)
+
+
+class ExitLimitsView(SectionRequiredMixin, UpdateView):  # type: ignore[type-arg]
+    section = Section.SERVERS
+    whole_zone_only = True
+    model = Exit
+    pk_url_kwarg = "exit_id"
+    context_object_name = "exit"
+    form_class = ExitLimitsForm
+    template_name = "cascade/exit_limits.html"
+    success_url = reverse_lazy("cascade:exits")
+
+    def form_valid(self, form: "ModelForm[Exit]") -> HttpResponse:
+        data = {name: form.cleaned_data[name] for name in form.changed_data}
+        response = super().form_valid(form)
+        audit.log(
+            "cascade.exit_limits",
+            actor=self.member,
+            target=self.object,
+            data=data,
+            ip=self.client_ip,
+        )
+        messages.success(
+            self.request, _("The limits are saved and go to the servers by themselves.")
+        )
+        return response
 
 
 class ExitCheckView(SectionRequiredMixin, View):

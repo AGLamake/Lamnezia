@@ -9,7 +9,8 @@ from django.urls import reverse
 from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
 from apps.audit.models import AuditEvent
-from apps.cascade.models import CascadeRule, Exit, RuleAction, RuleAudience
+from apps.cascade.models import CascadeAgent, CascadeRule, Exit, RuleAction, RuleAudience
+from apps.cascade.services.health import CascadeHealth
 from apps.cascade.tests.conftest import instance_on, socks_exit
 from apps.cascade.tests.exit_case import ExitServer, installed
 from apps.keys.models import AccessKey, KeyStatus
@@ -103,6 +104,20 @@ def test_the_failure_policy_fits_the_number_of_exits(page: Client, server: Serve
     assert add(page, server, **fields, on_failure="next") == ["on_failure"]
     assert add(page, server, **fields, on_failure="block", exit_2=two) == ["on_failure"]
     assert add(page, server, **fields, on_failure="next", exit_2=one) == ["exit_1"]
+
+
+def test_exits_share_the_clients(page: Client, server: Server) -> None:
+    one, two = socks_exit("Oslo").pk, socks_exit("Bergen").pk
+    fields = {**DIRECT, "action": "exits", "exit_1": one, "balance": "on"}
+    assert add(page, server, **fields, on_failure="block") == ["on_failure"]
+    assert add(page, server, **fields, on_failure="next", exit_2=two) == ["on_failure"]
+    assert add(page, server, **fields, on_failure="direct", exit_2=two) == []
+    rule = CascadeRule.objects.get()
+    assert rule.to_core().balance
+    edit = reverse("cascade:rule-edit", args=[server.pk, rule.pk])
+    assert page.get(edit).context["form"]["balance"].value() is True
+    body = page.get(reverse("servers:detail", args=[server.pk])).content.decode()
+    assert "Oslo / Bergen" in body
 
 
 def test_an_exit_needs_its_service_peer_first(
@@ -204,6 +219,23 @@ def test_the_key_page_names_the_exit(page: Client, server: Server) -> None:
     assert "the rest" not in row(key)
     assert "block" not in row(key).split("Oslo")[1]
     assert "Oslo" not in row(key_on(server, "tablet"))
+
+
+def test_the_key_page_names_the_exit_given_by_sharing(page: Client, server: Server) -> None:
+    key = key_on(server, "phone")
+    AccessKey.objects.filter(pk=key.pk).update(client_ip="10.8.1.2")
+    oslo, bergen = socks_exit("Oslo"), socks_exit("Bergen")
+    exits = {"action": "exits", "exit_1": oslo.pk, "exit_2": bergen.pk, "balance": "on"}
+    add(page, server, **{**DIRECT, **exits}, on_failure="block")
+
+    def text() -> str:
+        return page.get(reverse("keys:detail", args=[key.pk])).content.decode()
+
+    assert "Oslo / Bergen" in text() and "(now" not in text()
+    shares = {str(CascadeRule.objects.get().pk): {"amnezia-awg2 10.8.1.2": bergen.pk}}
+    health = CascadeHealth(guard=True, shares=shares).to_dict()
+    CascadeAgent.objects.filter(server=server).update(health=health)
+    assert "(now Bergen)" in text()
 
 
 def test_the_plan_page_links_its_rules(page: Client, server: Server) -> None:

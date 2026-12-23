@@ -7,7 +7,8 @@ import pytest
 
 from amnezia_core.cascade import Action, CascadeConfig, Entry, Rule
 from amnezia_core.cascade_exits import Exit
-from amnezia_core.cascade_nft import RuleData, policy_rules
+from amnezia_core.cascade_nft import policy_rules
+from amnezia_core.cascade_rule_nft import RuleData
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.tests.test_cascade import awg
 from apps.cascade.agent.router import Router

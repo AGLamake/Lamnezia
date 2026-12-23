@@ -66,6 +66,9 @@ msgstr "Изменение правила каскада"
 msgid "Change email"
 msgstr "Смена почты"
 
+msgid "Change limits of cascade exit"
+msgstr "Изменение лимитов выхода каскада"
+
 msgid "Change list mode of split routing"
 msgstr "Смена режима списка раздельной маршрутизации"
 

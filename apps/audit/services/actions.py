@@ -36,6 +36,7 @@ _LABELS: dict[str, Promise] = {
     "cascade.rule_change": _("Change cascade rule"),
     "cascade.rule_move": _("Move cascade rule"),
     "cascade.rule_delete": _("Delete cascade rule"),
+    "cascade.exit_limits": _("Change limits of cascade exit"),
     "cascade.exit_proxy": _("Add SOCKS5 proxy as cascade exit"),
     "relocation.auto_stop": _("Switch the automatic stop of the old panel"),
     "relocation.abandon": _("Cancel the panel move without the new machine"),

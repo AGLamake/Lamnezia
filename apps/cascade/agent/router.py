@@ -3,7 +3,9 @@
 from collections.abc import Collection, Iterable, Mapping
 
 from amnezia_core.cascade import CascadeConfig
-from amnezia_core.cascade_nft import EXIT_MASK, RuleData, exit_mark, policy_rules, ruleset
+from amnezia_core.cascade_load import COUNTED, TABLE, Slot, counted_bytes, counting_table
+from amnezia_core.cascade_nft import policy_rules, rebalancing, ruleset
+from amnezia_core.cascade_rule_nft import EXIT_MASK, RuleData, exit_mark
 from apps.cascade.agent.netns import Namespace
 
 
@@ -15,6 +17,7 @@ class Router:
         self._own = own or Namespace()
         # The lines of `policy_rules` in place, in their order.
         self._lines: list[str] = []
+        self._counting = False
 
     @staticmethod
     def check(config: CascadeConfig, data: Mapping[int, RuleData]) -> None:
@@ -40,6 +43,24 @@ class Router:
         for line in [line for line in self._lines if line not in lines]:
             self._own.run("ip", *_undo(line))
             self._lines.remove(line)
+
+    def rebalance(
+        self,
+        config: CascadeConfig,
+        data: Mapping[int, RuleData],
+        working: Collection[int],
+        without_udp: Collection[int] = (),
+    ) -> None:
+        """Give the clients of the balanced rules other exits; the exits are those of the last
+        `apply`. Open connections stay."""
+        self._own.load(rebalancing(config, data, working, without_udp))
+
+    def counted(self) -> dict[Slot, int]:
+        """Bytes of the clients through the exits since the first call, which starts to count."""
+        if not self._counting:
+            self._own.load(counting_table())
+            self._counting = True
+        return counted_bytes(self._own.read("nft", "-j", "list", "set", "ip", TABLE, COUNTED))
 
     def forget(self, exits: Iterable[int], *, udp_only: bool = False) -> None:
         """Drop the connections through these exits: they start again by the rules."""

@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from amnezia_core.cascade_load import counting_table
 from apps.cascade.agent.docker import Container, DockerError
 from apps.cascade.agent.guard import TABLE
 from apps.cascade.agent.netns import HOST_PID, Namespace, Veth
@@ -29,6 +30,9 @@ class Space:
     pairs: dict[str, tuple[int | None, str]] = field(default_factory=dict)
     veths: tuple[Veth, ...] = ()
     nft: str = ""
+    # The table that counts the clients, and the changes made to the rules since their last load.
+    counting: str = ""
+    rebalanced: list[str] = field(default_factory=list)
 
     def way(self) -> str:
         """Where a packet of a client goes, by the first of the rules that has an answer."""
@@ -49,6 +53,10 @@ class FakeNetwork:
         self.commands: list[tuple[int | None, str]] = []
         self.ways: dict[int, list[str]] = {}
         self.broken = ""
+        # Bytes by the mark of the connections and the address of the client.
+        self.counted: dict[tuple[int, str], int] = {}
+        # The indexes of the interfaces of exits that are up.
+        self.indexes: dict[str, int] = {}
 
     def container(self, pid: int) -> Space:
         """A container that has just started."""
@@ -97,7 +105,7 @@ class FakeNetwork:
             return False
         return True
 
-    def read(self, pid: int | None, command: tuple[str, ...]) -> list[dict[str, Any]]:
+    def read(self, pid: int | None, command: tuple[str, ...]) -> Any:
         space = self._space(pid)
         match command:
             case ("ip", "-j", "rule", "show"):
@@ -113,11 +121,28 @@ class FakeNetwork:
                     {"ifname": "ce7", "stats64": {"tx": {"bytes": 10}, "rx": {"bytes": 20}}},
                     {"ifname": "lo"},
                 ]
+            case ("ip", "-j", "link", "show", "dev", link):
+                return [{"ifindex": self.indexes[link]}] if link in self.indexes else []
+            case ("nft", "-j", "list", "set", "ip", _table, _set):
+                return self._counted()
         raise AssertionError(command)
 
     def load(self, pid: int | None, rules: str) -> None:
         self.run(pid, ("nft", "-f", "-"))
-        self._space(pid).nft = rules
+        space = self._space(pid)
+        if rules.startswith("flush"):
+            space.rebalanced.append(rules)
+        elif rules == counting_table():
+            space.counting = rules
+        else:
+            space.nft, space.rebalanced = rules, []
+
+    def _counted(self) -> Any:
+        elements = [
+            {"elem": {"val": {"concat": [mark, ip]}, "counter": {"bytes": total}}}
+            for (mark, ip), total in self.counted.items()
+        ]
+        return {"nftables": [{"set": {"elem": elements}}]}
 
     def _space(self, pid: int | None) -> Space:
         if pid not in self.spaces:

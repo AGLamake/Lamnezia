@@ -88,6 +88,7 @@ channels hear each event.
 | Cascade settings match again | `cascade_settings_match` | `server`, `host` |
 | Cascade exit does not work | `cascade_exit_down` | `server`, `host`, `exit`, `since` |
 | Cascade exit works again | `cascade_exit_up` | `server`, `host`, `exit`, `since` |
+| Cascade exit used up its traffic | `cascade_exit_limit` | `exit`, `limit_gb`, `until` |
 | Cascade list not updated | `cascade_list_stale` | `server`, `host`, `source`, `days`, `error` |
 | Relay resolver does not work | `relay_resolver_failed` | `relay`, `host`, `since`, `error` |
 | Relay resolver works again | `relay_resolver_works` | `relay`, `host`, `since` |

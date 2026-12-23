@@ -88,6 +88,7 @@ class Event(StrEnum):
     CASCADE_SETTINGS_MATCH = "cascade_settings_match"
     CASCADE_EXIT_DOWN = "cascade_exit_down"
     CASCADE_EXIT_UP = "cascade_exit_up"
+    CASCADE_EXIT_LIMIT = "cascade_exit_limit"
     CASCADE_LIST_STALE = "cascade_list_stale"
     COPY_LACKS_PEERS = "copy_lacks_peers"
     SPLIT_LIST_STALE = "split_list_stale"
@@ -698,6 +699,16 @@ EVENTS: dict[Event, EventType] = {
         _(
             "The cascade on the server {server} ({host}) reaches the internet through the exit "
             "{exit} again. It had not worked since {since}."
+        ),
+    ),
+    # Once per month of the exit and limit (apps/cascade/services/exit_usage.py).
+    Event.CASCADE_EXIT_LIMIT: EventType(
+        _("Cascade exit used up its traffic"),
+        _("The exit {exit} used up its traffic of the month"),
+        _(
+            "The cascade exit {exit} has used its {limit_gb} GB of the month. The next month of "
+            "the exit starts on {until}. If the limit switches the exit off, the clients go on as "
+            "their rules say for a failed exit."
         ),
     ),
     # Once a day for each server while the list fails (apps/cascade/services/lists.py).

@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   differ and notifies with `cascade_down`, `cascade_up`, `cascade_settings_differ` and
   `cascade_settings_match`. Without rules the clients go straight out.
 
+- **Sharing and limits of the cascade exits**: a rule can share its clients among several exits: a new
+  client goes to the least loaded one and stays there. An exit can have a limit of traffic per month,
+  which switches it off or only notifies with `cascade_exit_limit`, and a speed limit.
+  **Servers → Exits** shows the traffic of the month and the load.
+
 - **Cascade rules in the panel**: the **Cascade** section of the server page adds, changes, orders and
   deletes the rules: whose traffic, to which networks, through which exits and what to do while they
   fail. **Servers → Exits** shows the state of every exit on each server. The page of a key names

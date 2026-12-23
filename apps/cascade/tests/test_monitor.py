@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 from django.utils import timezone
@@ -199,10 +200,10 @@ def oslo(server: Server, agent: CascadeAgent) -> Exit:
     return way
 
 
-def exit_state(way: Exit, *, alive: bool, failures: int = 0) -> bytes:
+def exit_state(way: Exit, *, alive: bool, failures: int = 0, **fields: Any) -> bytes:
     times = {"changed_at": None, "checked_at": None}
     found = {"number": way.pk, "alive": alive, "udp": alive, "failures": failures, **times}
-    return state(exits=[{**found, "bytes_out": 0, "bytes_in": 0}])
+    return state(exits=[{**found, "bytes_out": 0, "bytes_in": 0, **fields}])
 
 
 def test_a_failed_exit_is_told_once_and_so_is_its_return(
@@ -235,3 +236,13 @@ def test_a_failed_exit_the_rules_drop_is_forgotten(
     poll()
     assert told() == [Event.CASCADE_EXIT_DOWN]
     assert not Trouble.objects.exists()
+
+
+def test_a_reading_counts_the_traffic_once(
+    cascade_fake: FakeCascadeServer, poll: Callable[..., CascadeAgent], oslo: Exit
+) -> None:
+    cascade_fake.files[STATE] = exit_state(oslo, alive=True, bytes_out=10, bytes_in=20)
+    poll()
+    read = poll()
+    assert oslo.used == 30
+    assert str(oslo.pk) in read.exit_counters["exits"]

@@ -10,30 +10,24 @@ Nothing leaks past the rules: a packet of a client without a mark, or with the m
 that has no interface, meets an unreachable route.
 """
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
-from ipaddress import IPv4Address, IPv4Network, collapse_addresses
+from collections.abc import Collection, Iterable, Mapping
 
 from agent_kit import nft
-from amnezia_core.cascade import (
-    Action,
-    CascadeConfig,
-    Entry,
-    OnFailure,
-    Rule,
+from amnezia_core.cascade import CascadeConfig, Entry
+from amnezia_core.cascade_exits import Exit
+from amnezia_core.cascade_rule_nft import (
+    DIRECT_MARK,
+    ENTRY_MASK,
+    EXIT_MASK,
+    RuleData,
+    RulePart,
+    chain,
+    exit_mark,
 )
-from amnezia_core.cascade_exits import MAX_EXIT, Exit
-from amnezia_core.cascade_files import Client
-from amnezia_core.errors import CascadeFormatError
 
 TABLE = "lamnezia_cascade"
 # The interface of the agent container to the internet.
 UPLINK = "eth0"
-
-ENTRY_MASK = 0xFF
-EXIT_MASK = 0xFFFFF00
-_EXIT_SHIFT = 8
-DIRECT_MARK = (MAX_EXIT + 1) << _EXIT_SHIFT
 
 _ENTRY_TABLES = 7200
 _EXIT_TABLES = 10000
@@ -53,22 +47,6 @@ _PRIVATE_NETWORKS = (
 )  # fmt: skip
 
 
-def exit_mark(number: int) -> int:
-    """The exit bits of the connections that go through the exit."""
-    return number << _EXIT_SHIFT
-
-
-@dataclass(frozen=True)
-class RuleData:
-    """What the files of a rule hold: its clients, its networks and the addresses its domains
-    resolved to. `shares` maps the clients of a balanced rule to their exits."""
-
-    clients: tuple[Client, ...] | None = None
-    networks: tuple[IPv4Network, ...] = ()
-    addresses: tuple[IPv4Address, ...] = ()
-    shares: Mapping[Client, int] = field(default_factory=dict)
-
-
 def ruleset(
     config: CascadeConfig,
     data: Mapping[int, RuleData],
@@ -81,29 +59,37 @@ def ruleset(
     CascadeFormatError when a rule has no clients or networks read yet: applied without them it
     would let their traffic past.
     """
-    usable = {way.number: way for way in config.exits if way.enabled and way.number in working}
-    parts = [
-        _RulePart(rule, data.get(rule.number, RuleData()), usable, without_udp)
-        for rule in config.rules
-    ]
+    parts = _parts(config, data, working, without_udp)
     links = [way.link for way in config.exits]
     body = [
         *nft.network_set("private_nets", _PRIVATE_NETWORKS),
         *(line for part in parts for line in part.sets()),
-        *_chain("chosen", [f"meta mark set ct mark and {EXIT_MASK:#x}"]),
-        *_chain("directly", [f"ct mark set ct mark or {DIRECT_MARK:#x} goto chosen"]),
-        *(line for part in parts for line in _chain(part.name, part.verdicts())),
-        *_chain("zones", _zones(config.entries), "filter hook prerouting priority raw"),
-        *_chain("steer", _steer(config.entries, parts), "filter hook prerouting priority mangle"),
-        *_chain("pass", _FORWARD, "filter hook forward priority filter", policy="drop"),
-        *_chain("own", _INPUT, "filter hook input priority filter", policy="drop"),
-        *_chain(
+        *chain("chosen", [f"meta mark set ct mark and {EXIT_MASK:#x}"]),
+        *chain("directly", [f"ct mark set ct mark or {DIRECT_MARK:#x} goto chosen"]),
+        *(line for part in parts for line in chain(part.name, part.verdicts())),
+        *chain("zones", _zones(config.entries), "filter hook prerouting priority raw"),
+        *chain("steer", _steer(config.entries, parts), "filter hook prerouting priority mangle"),
+        *chain("pass", _FORWARD, "filter hook forward priority filter", policy="drop"),
+        *chain("own", _INPUT, "filter hook input priority filter", policy="drop"),
+        *chain(
             "leave",
             [f"oifname {{ {', '.join(_quoted([UPLINK, *links]))} }} masquerade"],
             "nat hook postrouting priority srcnat",
         ),
     ]
     return nft.table(TABLE, body)
+
+
+def rebalancing(
+    config: CascadeConfig,
+    data: Mapping[int, RuleData],
+    working: Collection[int],
+    without_udp: Collection[int] = (),
+) -> str:
+    """Only the ways of the balanced rules, for one `nft -f` over a table `ruleset` made with the
+    same exits: the lists of networks, which may be long, stay loaded."""
+    parts = _parts(config, data, working, without_udp)
+    return "".join(f"{line}\n" for part in parts for line in part.rebalancing(TABLE))
 
 
 def policy_rules(config: CascadeConfig) -> tuple[str, ...]:
@@ -172,12 +158,25 @@ _FORWARD = (
 _INPUT = ('iifname "lo" accept', "ct state established,related accept")
 
 
+def _parts(
+    config: CascadeConfig,
+    data: Mapping[int, RuleData],
+    working: Collection[int],
+    without_udp: Collection[int],
+) -> list[RulePart]:
+    usable = {way.number: way for way in config.exits if way.enabled and way.number in working}
+    return [
+        RulePart(rule, data.get(rule.number, RuleData()), usable, without_udp)
+        for rule in config.rules
+    ]
+
+
 def _zones(entries: Iterable[Entry]) -> list[str]:
     """A conntrack zone per entry: clients of two entries may have the same address and port."""
     return [f'iifname "{entry.link}" ct original zone set {entry.number}' for entry in entries]
 
 
-def _steer(entries: Iterable[Entry], parts: "Iterable[_RulePart]") -> list[str]:
+def _steer(entries: Iterable[Entry], parts: Iterable[RulePart]) -> list[str]:
     return [
         f'iifname != "lcx*" meta mark set ct mark and {ENTRY_MASK:#x} accept',
         "ct state invalid drop",
@@ -189,113 +188,6 @@ def _steer(entries: Iterable[Entry], parts: "Iterable[_RulePart]") -> list[str]:
         *(line for part in parts for line in part.matches()),
         "goto directly",
     ]
-
-
-class _RulePart:
-    """One rule in the table: its sets, the lines that match its traffic and its own chain,
-    which decides the way. Until the choice is made the connection mark is the bare entry."""
-
-    def __init__(
-        self,
-        rule: Rule,
-        data: RuleData,
-        usable: Mapping[int, Exit],
-        without_udp: Collection[int],
-    ) -> None:
-        if rule.selected and data.clients is None:
-            raise CascadeFormatError(f"Rule {rule.number} has no clients read.")
-        if rule.networks and not data.networks:
-            raise CascadeFormatError(f"Rule {rule.number} has no networks read.")
-        self._rule = rule
-        self._data = data
-        self._exits = [usable[number] for number in rule.exits if number in usable]
-        self._udp_exits = [way for way in self._exits if way.number not in without_udp]
-        self.name = f"rule_{rule.number}"
-
-    def sets(self) -> list[str]:
-        rule, data, lines = self._rule, self._data, list[str]()
-        if rule.selected:
-            clients = [_client(client) for client in sorted(set(data.clients or ()))]
-            lines += _set(f"set {self._set('clients')}", "mark . ipv4_addr", clients)
-        if rule.networks:
-            networks = [str(network) for network in collapse_addresses(data.networks)]
-            lines += nft.network_set(self._set("nets"), networks)
-        if rule.domains:
-            addresses = [str(address) for address in sorted(set(data.addresses))]
-            lines += _set(f"set {self._set('names')}", "ipv4_addr", addresses)
-        if rule.balance:
-            lines += self._share_map("shares", self._exits)
-            if self._splits_udp:
-                lines += self._share_map("udp_shares", self._udp_exits)
-        return lines
-
-    def matches(self) -> list[str]:
-        """The lines that send the traffic of the rule to its chain."""
-        rule = self._rule
-        who = f"ct mark . ip saddr @{self._set('clients')} " if rule.selected else ""
-        if rule.everywhere:
-            return [f"{who}goto {self.name}"]
-        kinds = [("nets", rule.networks), ("names", rule.domains)]
-        return [
-            f"{who}ip daddr @{self._set(kind)} goto {self.name}" for kind, used in kinds if used
-        ]
-
-    def verdicts(self) -> list[str]:
-        """The lines of the rule's chain; UDP has its own when some exit does not carry it."""
-        if self._rule.action is Action.DIRECT:
-            return ["goto directly"]
-        if self._rule.action is Action.BLOCK:
-            return ["drop"]
-        lines = self._ways("shares", self._exits)
-        if not self._splits_udp:
-            return lines
-        udp = [f"meta l4proto udp {line}" for line in self._ways("udp_shares", self._udp_exits)]
-        return [*udp, *lines]
-
-    @property
-    def _splits_udp(self) -> bool:
-        return self._udp_exits != self._exits
-
-    def _ways(self, shares: str, exits: Sequence[Exit]) -> list[str]:
-        if not exits:
-            failed = self._rule.on_failure is OnFailure.DIRECT
-            return ["goto directly"] if failed else ["drop"]
-        # The first exit also takes a client the agent has not given a share yet.
-        lines = [f"ct mark set ct mark or {exit_mark(exits[0].number):#x} goto chosen"]
-        if self._rule.balance:
-            shared = f"ct mark set ct mark . ip saddr map @{self._set(shares)} goto chosen"
-            lines.insert(0, shared)
-        return lines
-
-    def _share_map(self, name: str, exits: Sequence[Exit]) -> list[str]:
-        """The exit of each client as the whole connection mark; one that does not work is left
-        out, and its clients go to the first exit until the agent moves them."""
-        numbers = {way.number for way in exits}
-        elements = [
-            f"{_client(client)} : {exit_mark(number) | client.entry:#x}"
-            for client, number in sorted(self._data.shares.items())
-            if number in numbers
-        ]
-        return _set(f"map {self._set(name)}", "mark . ipv4_addr : mark", elements)
-
-    def _set(self, name: str) -> str:
-        return f"{name}_{self._rule.number}"
-
-
-def _client(client: Client) -> str:
-    return f"{client.entry:#x} . {client.address}"
-
-
-def _set(head: str, kind: str, elements: Sequence[str]) -> list[str]:
-    lines = [f"\t{head} {{", f"\t\ttype {kind}"]
-    if elements:
-        lines.append("\t\telements = { " + ",\n\t\t\t".join(elements) + " }")
-    return [*lines, "\t}"]
-
-
-def _chain(name: str, rules: Iterable[str], hook: str = "", policy: str = "accept") -> list[str]:
-    head = [f"\t\ttype {hook}; policy {policy};"] if hook else []
-    return [f"\tchain {name} {{", *head, *(f"\t\t{rule}" for rule in rules), "\t}"]
 
 
 def _quoted(names: Iterable[str]) -> list[str]:

@@ -10,13 +10,13 @@ from amnezia_core.cascade import Action, CascadeConfig, OnFailure, Rule
 from amnezia_core.cascade_exits import Exit
 from amnezia_core.cascade_files import Client
 from amnezia_core.cascade_nft import (
-    RuleData,
     entry_route,
-    exit_mark,
     exit_route,
     policy_rules,
+    rebalancing,
     ruleset,
 )
+from amnezia_core.cascade_rule_nft import RuleData, exit_mark
 from amnezia_core.errors import CascadeFormatError
 from amnezia_core.tests.test_cascade import awg, config, socks
 
@@ -188,7 +188,48 @@ class TestVerdicts:
             "ct mark set ct mark . ip saddr map @shares_4 goto chosen",
             TO_A,
         ]
-        assert block(text, "map udp_shares_4")[1:] == ["elements = { 0x1 . 10.8.1.2 : 0x101 }"]
+        # Bob's exit has no UDP: his UDP is always on the first one that has it.
+        assert block(text, "map udp_shares_4")[1:] == [
+            "elements = { 0x1 . 10.8.1.2 : 0x101,",
+            "0x2 . 10.8.1.2 : 0x102 }",
+        ]
+
+    @pytest.mark.parametrize(("newcomers", "way"), [(B, TO_B), (NO_UDP, TO_A), (None, TO_A)])
+    def test_a_client_without_a_share_goes_to_the_exit_for_newcomers(
+        self, newcomers: int | None, way: str
+    ) -> None:
+        # The third exit is not one of the rule.
+        rule = to_exits(A, B, balance=True)
+
+        assert verdicts(rule, newcomers=newcomers)[-1] == way
+
+    def test_new_shares_do_not_load_the_networks_again(self) -> None:
+        plain = Rule(1, Action.EXITS, (A,), networks=True)
+        rule = Rule(4, Action.EXITS, (A, B), balance=True, networks=True)
+        data = {
+            1: RuleData(networks=NETWORKS),
+            4: RuleData(networks=NETWORKS, shares={ANN: B}, newcomers=B),
+        }
+
+        assert rebalancing(cascade_config(plain, rule), data, ALL).splitlines() == [
+            "flush chain ip lamnezia_cascade rule_4",
+            "add rule ip lamnezia_cascade rule_4 "
+            "ct mark set ct mark . ip saddr map @shares_4 goto chosen",
+            f"add rule ip lamnezia_cascade rule_4 {TO_B}",
+            "flush map ip lamnezia_cascade shares_4",
+            "add element ip lamnezia_cascade shares_4 { 0x1 . 10.8.1.2 : 0x201 }",
+        ]
+
+    def test_the_new_shares_are_valid_after_the_rules(self) -> None:
+        wanted = cascade_config(to_exits(A, NO_UDP, balance=True))
+        data = {5: RuleData(shares={ANN: A, BOB: NO_UDP}, newcomers=NO_UDP)}
+        empty = {5: RuleData()}
+
+        check_ruleset(
+            ruleset(wanted, empty, ALL, {NO_UDP})
+            + rebalancing(wanted, data, ALL, {NO_UDP})
+            + rebalancing(wanted, empty, ALL, {NO_UDP})
+        )
 
 
 class TestNoLeak:

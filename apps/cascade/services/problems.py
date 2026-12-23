@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass
 
+from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
-from apps.cascade.models import CascadeAgent
+from apps.cascade.models import CascadeAgent, Exit
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,18 @@ def _problem(agent: CascadeAgent) -> CascadeProblem | None:
         numbers = "-".join(str(way.number) for way in state.exits_down)
         level, kind = "warning", f"exit-{numbers}"
         text = _("Cascade on %(name)s: exits do not work: %(exits)s") % {**name, "exits": names}
+    elif spent := [way for way in _exits_of(agent) if way.switched_off]:
+        names = ", ".join(way.name for way in spent)
+        numbers = "-".join(str(way.pk) for way in spent)
+        level, kind = "warning", f"limit-{numbers}"
+        text = _("Cascade on %(name)s: exits used up their traffic of the month: %(exits)s")
+        text %= {**name, "exits": names}
     else:
         return None
     return CascadeProblem(agent.server_id, level, text, f"cascade-{kind}:{agent.pk}")
+
+
+def _exits_of(agent: CascadeAgent) -> QuerySet[Exit]:
+    """The limited exits the rules of the server use."""
+    found = Exit.objects.filter(rules__server=agent.server_id, monthly_limit__isnull=False)
+    return found.distinct().order_by("name")
