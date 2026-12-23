@@ -94,6 +94,9 @@ instead, and when a group is deleted its plans get its last leading server back.
 
 ## Relay
 
+What a relay and split routing give against blocking, and what is not proven —
+[Server survival](Survival.md#a-relay-in-russia).
+
 Clients of a group connect to the relay, which forwards their traffic to a live member. Any added
 server can be the relay, including the panel's own machine.
 

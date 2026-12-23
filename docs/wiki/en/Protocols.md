@@ -179,6 +179,9 @@ as for AmneziaWG 2.0. Keys are issued, imported and counted for traffic the same
 
 ### Installing XRay (VLESS Reality)
 
+What helps an XRay server against blocking, and what is not proven —
+[Server survival](Survival.md#sni-and-xray-transport).
+
 XRay is installed with the scripts of the app (`server_scripts/xray`): the `amnezia-xray` image,
 VLESS with Reality, TCP port `443` by default. The form asks for the **masking site**, the
 site the server pretends to be for an observer (`www.googletagmanager.com` by default, as in the

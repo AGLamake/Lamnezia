@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Server survival**: a wiki page in English and Russian on how servers are blocked from Russia and
+  what in the panel helps against it, with every claim marked as confirmed, observation or opinion
+  and linked to its source. The relay and XRay guides link to it.
+
 - **Russian addresses of a server**: the **Cascade** section chooses what happens to the traffic of
   the AmneziaWG and WireGuard clients to Russia: as usual, dropped, or through an exit such as WARP,
   and blocked while that exit fails. The list of networks is the one split routing takes and is
