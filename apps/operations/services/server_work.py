@@ -71,11 +71,13 @@ class ServerSyncBatch(ABC):
     @classmethod
     def add(cls, servers: set[int]) -> None:
         """Add the servers to the batch of the current transaction, queueing one if it has none."""
-        batch = cls._waiting()
-        if batch is None:
-            batch = cls()
-            transaction.on_commit(batch)
+        if waiting := cls._waiting():
+            waiting.servers |= servers
+            return
+        batch = cls()
         batch.servers |= servers
+        # Outside a transaction on_commit runs the batch at once, so it must already hold them.
+        transaction.on_commit(batch)
 
     @classmethod
     def _waiting(cls) -> Self | None:

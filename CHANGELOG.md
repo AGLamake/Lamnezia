@@ -887,6 +887,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the output, and reports an error when the end does not come. The cascade agent is no longer
   restarted on every rule change because its file was read in part.
 
+- **Sync after a change outside a transaction**: saving a cascade or relay setting outside a
+  transaction, such as the speed limit of an exit, now syncs its server at once. Before, the sync
+  went out empty and the agent got the change only at the next minute.
+
 - **Exit address with the cascade**: what AmneziaWG and WireGuard clients send directly through the
   cascade agent left from the main address of the server. The rule now covers the network of the agent,
   so this traffic, and the tunnels of the agent to its exits, go out from the exit address. Servers
