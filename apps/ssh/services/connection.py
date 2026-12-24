@@ -17,6 +17,9 @@ from apps.ssh.services.host_keys import KnownHostVerifier
 
 _READ_CHUNK = 65536
 _POLL_INTERVAL = 0.02
+# How long the output may stay silent after the exit code before its end is given up on: a process
+# left in the background holds stdout open, and the end would come only with its own.
+_OUTPUT_GRACE = 5.0
 # Keeps idle sessions (a held server lock) alive behind NAT and firewalls.
 _KEEPALIVE_INTERVAL = 30
 _KEY_CLASSES: tuple[type[paramiko.PKey], ...] = (
@@ -191,19 +194,19 @@ class _ChannelProcess(RemoteProcess):
     def __init__(self, channel: paramiko.Channel) -> None:
         self._channel = channel
         self._buffer = bytearray()
+        self._output = _Output(channel, self._buffer.extend, lambda data: None)
 
     def read_line(self, timeout: float) -> str | None:
         def line_or_end() -> bool:
-            while self._channel.recv_ready():
-                self._buffer += self._channel.recv(_READ_CHUNK)
-            return b"\n" in self._buffer or self._channel.exit_status_ready()
+            return b"\n" in self._buffer or self._output.drain()
 
         _poll_until(line_or_end, time.monotonic() + timeout)
-        if b"\n" not in self._buffer:
+        end = self._buffer.find(b"\n")
+        if end == -1:
             return None
-        line, _, rest = self._buffer.partition(b"\n")
-        self._buffer = bytearray(rest)
-        return line.decode(errors="replace")
+        line = self._buffer[:end].decode(errors="replace")
+        del self._buffer[: end + 1]
+        return line
 
     def close_stdin(self) -> None:
         self._channel.shutdown_write()
@@ -214,6 +217,67 @@ class _ChannelProcess(RemoteProcess):
 
     def close(self) -> None:
         self._channel.close()
+
+
+class _Output:
+    """Reads what a command prints up to the end of the stream.
+
+    SSH lets the exit code overtake the last data, so the code alone does not mean that all of
+    the output has come: only EOF or the close of the channel does.
+    """
+
+    def __init__(
+        self,
+        channel: paramiko.Channel,
+        stdout: Callable[[bytes], object],
+        stderr: Callable[[bytes], object],
+    ) -> None:
+        self._channel = channel
+        self._stdout = stdout
+        self._stderr = stderr
+        self._silent_since: float | None = None
+
+    def drain(self) -> bool:
+        """Pass on what has come so far; True when nothing more will come."""
+        # Asked before reading: everything sent ahead of the end is in the buffers by then.
+        ended = self._ended()
+        received = self._read()
+        if not ended:
+            self._check_silence(received)
+        return ended
+
+    def _read(self) -> bool:
+        received = False
+        while self._channel.recv_ready():
+            self._stdout(self._channel.recv(_READ_CHUNK))
+            received = True
+        while self._channel.recv_stderr_ready():
+            self._stderr(self._channel.recv_stderr(_READ_CHUNK))
+            received = True
+        return received
+
+    def _ended(self) -> bool:
+        if self._channel.eof_received:
+            return True
+        if not self._channel.closed:
+            return False
+        # A lost connection closes the channel too; paramiko marks the transport dead right after.
+        time.sleep(_POLL_INTERVAL)
+        if not self._channel.get_transport().is_active():
+            raise SshCommandError(ErrorCode.CONNECTION_LOST, "connection lost in the output")
+        return True
+
+    def _check_silence(self, received: bool) -> None:
+        if received or not self._channel.exit_status_ready():
+            self._silent_since = None
+            return
+        now = time.monotonic()
+        if self._silent_since is None:
+            self._silent_since = now
+        elif now - self._silent_since > _OUTPUT_GRACE:
+            raise SshCommandError(
+                ErrorCode.OUTPUT_INCOMPLETE, f"exit {self._channel.recv_exit_status()}, no EOF"
+            )
 
 
 def _load_private_key(creds: SshCredentials) -> paramiko.PKey:
@@ -241,15 +305,10 @@ def _send(channel: paramiko.Channel, stdin: Stdin) -> None:
 def _collect(channel: paramiko.Channel, stdout: Sink, deadline: float) -> CommandResult:
     """Waits for the command, writing its stdout into `stdout`; the result holds stderr only."""
     stderr = bytearray()
+    output = _Output(channel, stdout.write, stderr.extend)
 
     def finished() -> bool:
-        while channel.recv_ready():
-            stdout.write(channel.recv(_READ_CHUNK))
-        while channel.recv_stderr_ready():
-            stderr.extend(channel.recv_stderr(_READ_CHUNK))
-        return channel.exit_status_ready() and not (
-            channel.recv_ready() or channel.recv_stderr_ready()
-        )
+        return output.drain() and channel.exit_status_ready()
 
     _poll_until(finished, deadline)
     exit_code = channel.recv_exit_status()

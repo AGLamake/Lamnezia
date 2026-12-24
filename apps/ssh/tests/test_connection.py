@@ -1,6 +1,8 @@
 import io
 import socket
+import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import paramiko
 import pytest
@@ -10,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from apps.ssh.errors import ErrorCode, SshCommandError, SshConnectionError
 from apps.ssh.models import KnownHost
 from apps.ssh.services import SshConnection, SshCredentials, SshTimeouts
-from apps.ssh.tests.fake_sshd import PASSWORD, USERNAME, fake_sshd
+from apps.ssh.tests.fake_sshd import PASSWORD, USERNAME, CommandHandler, fake_sshd
 from apps.ssh.tests.fakes import TIMEOUTS
 
 pytestmark = pytest.mark.django_db
@@ -119,6 +121,102 @@ def test_long_running_process_ends_when_stdin_closes(port: int) -> None:
 
     assert line == "held"
     assert exit_code == 0
+
+
+LATE_OUTPUT = b"first\n" + b"x" * 300_000
+
+
+def _exit_code_first(command: str, channel: paramiko.Channel) -> None:
+    """The exit code overtakes the output, which comes in two parts with a pause."""
+    channel.send_exit_status(0)
+    for part in (LATE_OUTPUT[:3], LATE_OUTPUT[3:]):
+        time.sleep(0.1)
+        channel.sendall(part)
+
+
+def _left_in_background(command: str, channel: paramiko.Channel) -> None:
+    channel.sendall(b"part")
+    channel.send_exit_status(0)
+    while not channel.closed:
+        time.sleep(0.02)
+
+
+def _connection_cut(command: str, channel: paramiko.Channel) -> None:
+    channel.sendall(b"part")
+    channel.send_exit_status(0)
+    time.sleep(0.1)
+    channel.get_transport().close()
+
+
+def _closed_without_eof(command: str, channel: paramiko.Channel) -> None:
+    channel.sendall(b"whole")
+    channel.send_exit_status(0)
+    channel.eof_sent = True  # paramiko then skips the EOF before the close
+
+
+@contextmanager
+def connected(host_key: paramiko.PKey, handler: CommandHandler) -> Iterator[SshConnection]:
+    with (
+        fake_sshd(host_key, handler) as port,
+        SshConnection(credentials(port), timeouts=TIMEOUTS) as connection,
+    ):
+        yield connection
+
+
+def test_output_after_the_exit_code_is_read_to_the_end(host_key: paramiko.PKey) -> None:
+    sink = io.BytesIO()
+
+    with connected(host_key, _exit_code_first) as connection:
+        result = connection.run("late", timeout=10)
+        streamed = connection.run_into("late", sink, timeout=10)
+
+    assert result.ok
+    assert result.stdout == LATE_OUTPUT
+    assert streamed.ok
+    assert sink.getvalue() == LATE_OUTPUT
+
+
+def test_line_after_the_exit_code_is_read(host_key: paramiko.PKey) -> None:
+    with connected(host_key, _exit_code_first) as connection:
+        process = connection.start("late")
+        line = process.read_line(timeout=5)
+        rest = process.read_line(timeout=5)
+        process.close()
+
+    assert line == "first"
+    assert rest is None
+
+
+def test_background_process_neither_hangs_nor_passes_a_part_for_the_whole(
+    host_key: paramiko.PKey, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("apps.ssh.services.connection._OUTPUT_GRACE", 0.2)
+
+    with connected(host_key, _left_in_background) as connection:
+        process = connection.start("daemon")
+        with pytest.raises(SshCommandError) as run_error:
+            connection.run("daemon", timeout=30)
+        with pytest.raises(SshCommandError) as line_error:
+            process.read_line(timeout=30)
+        process.close()
+
+    assert run_error.value.code == ErrorCode.OUTPUT_INCOMPLETE
+    assert line_error.value.code == ErrorCode.OUTPUT_INCOMPLETE
+
+
+def test_connection_lost_in_the_output_is_an_error(host_key: paramiko.PKey) -> None:
+    with (
+        connected(host_key, _connection_cut) as connection,
+        pytest.raises(SshCommandError) as error,
+    ):
+        connection.run("cut", timeout=10)
+
+    assert error.value.code == ErrorCode.CONNECTION_LOST
+
+
+def test_close_without_eof_ends_the_output(host_key: paramiko.PKey) -> None:
+    with connected(host_key, _closed_without_eof) as connection:
+        assert connection.run("whole").output == "whole"
 
 
 def test_first_connection_saves_host_key(port: int, host_key: paramiko.PKey) -> None:

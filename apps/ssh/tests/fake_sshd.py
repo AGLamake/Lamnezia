@@ -2,6 +2,7 @@
 
 import socket
 import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
@@ -11,7 +12,8 @@ from paramiko.common import AUTH_FAILED, AUTH_SUCCESSFUL, OPEN_SUCCEEDED
 USERNAME = "lamnezia"
 PASSWORD = "secret"
 
-# Receives the command and the channel; must send output and an exit status.
+# Receives the command and the channel; must send output and an exit status. The channel closes
+# when it returns, as sshd closes it after the command.
 CommandHandler = Callable[[str, paramiko.Channel], None]
 
 
@@ -34,7 +36,10 @@ def echo_handler(command: str, channel: paramiko.Channel) -> None:
     elif command.startswith("exit "):
         channel.sendall_stderr(b"failed\n")
         channel.send_exit_status(int(command.split()[1]))
-    elif command != "sleep":
+    elif command == "sleep":
+        while not channel.closed:
+            time.sleep(0.02)
+    else:
         channel.sendall(command.encode())
         channel.send_exit_status(0)
 
@@ -61,10 +66,12 @@ class _Server(paramiko.ServerInterface):
         return OPEN_SUCCEEDED
 
     def check_channel_exec_request(self, channel: paramiko.Channel, command: bytes) -> bool:
-        threading.Thread(
-            target=self._handler, args=(command.decode(), channel), daemon=True
-        ).start()
+        threading.Thread(target=self._answer, args=(command.decode(), channel), daemon=True).start()
         return True
+
+    def _answer(self, command: str, channel: paramiko.Channel) -> None:
+        self._handler(command, channel)
+        channel.close()
 
 
 @contextmanager

@@ -290,10 +290,11 @@ def test_the_installer_runs_apart_from_the_ssh_session(ctx: OperationContext) ->
     assert len(beats) == len(reads)
 
 
+@pytest.mark.parametrize("code", [ErrorCode.CONNECTION_LOST, ErrorCode.OUTPUT_INCOMPLETE])
 def test_the_log_connects_again_and_reads_on_after_the_connection_broke(
-    ctx: OperationContext,
+    ctx: OperationContext, code: ErrorCode
 ) -> None:
-    lost = SshCommandError(ErrorCode.CONNECTION_LOST, "channel closed")
+    lost = SshCommandError(code)
     runner = install(ctx, [b"\n==> One\n", lost, b"0\n==> Two\n"])
 
     assert runner.reconnects == 1

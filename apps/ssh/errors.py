@@ -19,6 +19,7 @@ class ErrorCode(StrEnum):
     HOST_KEY_MISMATCH = "host_key_mismatch"
     CONNECTION_LOST = "connection_lost"
     COMMAND_TIMEOUT = "command_timeout"
+    OUTPUT_INCOMPLETE = "output_incomplete"
     COMMAND_FAILED = "command_failed"
     SUDO_NOT_INSTALLED = "sudo_not_installed"
     USER_NOT_IN_SUDOERS = "user_not_in_sudoers"
@@ -100,6 +101,10 @@ ERROR_CATALOG: dict[ErrorCode, ErrorDescription] = {
     ErrorCode.COMMAND_TIMEOUT: ErrorDescription(
         _("The command on the server took too long."),
         _("The server may be overloaded. Try again later."),
+    ),
+    ErrorCode.OUTPUT_INCOMPLETE: ErrorDescription(
+        _("The command on the server ended, but its output did not come in full."),
+        _("Try again. If it repeats, check the connection to the server."),
     ),
     ErrorCode.COMMAND_FAILED: ErrorDescription(
         _("A command on the server failed."),

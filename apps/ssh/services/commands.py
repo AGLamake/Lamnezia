@@ -38,7 +38,7 @@ class RemoteProcess(ABC):
 
     @abstractmethod
     def read_line(self, timeout: float) -> str | None:
-        """Next stdout line without the newline; None when the command ended first."""
+        """Next stdout line without the newline; None when the output ended first."""
 
     @abstractmethod
     def close_stdin(self) -> None: ...
@@ -58,7 +58,10 @@ class CommandRunner(ABC):
     def run(
         self, command: str, *, stdin: Stdin = b"", timeout: float | None = None
     ) -> CommandResult:
-        """Run the command to the end. Stdin data never appears in errors or logs."""
+        """Run the command to the end of its output, or fail: a cut output is never returned.
+
+        Stdin data never appears in errors or logs.
+        """
 
     def reconnect(self) -> None:
         """Open the session again after it broke; a runner without a session has nothing to do."""

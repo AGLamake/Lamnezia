@@ -882,6 +882,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **SSH output cut without an error**: long answers of a server (files, lists, configs) could come
+  back without their end when the exit code overtook the last data. The panel now reads to the end of
+  the output, and reports an error when the end does not come. The cascade agent is no longer
+  restarted on every rule change because its file was read in part.
+
 - **Exit address with the cascade**: what AmneziaWG and WireGuard clients send directly through the
   cascade agent left from the main address of the server. The rule now covers the network of the agent,
   so this traffic, and the tunnels of the agent to its exits, go out from the exit address. Servers

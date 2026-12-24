@@ -63,6 +63,9 @@ msgstr "Подробности — в журнале операции."
 msgid "Start the container on the server or in the Amnezia app."
 msgstr "Запустите контейнер на сервере или в приложении Amnezia."
 
+msgid "The command on the server ended, but its output did not come in full."
+msgstr "Команда на сервере завершилась, но её вывод пришёл не полностью."
+
 msgid "The command on the server took too long."
 msgstr "Команда на сервере выполнялась слишком долго."
 
@@ -110,6 +113,9 @@ msgstr "Сервер отклонил вход."
 
 msgid "The user is not allowed to use sudo."
 msgstr "Пользователю не разрешён sudo."
+
+msgid "Try again. If it repeats, check the connection to the server."
+msgstr "Попробуйте ещё раз. Если повторяется, проверьте связь с сервером."
 
 msgid "Wait for it to finish and try again."
 msgstr "Дождитесь её завершения и повторите попытку."

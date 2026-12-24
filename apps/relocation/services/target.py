@@ -37,7 +37,11 @@ _MEMORY = "awk '/^(MemTotal|SwapTotal):/ {kb += $2} END {print int(kb / 1024)}' 
 _FAILURE_TAIL = 15
 # Reads of the installer log that may fail in a row on a broken connection before the move fails.
 _LOG_READ_ATTEMPTS = 5
-_CONNECTION_BROKE = (ErrorCode.CONNECTION_LOST, ErrorCode.COMMAND_TIMEOUT)
+_CONNECTION_BROKE = (
+    ErrorCode.CONNECTION_LOST,
+    ErrorCode.COMMAND_TIMEOUT,
+    ErrorCode.OUTPUT_INCOMPLETE,
+)
 # Addresses of the machine: its interfaces and its containers (the panel may be one of them).
 _OWN_ADDRESSES = """
 ip -o addr show 2>/dev/null | awk '{print $4}'
