@@ -48,6 +48,7 @@ class _Server(paramiko.ServerInterface):
     def __init__(self, handler: CommandHandler, authorized_key: paramiko.PKey | None) -> None:
         self._handler = handler
         self._authorized_key = authorized_key
+        self._ping_lock = threading.Lock()
 
     def get_allowed_auths(self, username: str) -> str:
         return "password,publickey"
@@ -70,6 +71,10 @@ class _Server(paramiko.ServerInterface):
         return True
 
     def _answer(self, command: str, channel: paramiko.Channel) -> None:
+        # paramiko accepts the exec request only after `check_channel_exec_request` returns. It
+        # handles messages one by one, so an answered ping means that the acceptance is sent.
+        with self._ping_lock:
+            channel.get_transport().global_request("ping@lamnezia", wait=True)
         self._handler(command, channel)
         channel.close()
 
