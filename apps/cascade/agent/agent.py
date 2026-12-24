@@ -8,7 +8,7 @@ no container is attached, and the guard on the host keeps its clients in.
 import subprocess
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,6 +21,7 @@ from apps.cascade.agent.attachments import Attachment, Attachments
 from apps.cascade.agent.balancer import Balancer
 from apps.cascade.agent.checks import Checks, Watch
 from apps.cascade.agent.docker import DockerError
+from apps.cascade.agent.kept_names import KeptNames
 from apps.cascade.agent.names import Names
 from apps.cascade.agent.report import client_part, entry_part, exit_part, rule_part
 from apps.cascade.agent.resolvers import Resolvers
@@ -63,6 +64,7 @@ class Agent:
         self._changes = ChangedFiles(folder)
         self._files = RuleFiles(folder)
         self._names = names or Names(Resolvers(folder, clock, log), clock)
+        self._kept = KeptNames(folder, clock, log)
         self._balancer = Balancer(router)
         # The counters of this run start from zero: the panel is told since when.
         self._started = int(clock())
@@ -81,8 +83,13 @@ class Agent:
         self._report_due = 0.0
 
     def close(self) -> None:
-        """Stop the resolvers."""
-        self._names.close()
+        """Keep the addresses of the domain rules for the next start and stop the resolvers."""
+        try:
+            self._keep(self._router.resolved())
+        except _FAILURES as error:
+            self._log(f"{type(error).__name__}: {error}")
+        finally:
+            self._names.close()
 
     def containers_changed(self) -> None:
         """Look at the containers in the next step; called from the thread of the events."""
@@ -191,9 +198,13 @@ class Agent:
         data = self._files.data(config.rules)
         if self._settled(now):
             self._balancer.place(config, data, working, now)
+        filled = self._balancer.fill(data)
+        if self._routed is None:
+            # Before the first container is attached: its clients may remember these addresses.
+            filled = self._kept.fill(filled)
         self._router.apply(
             config,
-            self._balancer.fill(data),
+            filled,
             working,
             without_udp,
             lambda: self._names.serve(config, data, working, without_udp),
@@ -213,9 +224,16 @@ class Agent:
             self._router.rebalance(config, self._balancer.fill(data), working, without_udp)
             self._stale = False
 
-    def _rule_part(self, number: int, read: RuleData) -> dict[str, object]:
-        if read.domains:
-            read = replace(read, addresses=self._router.addresses(number))
+    def _keep(self, resolved: Mapping[int, RuleData]) -> None:
+        """Until the first rules are loaded the file is still that of the last run."""
+        if self._routed is not None:
+            self._kept.save(resolved)
+
+    def _rule_part(
+        self, number: int, read: RuleData, resolved: Mapping[int, RuleData]
+    ) -> dict[str, object]:
+        if number in resolved:
+            read = replace(read, addresses=resolved[number].addresses)
         return rule_part(number, read, self._balancer.shares(number))
 
     @property
@@ -238,7 +256,12 @@ class Agent:
             )
             for way in config.exits
         ]
-        rules = [self._rule_part(number, read) for number, read in data.items()]
+        resolved = self._router.resolved()
+        rules = [self._rule_part(number, read, resolved) for number, read in data.items()]
+        try:
+            self._keep(resolved)
+        except OSError as failure:
+            error = error or f"the addresses of the domain rules are not kept: {failure}"
         state: dict[str, object] = {
             "version": FORMAT_VERSION,
             "updated_at": now,

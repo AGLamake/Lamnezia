@@ -71,9 +71,17 @@ class Router:
         command = ("nft", "-j", "list", "set", "ip", RULES_TABLE, names_set(rule))
         return resolved_addresses(self._own.read(*command))
 
+    def resolved(self) -> dict[int, RuleData]:
+        """The domains of the rules in the loaded table with the addresses in their sets."""
+        return {
+            number: RuleData(domains=domains, addresses=self.addresses(number))
+            for number, domains in self._domains.items()
+            if domains
+        }
+
     def _resolved(self, config: CascadeConfig, data: Mapping[int, RuleData]) -> dict[int, RuleData]:
         """The data with the addresses in the sets now, which the new table would lose; those of
-        a rule with other domains are dropped."""
+        a rule with other domains are dropped. A rule new to the table keeps those of `data`."""
         found = dict(data)
         for rule in config.rules:
             read = data[rule.number]

@@ -231,7 +231,8 @@ traffic: it learns the addresses of the domains from DNS.
   queries of a client go as all its traffic does by the rules for all traffic, and without such a
   rule straight out from the server. `1.1.1.1` and `1.0.0.1` are asked, without encryption.
 - **There is no query log**: `dnsmasq` writes and caches nothing, and the names the clients ask for
-  are kept nowhere.
+  are kept nowhere. The agent keeps only the addresses from the sets, without names, in a file that
+  only root can read, so that a restart does not lose them.
 
 **Where a domain rule does not work, or only in part**:
 
@@ -247,8 +248,10 @@ traffic: it learns the addresses of the domains from DNS.
   traffic goes through the exit. A site may give an address chosen for the country of the server.
 - When all exits of a rule fail and it blocks, the queries about its domains do not get through
   either.
-- For a few seconds after the agent starts the sets are empty, and the traffic of the domains follows
-  the other rules. So it does while the resolver is not running: the **Cascade** section then says
+- After a restart the agent puts back the addresses it knew, those of subdomains too, before it lets
+  the clients through. After an install or a reinstall the sets are empty: the traffic of the domains
+  follows the other rules for a few seconds, that of a subdomain until a client asks for its name.
+  New addresses are not learned while the resolver is not running: the **Cascade** section then says
   why.
 
 An agent in an older image needs a **reinstall**: that image has no `dnsmasq` with nftables support.

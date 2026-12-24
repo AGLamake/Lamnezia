@@ -4,6 +4,7 @@ After every command the fake looks which way the packets of the clients take in 
 watches, so a test sees a leak that lasts for one command only.
 """
 
+import re
 import subprocess
 from dataclasses import dataclass, field
 from typing import Any
@@ -17,6 +18,8 @@ from apps.cascade.agent.netns import HOST_PID, Namespace, Veth
 
 HELD, AGENT, PAST = "held", "agent", "past the agent"
 CLIENTS = ("from", "10.8.1.0/24", "iif", "awg0")
+_NAMES_SET = re.compile(r"\tset names_(\d+) \{\n(.*?)\n\t\}", re.DOTALL)
+_ELEMENT = re.compile(r"([\d.]+) timeout (\d+)s")
 
 
 @dataclass
@@ -143,6 +146,7 @@ class FakeNetwork:
             space.counting = rules
         else:
             space.nft, space.rebalanced = rules, []
+            self.names = _loaded_names(rules) if pid is None else self.names
 
     def _space(self, pid: int | None) -> Space:
         if pid not in self.spaces:
@@ -184,6 +188,14 @@ def _set(counted: dict[tuple[int, str], int]) -> Any:
         for (mark, ip), total in counted.items()
     ]
     return {"nftables": [{"set": {"elem": elements}}]}
+
+
+def _loaded_names(rules: str) -> dict[int, dict[str, int]]:
+    """The addresses a new table puts into the sets of the domain rules."""
+    return {
+        int(number): {address: int(left) for address, left in _ELEMENT.findall(body)}
+        for number, body in _NAMES_SET.findall(rules)
+    }
 
 
 def _timed(found: dict[str, int]) -> Any:

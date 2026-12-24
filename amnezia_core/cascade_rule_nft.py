@@ -15,8 +15,8 @@ ENTRY_MASK = 0xFF
 EXIT_MASK = 0xFFFFF00
 _EXIT_SHIFT = 8
 DIRECT_MARK = (MAX_EXIT + 1) << _EXIT_SHIFT
-# How long an address a domain resolved to stays in the set without being resolved again.
-_NAME_TIMEOUT = "24h"
+# Seconds an address a domain resolved to stays in the set without being resolved again.
+NAME_TIMEOUT = 24 * 3600
 
 
 def names_set(rule: int) -> str:
@@ -143,7 +143,7 @@ class RulePart:
     def _names(self) -> list[str]:
         """The set the resolver adds the addresses of the domains to; the agent puts back what
         is in it when it loads the table again."""
-        head = ["type ipv4_addr", "flags timeout", f"timeout {_NAME_TIMEOUT}"]
+        head = ["type ipv4_addr", "flags timeout", f"timeout {NAME_TIMEOUT // 3600}h"]
         found = sorted(self._data.addresses.items())
         elements = [f"{address} timeout {max(left, 1)}s" for address, left in found]
         return _set(f"set {names_set(self._rule.number)}", head, elements)

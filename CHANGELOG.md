@@ -882,6 +882,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Domain rules of the cascade after a restart of the agent**: the addresses of subdomains were
+  lost, and a client that remembered one went past the rule until its next DNS query. The agent now
+  keeps the addresses, without names, and puts them back before it lets the clients through.
+
 - **SSH output cut without an error**: long answers of a server (files, lists, configs) could come
   back without their end when the exit code overtook the last data. The panel now reads to the end of
   the output, and reports an error when the end does not come. The cascade agent is no longer
